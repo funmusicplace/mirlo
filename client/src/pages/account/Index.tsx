@@ -10,6 +10,7 @@ import StickyActionsBar from "components/common/StickyActionsBar";
 import CurrencySelect from "components/ManageArtist/CountrySelectForm";
 import ConnectedApps from "components/Profile/ConnectedApps";
 import DeleteAccount from "components/Profile/DeleteAccount";
+import SubsonicCredentials from "components/Profile/SubsonicCredentials";
 import { useProfileMutation } from "queries";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -115,6 +116,7 @@ const Index: React.FC = () => {
             <Link to="/password-reset">{t("resetPasswordLink")}</Link>
           </SettingsSection>
           <ConnectedApps />
+          <SubsonicCredentials />
           <SettingsSection
             id="account-delete"
             title={t("deleteAccountSection")}
