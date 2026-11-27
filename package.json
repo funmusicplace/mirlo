@@ -67,6 +67,7 @@
     "fontkit": "^2.0.4",
     "github-slugger": "^2.0.0",
     "globals": "^17.5.0",
+    "helmet": "^8.3.0",
     "husky": "^9",
     "i18next": "^23.0.1",
     "image-size": "^1.0.2",

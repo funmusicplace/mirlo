@@ -1104,7 +1104,7 @@ const isDev = process.env.NODE_ENV === "development";
 
 let cachedIndexHtml: string | undefined;
 
-const readIndexHtml = () => {
+export const readIndexHtml = () => {
   if (cachedIndexHtml !== undefined && !isDev) {
     return cachedIndexHtml;
   }
