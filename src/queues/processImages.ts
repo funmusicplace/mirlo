@@ -14,7 +14,6 @@ import { APIContext } from "../utils/file";
 import { clearPageCache } from "../utils/pageCache";
 import { discardPendingImage, markPendingImage } from "../utils/pendingImage";
 import { stripNullBytes } from "../utils/sanitize";
-import { findSettingsId } from "../utils/splashScreen";
 import {
   ImageType,
   imageTypeUsesQueue,
@@ -55,6 +54,15 @@ imageQueueEvents.on("completed", async (result: { jobId: string }) => {
       });
       if (trackGroup) {
         await clearTrackGroupDownloads(trackGroup.id);
+      }
+    }
+    if (job?.data.model === "trackImage") {
+      const track = await prisma.track.findFirst({
+        where: { imageId: job.data.destinationId },
+        select: { trackGroupId: true },
+      });
+      if (track) {
+        await clearTrackGroupDownloads(track.trackGroupId);
       }
     }
     if (job?.data.model === "splashImage") {
@@ -329,13 +337,24 @@ export const uploadAndSendToImageQueue = async (
   return details as { jobId?: string; imageId: string };
 };
 
-const uploadToImageSlot = async (
+const IMAGE_SLOT_UPLOADS: Record<
+  ImageSlot,
+  { model: string; dimensions: "artwork" | "avatar" | "background" | "splash" }
+> = {
+  SPLASH: { model: "splashImage", dimensions: "splash" },
+  AVATAR: { model: "artistAvatar", dimensions: "avatar" },
+  BACKGROUND: { model: "image", dimensions: "background" },
+  COVER: { model: "trackGroupCover", dimensions: "artwork" },
+  TRACK: { model: "trackImage", dimensions: "artwork" },
+};
+
+export const uploadToImageSlot = async (
   ctx: APIContext,
-  model: string,
-  dimensions: "artwork" | "avatar" | "background" | "splash",
-  profileId: number | undefined,
-  pendingSlot: { slot: ImageSlot; ownerId: number }
+  slot: ImageSlot,
+  ownerId: number,
+  profileId?: number
 ) => {
+  const { model, dimensions } = IMAGE_SLOT_UPLOADS[slot];
   let imageId: string | undefined;
   try {
     return await uploadAndSendToImageQueue(
@@ -351,7 +370,7 @@ const uploadToImageSlot = async (
         return image;
       },
       false,
-      pendingSlot
+      { slot, ownerId }
     );
   } catch (e) {
     if (imageId) {
@@ -360,34 +379,6 @@ const uploadToImageSlot = async (
     throw e;
   }
 };
-
-export const processProfileImage = (
-  ctx: APIContext,
-  profileId: number,
-  field: "avatar" | "background"
-) =>
-  uploadToImageSlot(
-    ctx,
-    field === "avatar" ? "artistAvatar" : "image",
-    field,
-    profileId,
-    { slot: field === "avatar" ? "AVATAR" : "BACKGROUND", ownerId: profileId }
-  );
-
-export const processSplashImage = async (ctx: APIContext) =>
-  uploadToImageSlot(ctx, "splashImage", "splash", undefined, {
-    slot: "SPLASH",
-    ownerId: await findSettingsId(),
-  });
-
-export const processTrackGroupCover = (
-  ctx: APIContext,
-  trackGroup: { id: number; profileId: number }
-) =>
-  uploadToImageSlot(ctx, "trackGroupCover", "artwork", trackGroup.profileId, {
-    slot: "COVER",
-    ownerId: trackGroup.id,
-  });
 
 export const processMerchImage = (ctx: APIContext) => {
   return async (merchId: string) => {

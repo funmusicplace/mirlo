@@ -52,6 +52,7 @@ export type TrackGroupInput = TrackGroup & {
   paymentToUser?: { currency?: string | null } | null;
   merch?: (Merch & { images: MerchImage[] })[];
   tracks?: (Omit<Track, "metadata"> & {
+    image?: Image | null;
     userTrackPurchases?: { userId: number }[];
     trackArtists?: TrackArtistRow[];
   })[];
@@ -142,6 +143,7 @@ export const processSingleTrackGroup = <T extends TrackGroupInput>(
     ),
     tracks: tg.tracks?.map((track) => ({
       ...track,
+      image: addSizesToStoredImage(track.image),
       ...(track.trackArtists
         ? resolveTrackArtists(track.trackArtists, releaseArtists)
         : {}),

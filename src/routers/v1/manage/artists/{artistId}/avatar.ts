@@ -7,7 +7,7 @@ import {
   profileBelongsToLoggedInUser,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
-import { processProfileImage } from "../../../../../queues/processImages";
+import { uploadToImageSlot } from "../../../../../queues/processImages";
 import { deleteProfileImage } from "../../../../../utils/artist";
 import { busboyOptions } from "../../../../../utils/images";
 
@@ -31,10 +31,11 @@ export default function () {
     const { artistId: profileId } = req.params as unknown as Params;
 
     try {
-      const { jobId, imageId } = await processProfileImage(
+      const { jobId, imageId } = await uploadToImageSlot(
         { req, res },
+        "AVATAR",
         Number(profileId),
-        "avatar"
+        Number(profileId)
       );
 
       res.json({ result: { jobId, imageId } });

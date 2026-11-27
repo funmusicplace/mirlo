@@ -1,5 +1,6 @@
-import { Track, TrackAudio, TrackArtist } from "@mirlo/prisma/client";
+import { Image, Track, TrackAudio, TrackArtist } from "@mirlo/prisma/client";
 
+import { addSizesToStoredImage } from "../utils/artist";
 import {
   ArtistLink,
   MainArtistsSource,
@@ -14,6 +15,7 @@ type TrackInput = Track & {
   trackGroup: TrackGroupInput;
   trackArtists?: TrackArtist[];
   audio?: TrackAudio | null;
+  image?: Image | null;
   userTrackPurchases?: { userId: number }[];
 };
 
@@ -26,6 +28,7 @@ export const processSingleTrack = <T extends TrackInput>(
   });
   return {
     ...track,
+    image: addSizesToStoredImage(track.image),
     ...(track.trackArtists
       ? resolveTrackArtists(track.trackArtists, trackGroup.releaseArtists)
       : {}),
