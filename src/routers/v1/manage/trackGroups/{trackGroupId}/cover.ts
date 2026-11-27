@@ -6,7 +6,7 @@ import {
   trackGroupBelongsToLoggedInUser,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
-import { processTrackGroupCover } from "../../../../../queues/processImages";
+import { uploadToImageSlot } from "../../../../../queues/processImages";
 import { clearTrackGroupDownloads } from "../../../../../utils/downloadCache";
 import { doesTrackGroupBelongToUser } from "../../../../../utils/ownership";
 import { deleteTrackGroupCover } from "../../../../../utils/trackGroup";
@@ -42,9 +42,11 @@ export default function () {
         loggedInUser
       );
 
-      const { jobId, imageId } = await processTrackGroupCover(
+      const { jobId, imageId } = await uploadToImageSlot(
         { req, res },
-        trackGroup
+        "COVER",
+        trackGroup.id,
+        trackGroup.profileId
       );
 
       res.json({ result: { jobId, imageId } });

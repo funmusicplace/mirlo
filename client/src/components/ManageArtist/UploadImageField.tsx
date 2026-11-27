@@ -21,6 +21,7 @@ const UploadImageField: React.FC<{
   alt?: string;
   rounded?: boolean;
   naturalRatio?: boolean;
+  horizontal?: boolean;
   maxWidth?: string;
   height: string;
   width: string;
@@ -37,6 +38,7 @@ const UploadImageField: React.FC<{
   alt,
   rounded,
   naturalRatio,
+  horizontal,
   maxWidth = "400px",
   height,
   width,
@@ -119,10 +121,18 @@ const UploadImageField: React.FC<{
 
   return (
     <div
-      className="flex h-full w-full flex-col flex-wrap items-start"
-      style={{ maxWidth }}
+      className={
+        horizontal
+          ? "flex w-full flex-col items-start gap-4 md:flex-row"
+          : "flex h-full w-full flex-col flex-wrap items-start"
+      }
+      style={horizontal ? undefined : { maxWidth }}
     >
-      <label htmlFor={inputId} className="relative mb-4">
+      <label
+        htmlFor={inputId}
+        className={horizontal ? "relative shrink-0" : "relative mb-4"}
+        style={horizontal ? { width: maxWidth } : undefined}
+      >
         {displayedImage && (
           <div className="group">
             <span
@@ -149,33 +159,39 @@ const UploadImageField: React.FC<{
         {(isLoading || isSaving) && <Spinner rounded={rounded} />}
       </label>
 
-      <div className="flex flex-col">
-        <InputEl
-          type="file"
-          id={inputId}
-          accept="image/*"
-          onChange={onFileChosen}
-        />
-        <small className="mt-2 w-full max-md:text-(length:--mi-font-size-xsmall)">
-          {t("dimensionsTip", { maxDimensions, maxSize })}
-        </small>
-        <small className="mt-1 w-full opacity-70 max-md:text-(length:--mi-font-size-xsmall)">
-          {t("acceptedFormats", {
-            keyPrefix: "manageAlbum",
-            formats: formatAcceptList("image/*"),
-          })}
-        </small>
+      <div
+        className={
+          horizontal ? "flex min-w-0 flex-col items-start gap-2" : "contents"
+        }
+      >
+        <div className="flex flex-col">
+          <InputEl
+            type="file"
+            id={inputId}
+            accept="image/*"
+            onChange={onFileChosen}
+          />
+          <small className="mt-2 w-full max-md:text-(length:--mi-font-size-xsmall)">
+            {t("dimensionsTip", { maxDimensions, maxSize })}
+          </small>
+          <small className="mt-1 w-full opacity-70 max-md:text-(length:--mi-font-size-xsmall)">
+            {t("acceptedFormats", {
+              keyPrefix: "manageAlbum",
+              formats: formatAcceptList("image/*"),
+            })}
+          </small>
+        </div>
+        {imageUrl && (
+          <ArtistButton
+            aria-label={t("deleteImage")}
+            onClick={deleteImage}
+            variant="dashed"
+            onlyIcon
+            type="button"
+            startIcon={<AiFillDelete />}
+          />
+        )}
       </div>
-      {imageUrl && (
-        <ArtistButton
-          aria-label={t("deleteImage")}
-          onClick={deleteImage}
-          variant="dashed"
-          onlyIcon
-          type="button"
-          startIcon={<AiFillDelete />}
-        />
-      )}
     </div>
   );
 };

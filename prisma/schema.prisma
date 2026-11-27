@@ -627,6 +627,7 @@ model Image {
   postImage        PostImage?
   featuredForPost  Post[]                  @relation("PostFeaturedImage")
   coverOf          TrackGroup?             @relation("TrackGroupCoverImage")
+  imageOfTrack     Track?                  @relation("TrackImage")
   splashOf         Settings?               @relation("SettingsSplashImage")
   pendingFor       PendingImage?
 
@@ -638,6 +639,7 @@ enum ImageSlot {
   AVATAR
   BACKGROUND
   COVER
+  TRACK
 }
 
 model PendingImage {
@@ -1150,6 +1152,8 @@ model Track {
   userTrackPurchases  UserTrackPurchase[]
   Notification        Notification[]
   trackFavorites      UserTrackFavorite[]
+  imageId             String?             @unique @db.Uuid
+  image               Image?              @relation("TrackImage", fields: [imageId], references: [id])
 }
 
 model UserTrackFavorite {

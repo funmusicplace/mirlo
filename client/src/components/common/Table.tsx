@@ -15,13 +15,16 @@ const StyledTable = styled.table`
 
 export const Table = React.forwardRef<
   HTMLTableElement,
-  React.TableHTMLAttributes<HTMLTableElement>
->(({ className, ...rest }, ref) => {
+  React.TableHTMLAttributes<HTMLTableElement> & { scrollOnMobileOnly?: boolean }
+>(({ className, scrollOnMobileOnly, ...rest }, ref) => {
   const reactId = React.useId();
   const scrollId = `table-scroll-${reactId.replace(/:/g, "")}`;
   return (
     <div className="relative">
-      <div id={scrollId} className="max-w-full overflow-x-auto">
+      <div
+        id={scrollId}
+        className={`max-w-full overflow-x-auto${scrollOnMobileOnly ? " md:overflow-visible" : ""}`}
+      >
         <StyledTable
           ref={ref}
           className={`mi-table${className ? ` ${className}` : ""}`}

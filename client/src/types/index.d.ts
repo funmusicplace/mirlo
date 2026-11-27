@@ -187,7 +187,10 @@ interface Track {
   artistId: number;
   trackGroup: TrackGroup;
   trackGroupId: number;
-  image: Image;
+  image?: {
+    sizes?: { [key: number]: string };
+    updatedAt?: string;
+  } | null;
   order: number;
   allowMirloPromo?: boolean;
   allowIndividualSale: boolean;

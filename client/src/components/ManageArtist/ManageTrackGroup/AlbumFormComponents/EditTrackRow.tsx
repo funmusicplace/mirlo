@@ -1,6 +1,7 @@
 import { css } from "@emotion/css";
 import styled from "@emotion/styled";
 import { useQuery } from "@tanstack/react-query";
+import SettingsSection from "components/Admin/settings/SettingsSection";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import { Button } from "components/common/Button";
 import FormCheckbox from "components/common/FormCheckbox";
@@ -8,6 +9,7 @@ import FormError from "components/common/FormError";
 import { InputEl } from "components/common/Input";
 import LoadingSpinner from "components/common/LoadingSpinner";
 import Modal from "components/common/Modal";
+import SideNav, { SideNavLayout } from "components/common/SideNav";
 import TextArea from "components/common/TextArea";
 import { TrackData } from "components/ManageArtist/utils";
 import { openOutsideLinkAfter } from "components/Merch/IncludesDigitalDownload";
@@ -21,6 +23,7 @@ import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
 import { useSnackbar } from "state/SnackbarContext";
 import { fmtMSS } from "utils/tracks";
+import { useActiveSection } from "utils/useActiveSection";
 import useJobStatusCheck from "utils/useJobStatusCheck";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
@@ -32,6 +35,7 @@ import TrackArtistFormFields from "../TrackArtistFormFields";
 
 import ReplaceTrackAudioInput from "./ReplaceTrackAudioInput";
 import ShowRawID3Data from "./ShowRawID3Data";
+import TrackImageField from "./TrackImageField";
 
 const ISWC_REGEX = /^T\d{10}$/i;
 
@@ -59,18 +63,6 @@ const IndentedTR = styled("tr")`
     @media screen and (max-width: ${bp.medium}px) {
       padding-left: 1rem;
     }
-  }
-`;
-
-const FieldRow = styled.div`
-  display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
-  gap: 1rem;
-  width: 100%;
-
-  @media screen and (max-width: ${bp.medium}px) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
   }
 `;
 
@@ -190,6 +182,25 @@ const EditTrackRow: React.FC<{
     [onCancelEditing, reload, setUploadJobs, snackbar, t, trackId, userId]
   );
 
+  const sectionTitles = {
+    artists: t("listedArtists", { keyPrefix: "manageTrackTable" }),
+    settings: t("trackSettings"),
+    image: t("trackImage"),
+    lyrics: t("lyrics"),
+    description: t("description"),
+    license: t("license"),
+    identifiers: t("identifiers"),
+    id3: t("id3Data"),
+  };
+  const sectionKeys = Object.keys(
+    sectionTitles
+  ) as (keyof typeof sectionTitles)[];
+  const sectionId = (key: keyof typeof sectionTitles) =>
+    `track-${trackId}-${key}`;
+  const { activeId: activeSectionId } = useActiveSection(
+    sectionKeys.map(sectionId)
+  );
+
   const uploadingState = uploadJobs?.[0]?.jobStatus;
   let isDisabled = !!(uploadingState || uploadJobs.length > 0);
 
@@ -290,76 +301,69 @@ const EditTrackRow: React.FC<{
       </tr>
       <IndentedTR>
         <td colSpan={99}>
-          <FieldRow>
-            <div>
-              <span id={`label-listed-artists-${track.id}`}>
-                {t("listedArtists", { keyPrefix: "manageTrackTable" })}
-              </span>
-            </div>
-            <div
-              role="group"
-              aria-labelledby={`label-listed-artists-${track.id}`}
-            >
-              <div
-                className={css`
-                  display: flex;
-                  flex-direction: column;
-                `}
+          <SideNavLayout navWidth="10rem">
+            <SideNav
+              ariaLabel={t("trackSectionsNav")}
+              items={sectionKeys.map((key) => ({
+                key,
+                label: sectionTitles[key],
+                href: `#${sectionId(key)}`,
+                isActive: sectionId(key) === activeSectionId,
+              }))}
+            />
+            <div className="min-w-0">
+              <SettingsSection
+                id={sectionId("artists")}
+                title={sectionTitles.artists}
               >
-                <div>
-                  {trackArtists.map((a, artistIndex) => (
-                    <TrackArtistFormFields
-                      artistIndex={artistIndex}
-                      key={a.id}
-                      disabled={isDisabled}
-                      onRemove={remove}
-                      releaseArtistName={releaseArtistName}
-                    />
-                  ))}
-                </div>
                 <div
                   className={css`
-                    margin-top: 1rem;
                     display: flex;
-                    justify-content: space-between;
-                    width: 100%;
-                    align-items: center;
+                    flex-direction: column;
                   `}
                 >
-                  <ArtistButton
-                    onClick={() => {
-                      append({
-                        artistName: "",
-                        order: trackArtists.length,
-                        appearsAs: "CREDITS_ONLY",
-                      });
-                    }}
-                    type="button"
-                    size="compact"
-                    disabled={isDisabled}
-                    startIcon={<FaPlus />}
-                    variant="dashed"
+                  <div>
+                    {trackArtists.map((a, artistIndex) => (
+                      <TrackArtistFormFields
+                        artistIndex={artistIndex}
+                        key={a.id}
+                        disabled={isDisabled}
+                        onRemove={remove}
+                        releaseArtistName={releaseArtistName}
+                      />
+                    ))}
+                  </div>
+                  <div
+                    className={css`
+                      margin-top: 1rem;
+                      display: flex;
+                      justify-content: space-between;
+                      width: 100%;
+                      align-items: center;
+                    `}
                   >
-                    {t("addNewArtist")}
-                  </ArtistButton>
+                    <ArtistButton
+                      onClick={() => {
+                        append({
+                          artistName: "",
+                          order: trackArtists.length,
+                          appearsAs: "CREDITS_ONLY",
+                        });
+                      }}
+                      type="button"
+                      size="compact"
+                      disabled={isDisabled}
+                      startIcon={<FaPlus />}
+                      variant="dashed"
+                    >
+                      {t("addNewArtist")}
+                    </ArtistButton>
+                  </div>
                 </div>
-              </div>
-            </div>
-          </FieldRow>
-        </td>
-      </IndentedTR>
-      <IndentedTR>
-        <td colSpan={99}>
-          <FieldRow>
-            <div>
-              <span id={`label-track-settings-${track.id}`}>
-                {t("trackSettings")}
-              </span>
-            </div>
-            <div>
-              <div
-                role="group"
-                aria-labelledby={`label-track-settings-${track.id}`}
+              </SettingsSection>
+              <SettingsSection
+                id={sectionId("settings")}
+                title={sectionTitles.settings}
               >
                 <FormCheckbox
                   idPrefix={`${track.id}-`}
@@ -401,61 +405,50 @@ const EditTrackRow: React.FC<{
                     </p>
                   }
                 />
-              </div>
-            </div>
-          </FieldRow>
-        </td>
-      </IndentedTR>
-      <IndentedTR>
-        <td colSpan={99}>
-          <FieldRow>
-            <div>
-              <label htmlFor={`input-lyrics-${track.id}`}>{t("lyrics")}</label>
-            </div>
-            <div>
-              <TextArea
-                id={`input-lyrics-${track.id}`}
-                {...register("lyrics")}
-                className={css`
-                  width: 100%;
-                `}
-                rows={8}
-              />
-            </div>
-          </FieldRow>
-        </td>
-      </IndentedTR>
-      <IndentedTR>
-        <td colSpan={99}>
-          <FieldRow>
-            <div>
-              <label htmlFor={`input-description-${track.id}`}>
-                {t("description")}
-              </label>
-            </div>
-            <div>
-              <TextArea
-                id={`input-description-${track.id}`}
-                {...register("description")}
-                className={css`
-                  width: 100%;
-                `}
-                rows={8}
-              />
-            </div>
-          </FieldRow>
-        </td>
-      </IndentedTR>
-      <IndentedTR>
-        <td colSpan={99}>
-          <FieldRow>
-            <div>
-              <div className="flex items-center gap-2">
-                {t("license")}
-                <Button
-                  onClick={() => setIsTrackLicenseModalOpen(true)}
-                  startIcon={<FaQuestionCircle />}
+              </SettingsSection>
+              <SettingsSection
+                id={sectionId("image")}
+                title={sectionTitles.image}
+              >
+                <TrackImageField track={track} reload={reload} />
+                <small>{t("trackImageHint")}</small>
+              </SettingsSection>
+              <SettingsSection
+                id={sectionId("lyrics")}
+                title={sectionTitles.lyrics}
+              >
+                <TextArea
+                  id={`input-lyrics-${track.id}`}
+                  aria-labelledby={`${sectionId("lyrics")}-title`}
+                  {...register("lyrics")}
+                  className="w-full"
+                  rows={8}
                 />
+              </SettingsSection>
+              <SettingsSection
+                id={sectionId("description")}
+                title={sectionTitles.description}
+              >
+                <TextArea
+                  id={`input-description-${track.id}`}
+                  aria-labelledby={`${sectionId("description")}-title`}
+                  {...register("description")}
+                  className="w-full"
+                  rows={8}
+                />
+              </SettingsSection>
+              <SettingsSection
+                id={sectionId("license")}
+                title={
+                  <span className="flex items-center gap-2">
+                    {sectionTitles.license}
+                    <Button
+                      onClick={() => setIsTrackLicenseModalOpen(true)}
+                      startIcon={<FaQuestionCircle />}
+                    />
+                  </span>
+                }
+              >
                 <Modal
                   onClose={() => setIsTrackLicenseModalOpen(false)}
                   open={isTrackLicenseModalOpen}
@@ -466,67 +459,54 @@ const EditTrackRow: React.FC<{
                     components={{ a: <a></a> }}
                   />
                 </Modal>
-              </div>
-            </div>
-            <div>
-              <ManageTrackLicense />
-            </div>
-          </FieldRow>
-        </td>
-      </IndentedTR>
-      <IndentedTR>
-        <td colSpan={99}>
-          <FieldRow>
-            <div>{t("identifiers")}</div>
-            <div>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div>
-                  <label htmlFor={`input-isrc-${track.id}`}>
-                    {t("isrcCode")}
-                  </label>
-                  <InputEl
-                    id={`input-isrc-${track.id}`}
-                    aria-describedby={`hint-isrc-${track.id}${isrcWarning ? ` error-isrc-${track.id}` : ""}`}
-                    {...register("isrc")}
-                    disabled={isSaving || isDisabled}
-                  />
-                  <small id={`hint-isrc-${track.id}`}>{t("isrcHint")}</small>
-                  {isrcWarning && (
-                    <FormError id={`error-isrc-${track.id}`}>
-                      {t("isrcInvalid")}
-                    </FormError>
-                  )}
+                <ManageTrackLicense />
+              </SettingsSection>
+              <SettingsSection
+                id={sectionId("identifiers")}
+                title={sectionTitles.identifiers}
+              >
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div>
+                    <label htmlFor={`input-isrc-${track.id}`}>
+                      {t("isrcCode")}
+                    </label>
+                    <InputEl
+                      id={`input-isrc-${track.id}`}
+                      aria-describedby={`hint-isrc-${track.id}${isrcWarning ? ` error-isrc-${track.id}` : ""}`}
+                      {...register("isrc")}
+                      disabled={isSaving || isDisabled}
+                    />
+                    <small id={`hint-isrc-${track.id}`}>{t("isrcHint")}</small>
+                    {isrcWarning && (
+                      <FormError id={`error-isrc-${track.id}`}>
+                        {t("isrcInvalid")}
+                      </FormError>
+                    )}
+                  </div>
+                  <div>
+                    <label htmlFor={`input-iswc-${track.id}`}>
+                      {t("iswcCode")}
+                    </label>
+                    <InputEl
+                      id={`input-iswc-${track.id}`}
+                      aria-describedby={`hint-iswc-${track.id}${iswcWarning ? ` error-iswc-${track.id}` : ""}`}
+                      {...register("iswc")}
+                      disabled={isSaving || isDisabled}
+                    />
+                    <small id={`hint-iswc-${track.id}`}>{t("iswcHint")}</small>
+                    {iswcWarning && (
+                      <FormError id={`error-iswc-${track.id}`}>
+                        {t("iswcInvalid")}
+                      </FormError>
+                    )}
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor={`input-iswc-${track.id}`}>
-                    {t("iswcCode")}
-                  </label>
-                  <InputEl
-                    id={`input-iswc-${track.id}`}
-                    aria-describedby={`hint-iswc-${track.id}${iswcWarning ? ` error-iswc-${track.id}` : ""}`}
-                    {...register("iswc")}
-                    disabled={isSaving || isDisabled}
-                  />
-                  <small id={`hint-iswc-${track.id}`}>{t("iswcHint")}</small>
-                  {iswcWarning && (
-                    <FormError id={`error-iswc-${track.id}`}>
-                      {t("iswcInvalid")}
-                    </FormError>
-                  )}
-                </div>
-              </div>
+              </SettingsSection>
+              <SettingsSection id={sectionId("id3")} title={sectionTitles.id3}>
+                <ShowRawID3Data track={track} />
+              </SettingsSection>
             </div>
-          </FieldRow>
-        </td>
-      </IndentedTR>
-      <IndentedTR>
-        <td colSpan={99}>
-          <FieldRow>
-            <div>{t("id3Data")}</div>
-            <div>
-              <ShowRawID3Data track={track} />
-            </div>
-          </FieldRow>
+          </SideNavLayout>
         </td>
       </IndentedTR>
       <IndentedTR>

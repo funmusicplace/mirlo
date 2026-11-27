@@ -1,15 +1,14 @@
 import React from "react";
 
-import { SETTINGS_SECTIONS } from "./settingsForm";
-
 const SettingsSection: React.FC<{
-  id: (typeof SETTINGS_SECTIONS)[number]["id"];
-  title: string;
+  id: string;
+  title: React.ReactNode;
   hideTitle?: boolean;
   children: React.ReactNode;
 }> = ({ id, title, hideTitle, children }) => (
-  <fieldset id={id} className="mb-8 scroll-mt-32">
+  <fieldset id={id} className="mb-8 min-w-0 scroll-mt-32">
     <legend
+      id={`${id}-title`}
       className={
         hideTitle
           ? "sr-only"

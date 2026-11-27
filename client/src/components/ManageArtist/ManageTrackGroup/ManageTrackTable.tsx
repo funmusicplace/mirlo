@@ -180,7 +180,7 @@ export const ManageTrackTable: React.FC<{
   }
 
   return (
-    <TrackTableComponent>
+    <TrackTableComponent scrollOnMobileOnly>
       <thead>
         <tr>
           <th />

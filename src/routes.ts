@@ -159,6 +159,7 @@ const routes = [
   "manage/tracks/{trackId}/audio",
   "manage/tracks/{trackId}/process",
   "manage/tracks/{trackId}/downloadOriginal",
+  "manage/tracks/{trackId}/image",
   "manage/tracks/{trackId}",
   "manage/tracks/{trackId}/trackArtists",
   "manage/posts/testExistence",

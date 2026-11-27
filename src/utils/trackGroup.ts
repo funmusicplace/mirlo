@@ -619,6 +619,7 @@ export const trackGroupSingleInclude = (options: {
         audio: true,
         trackArtists: true,
         license: true,
+        image: true,
         ...(options.loggedInUserId
           ? {
               userTrackPurchases: {

@@ -5,10 +5,13 @@ import {
   userAuthenticated,
   userHasPermission,
 } from "../../../../auth/passport";
-import { processSplashImage } from "../../../../queues/processImages";
+import { uploadToImageSlot } from "../../../../queues/processImages";
 import { busboyOptions } from "../../../../utils/images";
 import { respondWithInstanceSettings } from "../../../../utils/instanceSettingsResponse";
-import { deleteSplashImage } from "../../../../utils/splashScreen";
+import {
+  deleteSplashImage,
+  findSettingsId,
+} from "../../../../utils/splashScreen";
 
 const UNAUTHORIZED_RESPONSE = {
   description: "Not logged in as an admin",
@@ -30,7 +33,11 @@ export default function () {
 
   async function PUT(req: Request, res: Response, next: NextFunction) {
     try {
-      const { jobId, imageId } = await processSplashImage({ req, res });
+      const { jobId, imageId } = await uploadToImageSlot(
+        { req, res },
+        "SPLASH",
+        await findSettingsId()
+      );
       return res.status(200).json({ result: { jobId, imageId } });
     } catch (e) {
       next(e);

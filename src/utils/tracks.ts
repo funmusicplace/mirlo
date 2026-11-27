@@ -14,6 +14,7 @@ import ffmpeg from "fluent-ffmpeg";
 import { Format } from "../jobs/generate-album";
 import logger from "../logger";
 
+import { clearImageSlot } from "./pendingImage";
 import {
   ArtistLink,
   joinArtistNames,
@@ -23,6 +24,7 @@ import {
 import { removeAudioFiles } from "./storage";
 
 export const deleteTrack = async (trackId: number) => {
+  await clearImageSlot("TRACK", trackId);
   await prisma.track.delete({
     where: {
       id: trackId,

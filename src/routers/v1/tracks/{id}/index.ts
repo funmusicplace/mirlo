@@ -48,6 +48,7 @@ export default function () {
           },
           trackArtists: true,
           audio: true,
+          image: true,
           ...(loggedInUser
             ? {
                 userTrackPurchases: {

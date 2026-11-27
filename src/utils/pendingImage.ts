@@ -76,6 +76,20 @@ const IMAGE_SLOT_TARGETS: Record<ImageSlot, ImageSlotTarget> = {
         data: { coverImageId: imageId },
       }),
   },
+  TRACK: {
+    findImageId: async (tx, ownerId) =>
+      (
+        await tx.track.findUnique({
+          where: { id: ownerId },
+          select: { imageId: true },
+        })
+      )?.imageId,
+    setImageId: (tx, ownerId, imageId) =>
+      tx.track.update({
+        where: { id: ownerId },
+        data: { imageId },
+      }),
+  },
 };
 
 const removeImage = async (imageId: string) => {
@@ -93,10 +107,15 @@ const isImageInSlot = async (tx: Transaction, imageId: string) => {
       avatarOf: { select: { id: true } },
       backgroundOf: { select: { id: true } },
       coverOf: { select: { id: true } },
+      imageOfTrack: { select: { id: true } },
     },
   });
   return Boolean(
-    image?.splashOf || image?.avatarOf || image?.backgroundOf || image?.coverOf
+    image?.splashOf ||
+    image?.avatarOf ||
+    image?.backgroundOf ||
+    image?.coverOf ||
+    image?.imageOfTrack
   );
 };
 
