@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, within } from "@storybook/test";
+import { expect, fn, userEvent, within } from "@storybook/test";
 import React from "react";
 
 import {
@@ -136,4 +136,46 @@ export const WithInvalidFiles: Story = {
 export const ReleaseHasTracks: Story = {
   args: { existingTracksCount: 3 },
   play: waitForPreview,
+};
+
+/**
+ * The zip has no image file, but the tracks carry embedded artwork. Each
+ * distinct picture is a cover choice, the first track's selected. Clicking
+ * a track's art makes it the cover; here the last track has different art.
+ */
+export const CoverFromEmbeddedArt: Story = {
+  args: {
+    preScanResult: {
+      ...PRESCAN_RESULT,
+      audioFiles: PRESCAN_RESULT.audioFiles.map((af, i, all) => ({
+        ...af,
+        artImageIndex: i === all.length - 1 ? 1 : 0,
+      })),
+      imageFiles: [
+        {
+          file: file("embedded-art.jpg", "image/jpeg"),
+          name: "embedded-art.jpg",
+          dataUrl: COVERS.tidal.sizes["300"],
+          embedded: true,
+        },
+        {
+          file: file("embedded-art.jpg", "image/jpeg"),
+          name: "embedded-art.jpg",
+          dataUrl: COVERS.dusk.sizes["300"],
+          embedded: true,
+        },
+      ],
+    },
+  },
+  play: async () => {
+    await waitForPreview();
+    const body = within(document.body);
+    const lastTrack = RELEASE.tracks[RELEASE.tracks.length - 1].title;
+    await expect(body.getAllByText("From the track's artwork")).toHaveLength(2);
+    await expect(body.getAllByAltText(/^Artwork for /)).toHaveLength(
+      PRESCAN_RESULT.audioFiles.length
+    );
+    await userEvent.click(body.getByAltText(`Artwork for ${lastTrack}`));
+    await expect(body.getAllByRole("radio")[1]).toBeChecked();
+  },
 };
