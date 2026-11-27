@@ -1,6 +1,11 @@
 import produce from "immer";
-import { isPlainObject, mapValues } from "lodash";
-import type { IAudioMetadata, ICommonTagsResult, ITag } from "music-metadata";
+import { isPlainObject, mapValues, sortBy } from "lodash";
+import type {
+  IAudioMetadata,
+  ICommonTagsResult,
+  IPicture,
+  ITag,
+} from "music-metadata";
 import { normalizeArtistName } from "utils/artist";
 
 import { ACCEPTED_AUDIO } from "./ManageTrackGroup/AlbumFormComponents/ReplaceTrackAudioInput";
@@ -414,6 +419,13 @@ export const extractZipFiles = async (
   }
 };
 
+const pictureToFile = (picture: IPicture) => {
+  const extension = picture.format.split("/").pop()?.replace("jpeg", "jpg");
+  return new File([new Uint8Array(picture.data)], `embedded-art.${extension}`, {
+    type: picture.format,
+  });
+};
+
 export const prescanAudioFiles = async (
   files: File[]
 ): Promise<PreScanResult> => {
@@ -491,8 +503,45 @@ export const prescanAudioFiles = async (
     };
   });
 
+  const embeddedArtIndexes = new Map<string, number>();
+  const artImageIndexes: (number | undefined)[] = [];
+  const tracksInOrder = sortBy(
+    enhancedAudioFiles.map((af, idx) => ({
+      idx,
+      trackNumber: af.trackNumber ?? Infinity,
+      name: af.file.name,
+    })),
+    ["trackNumber", "name"]
+  );
+  for (const { idx } of tracksInOrder) {
+    const picture = parsed[idx].metadata.common.picture?.[0];
+    if (!picture) {
+      continue;
+    }
+    const file = pictureToFile(picture);
+    let dataUrl: string;
+    try {
+      dataUrl = await fileToDataUrl(file);
+    } catch (error) {
+      console.error("Error converting embedded art to data URL", error);
+      continue;
+    }
+    if (!embeddedArtIndexes.has(dataUrl)) {
+      embeddedArtIndexes.set(dataUrl, imageFiles.length);
+      imageFiles.push({ file, name: file.name, dataUrl, embedded: true });
+    }
+    artImageIndexes[idx] = embeddedArtIndexes.get(dataUrl);
+  }
+  const audioFilesWithArt = enhancedAudioFiles.map((af, idx) => ({
+    ...af,
+    artImageIndex: artImageIndexes[idx],
+  }));
+
   // Generate data URLs for images
   for (const imageFile of imageFiles) {
+    if (imageFile.dataUrl) {
+      continue;
+    }
     try {
       const dataUrl = await fileToDataUrl(imageFile.file);
       imageFile.dataUrl = dataUrl;
@@ -502,7 +551,7 @@ export const prescanAudioFiles = async (
   }
 
   return {
-    audioFiles: enhancedAudioFiles,
+    audioFiles: audioFilesWithArt,
     imageFiles,
     downloadableContentFiles,
     invalidFiles,
@@ -551,7 +600,7 @@ const isSystemFile = (filename: string): boolean => {
   return systemPatterns.some((pattern) => pattern.test(filename));
 };
 
-const fileToDataUrl = (file: File): Promise<string> => {
+const fileToDataUrl = (file: Blob): Promise<string> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

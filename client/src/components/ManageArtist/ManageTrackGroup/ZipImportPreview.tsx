@@ -289,22 +289,43 @@ export const ZipImportPreview: React.FC<ZipImportPreviewProps> = ({
             {sortedAudioFiles.map((af, idx) => (
               <div
                 key={`${af.file.name}-${idx}`}
-                className="p-3 bg-[var(--mi-tint-color)] rounded-[var(--mi-border-radius)] text-sm"
+                className="p-3 bg-[var(--mi-tint-color)] rounded-[var(--mi-border-radius)] text-sm flex items-center justify-between gap-3"
               >
-                <div>
-                  {af.trackNumber && (
-                    <span className="font-semibold text-[var(--mi-button-color)] mr-2">
-                      {af.trackNumber}.
+                <div className="min-w-0">
+                  <div>
+                    {af.trackNumber && (
+                      <span className="font-semibold text-[var(--mi-button-color)] mr-2">
+                        {af.trackNumber}.
+                      </span>
+                    )}
+                    <span className="text-[var(--mi-text-color)]">
+                      {af.title}
+                    </span>
+                  </div>
+                  {af.artists.length > 0 && (
+                    <span className="text-xs text-[var(--mi-lighter-foreground-color)] block mt-1">
+                      {t("artists")}: {af.artists.join(", ")}
                     </span>
                   )}
-                  <span className="text-[var(--mi-text-color)]">
-                    {af.title}
-                  </span>
                 </div>
-                {af.artists.length > 0 && (
-                  <span className="text-xs text-[var(--mi-lighter-foreground-color)] block mt-1">
-                    {t("artists")}: {af.artists.join(", ")}
-                  </span>
+                {af.artImageIndex !== undefined && (
+                  <button
+                    type="button"
+                    title={t("useAsCover")}
+                    aria-pressed={af.artImageIndex === selectedCoverIndex}
+                    onClick={() => onSelectedCoverChange(af.artImageIndex!)}
+                    className={`shrink-0 w-10 aspect-square p-0 overflow-hidden rounded-[var(--mi-border-radius)] border-2 cursor-pointer hover:border-[var(--mi-button-color)] ${
+                      af.artImageIndex === selectedCoverIndex
+                        ? "border-[var(--mi-button-color)]"
+                        : "border-transparent"
+                    }`}
+                  >
+                    <img
+                      src={preScanResult.imageFiles[af.artImageIndex]?.dataUrl}
+                      alt={t("trackArtwork", { title: af.title })}
+                      className="w-full h-full object-cover block"
+                    />
+                  </button>
                 )}
               </div>
             ))}
@@ -338,9 +359,14 @@ export const ZipImportPreview: React.FC<ZipImportPreviewProps> = ({
                 {img.dataUrl && (
                   <img
                     src={img.dataUrl}
-                    alt={img.name}
-                    className="w-full h-[100px] object-cover block"
+                    alt={img.embedded ? t("embeddedCoverImage") : img.name}
+                    className="w-full aspect-square object-cover block"
                   />
+                )}
+                {img.embedded && (
+                  <span className="block px-1 py-0.5 text-xs text-[var(--mi-lighter-foreground-color)]">
+                    {t("embeddedCoverImage")}
+                  </span>
                 )}
               </label>
             ))}

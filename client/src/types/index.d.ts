@@ -932,12 +932,14 @@ interface ExtractedAudioFile {
   trackNumber: number | null;
   isrc?: string;
   duration?: number;
+  artImageIndex?: number;
 }
 
 interface ExtractedImageFile {
   file: File;
   name: string;
   dataUrl?: string; // base64 data URL for preview
+  embedded?: boolean;
 }
 
 interface ExtractedDownloadableContentFile {
