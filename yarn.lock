@@ -17341,6 +17341,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"helmet@npm:^8.3.0":
+  version: 8.3.0
+  resolution: "helmet@npm:8.3.0"
+  checksum: 10/077db98df8f8ea749aeab0f56eabe1f37d0ca2ae475c095bc30adf850fe714ea67469dc94b6a6e1b786cde25a40452784e20b728e59c63baa2b18ba12518a6fe
+  languageName: node
+  linkType: hard
+
 "hi-base32@npm:^0.5.0":
   version: 0.5.1
   resolution: "hi-base32@npm:0.5.1"
@@ -21655,6 +21662,7 @@ __metadata:
     fontkit: "npm:^2.0.4"
     github-slugger: "npm:^2.0.0"
     globals: "npm:^17.5.0"
+    helmet: "npm:^8.3.0"
     husky: "npm:^9"
     i18next: "npm:^23.0.1"
     image-size: "npm:^1.0.2"

@@ -37,8 +37,8 @@ import { scheduledTasksQueue } from "./queues/scheduled-tasks-queue";
 import { sendMailQueue } from "./queues/send-mail-queue";
 import auth from "./routers/auth";
 import { serveStatic } from "./static";
+import { reportOnlyContentSecurityPolicy } from "./utils/contentSecurityPolicy";
 import errorHandler from "./utils/error";
-import { denyFramingExceptWidgets } from "./utils/framing";
 import { setCdnUrl } from "./utils/images";
 import { getCachedPage } from "./utils/pageCache";
 import { parseTextQuery } from "./utils/plainInput";
@@ -92,7 +92,6 @@ app.set("trust proxy", 2);
 
 app.use(attachRequestId);
 app.use(securityHeaders);
-app.use(denyFramingExceptWidgets);
 app.use(logHeavyRequests);
 
 // Set a rate limiter on all auth endpoints to be only 50 requests a minute
@@ -303,11 +302,23 @@ const staticRateLimiter = (req: Request, res: Response, next: NextFunction) => {
   return htmlRateLimiter(req, res, next);
 };
 
+const htmlContentSecurityPolicy = (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  if (!isHtmlPageRequest(req.path)) {
+    return next();
+  }
+  return reportOnlyContentSecurityPolicy(req, res, next);
+};
+
 // This has to be the last thing used so that other things don't get over-written
 app.use(
   "/",
   userLoggedInWithoutRedirect,
   staticRateLimiter,
+  htmlContentSecurityPolicy,
   async (req, res, next) => {
     if (!res.headersSent) {
       if (req.path.startsWith("/v1")) {

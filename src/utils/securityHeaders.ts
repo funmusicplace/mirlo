@@ -1,12 +1,28 @@
-import { NextFunction, Request, Response } from "express";
+import { RequestHandler } from "express";
+import helmet from "helmet";
 
-export const securityHeaders = (
-  _req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  res.setHeader("Strict-Transport-Security", "max-age=31536000");
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  next();
-};
+const EMBEDDABLE_PATH = /^\/widget\//i;
+
+const unlessEmbeddable =
+  (middleware: RequestHandler): RequestHandler =>
+  (req, res, next) =>
+    EMBEDDABLE_PATH.test(req.path) ? next() : middleware(req, res, next);
+
+export const securityHeaders: RequestHandler[] = [
+  helmet.strictTransportSecurity({
+    maxAge: 31536000,
+    includeSubDomains: false,
+  }),
+  helmet.xContentTypeOptions(),
+  helmet.referrerPolicy({ policy: "strict-origin-when-cross-origin" }),
+  unlessEmbeddable(
+    helmet.contentSecurityPolicy({
+      useDefaults: false,
+      directives: {
+        defaultSrc: helmet.contentSecurityPolicy.dangerouslyDisableDefaultSrc,
+        frameAncestors: ["'none'"],
+      },
+    })
+  ),
+  unlessEmbeddable(helmet.xFrameOptions({ action: "deny" })),
+];
