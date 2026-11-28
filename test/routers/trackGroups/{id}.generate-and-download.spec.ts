@@ -5,6 +5,7 @@ dotenv.config();
 import JSZip from "jszip";
 import { describe, it } from "mocha";
 import prisma from "@mirlo/prisma";
+import sharp from "sharp";
 
 import generateAlbumJob from "../../../src/jobs/generate-album";
 import {
@@ -12,6 +13,8 @@ import {
   getAudioBucket,
   getBufferFromStorage,
   getDownloadsBucket,
+  getImagesBucket,
+  uploadWrapper,
 } from "../../../src/utils/storage";
 import {
   clearTables,
@@ -170,5 +173,122 @@ describe("trackGroups/{id}: generate-album job + download route", () => {
     const zip = await JSZip.loadAsync(response.body as Buffer);
     const files = Object.keys(zip.files).filter((f) => !zip.files[f].dir);
     assert(files.length > 0, "Downloaded zip should contain files");
+  });
+
+  describe("artwork", () => {
+    const artwork = async (width: number) => {
+      const image = await prisma.image.create({
+        data: { url: [], dimensions: "artwork", keyPrefix: "artwork-test" },
+      });
+      const square = sharp({
+        create: { width, height: width, channels: 3, background: "#123456" },
+      });
+      for (const ext of ["jpg", "webp"] as const) {
+        await uploadWrapper(
+          getImagesBucket(),
+          `artwork-test/${image.id}-x1500.${ext}`,
+          await square
+            .clone()
+            .toFormat(ext === "jpg" ? "jpeg" : ext)
+            .toBuffer()
+        );
+      }
+      return image;
+    };
+
+    const pictureWidth = async (buffer: Buffer) => {
+      const { parseBuffer } = await import("music-metadata");
+      const { common } = await parseBuffer(buffer, "audio/flac");
+      const [picture] = common.picture ?? [];
+      assert(picture, "expected embedded artwork");
+      return (await sharp(picture.data).metadata()).width;
+    };
+
+    const setup = async () => {
+      await createBucketIfNotExists(getImagesBucket());
+      const { user } = await createUser({ email: "artist@artist.com" });
+      const artist = await createProfile(user.id);
+      const cover = await artwork(8);
+      const trackImage = await artwork(16);
+      const tg = await createTrackGroup(artist.id, {
+        tracks: [],
+        cover: { connect: { id: cover.id } },
+      });
+      const tracks = [];
+      for (const [title, image] of [
+        ["Own Art", trackImage],
+        ["Cover Art", null],
+      ] as const) {
+        const track = await createTrack(tg.id, {
+          title,
+          order: tracks.length + 1,
+        });
+        if (image) {
+          await prisma.track.update({
+            where: { id: track.id },
+            data: { imageId: image.id },
+          });
+        }
+        const audio = await seedTrackAudio(track.id);
+        tracks.push({ ...track, audio, trackArtists: [], image });
+      }
+      const trackGroup = await prisma.trackGroup.findFirstOrThrow({
+        where: { id: tg.id },
+        include: { cover: true },
+      });
+      return { trackGroup, tracks };
+    };
+
+    it("embeds a track's own image, else the album cover", async function () {
+      this.timeout(30_000);
+      const { trackGroup, tracks } = await setup();
+
+      await generateAlbumJob(mockJob({ trackGroup, format: "flac", tracks }));
+
+      const { buffer } = await getBufferFromStorage(
+        getDownloadsBucket(),
+        `trackgroup/${trackGroup.id}/flac.zip`
+      );
+      const zip = await JSZip.loadAsync(buffer!);
+      const file = (name: string) =>
+        zip.file(new RegExp(name))[0].async("nodebuffer");
+
+      assert.equal(await pictureWidth(await file("Own Art")), 16);
+      assert.equal(await pictureWidth(await file("Cover Art")), 8);
+      const cover = await sharp(await file("cover.jpg")).metadata();
+      assert.equal(cover.width, 8);
+      assert.deepEqual(
+        Object.keys(zip.files)
+          .filter((name) => !name.endsWith(".flac"))
+          .sort(),
+        ["cover.jpg", "cover.webp"]
+      );
+    });
+
+    it("uses the track's own image as a single track's cover", async function () {
+      this.timeout(30_000);
+      const { trackGroup, tracks } = await setup();
+
+      await generateAlbumJob(
+        mockJob({
+          trackGroup,
+          format: "flac",
+          tracks: [tracks[0]],
+          destinationType: "track",
+        })
+      );
+
+      const { buffer } = await getBufferFromStorage(
+        getDownloadsBucket(),
+        `track/${tracks[0].id}/flac.zip`
+      );
+      const zip = await JSZip.loadAsync(buffer!);
+      const file = (name: string) =>
+        zip.file(new RegExp(name))[0].async("nodebuffer");
+
+      assert.equal(await pictureWidth(await file("Own Art")), 16);
+      const cover = await sharp(await file("cover.jpg")).metadata();
+      assert.equal(cover.width, 16);
+    });
   });
 });

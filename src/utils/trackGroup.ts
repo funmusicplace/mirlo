@@ -987,6 +987,7 @@ export const basicTrackGroupInclude = {
       include: {
         audio: { where: { uploadState: UploadState["SUCCESS"] } },
         trackArtists: true,
+        image: true,
       },
     },
     trackGroupArtists: trackGroupArtistsInclude,

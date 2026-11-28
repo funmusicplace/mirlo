@@ -37,6 +37,7 @@ export default function () {
         include: {
           audio: { where: { uploadState: "SUCCESS" } },
           trackArtists: true,
+          image: true,
           trackGroup: basicTrackGroupInclude,
         },
       });

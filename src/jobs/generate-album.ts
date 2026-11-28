@@ -90,6 +90,7 @@ const downloadTracks = async ({
   tempFolder,
   format,
   trackGroup,
+  trackCoverLocations = {},
   releaseArtists,
 }: {
   tracks: (Track & { audio?: TrackAudio; trackArtists: TrackArtist[] })[];
@@ -100,6 +101,7 @@ const downloadTracks = async ({
     totalTracks?: number | null;
     catalogNumber?: string | null;
   };
+  trackCoverLocations?: Record<number, string | undefined>;
   progress: number;
   job: Job;
   tempFolder: string;
@@ -176,7 +178,11 @@ const downloadTracks = async ({
               license: track.licenseId ? licenses[track.licenseId] : null,
             },
             releaseArtists,
-            trackGroup,
+            trackGroup: {
+              ...trackGroup,
+              coverLocation:
+                trackCoverLocations[track.id] ?? trackGroup.coverLocation,
+            },
           },
           createReadStream(tempTrackPath),
           format,
@@ -365,7 +371,11 @@ const downloadAndZipTracks = async ({
 }: {
   formatString: string;
   tempFolder: string;
-  tracks: (Track & { audio: TrackAudio; trackArtists: TrackArtist[] })[];
+  tracks: (Track & {
+    audio: TrackAudio;
+    trackArtists: TrackArtist[];
+    image?: Image | null;
+  })[];
   trackGroup: {
     title: string | null;
     id: number;
@@ -393,25 +403,47 @@ const downloadAndZipTracks = async ({
     logger.info(`Have folder locally ${tempFolder}`);
 
     const coverLocation = await downloadCover({
-      cover: trackGroup.cover,
+      cover:
+        destinationType === "track"
+          ? (tracks[0].image ?? trackGroup.cover)
+          : trackGroup.cover,
       coverDestination,
     });
 
-    await downloadTracks({
-      tracks: tracks,
-      progress,
-      job,
-      tempFolder,
-      format,
-      trackGroup: {
-        title: trackGroup.title,
-        coverLocation,
-        releaseDate: trackGroup.releaseDate,
-        totalTracks: tracks.filter((t) => !t.deletedAt).length,
-        catalogNumber: trackGroup.catalogNumber,
-      },
-      releaseArtists,
-    });
+    const trackArtFolder = `${tempFolder}-track-art`;
+    const trackCoverLocations: Record<number, string | undefined> = {};
+    if (destinationType !== "track") {
+      for (const track of tracks) {
+        if (track.image) {
+          await fsPromises.mkdir(trackArtFolder, { recursive: true });
+          trackCoverLocations[track.id] = await downloadCover({
+            cover: track.image,
+            coverDestination: `${trackArtFolder}/${track.id}.webp`,
+          });
+        }
+      }
+    }
+
+    try {
+      await downloadTracks({
+        tracks: tracks,
+        progress,
+        job,
+        tempFolder,
+        format,
+        trackGroup: {
+          title: trackGroup.title,
+          coverLocation,
+          releaseDate: trackGroup.releaseDate,
+          totalTracks: tracks.filter((t) => !t.deletedAt).length,
+          catalogNumber: trackGroup.catalogNumber,
+        },
+        trackCoverLocations,
+        releaseArtists,
+      });
+    } finally {
+      await fsPromises.rm(trackArtFolder, { recursive: true, force: true });
+    }
 
     logger.info(`Downloaded tracks ${tempFolder}`);
 
@@ -505,6 +537,7 @@ export default async (job: Job) => {
     tracks: (Track & {
       audio: TrackAudio;
       trackArtists?: TrackArtist[];
+      image?: Image | null;
     })[];
     trackGroup: TrackGroup & {
       cover: Image;
