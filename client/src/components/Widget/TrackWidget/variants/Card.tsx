@@ -2,7 +2,7 @@ import LoadingBlocks from "components/Artist/LoadingBlocks";
 import { MetaCard } from "components/common/MetaCard";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { isTrackOwnedOrPreview, widgetUrl } from "utils/tracks";
+import { isTrackOwnedOrPreview, trackArtwork, widgetUrl } from "utils/tracks";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
 import { PlayButtonsWrapper } from "../../PlayButtonsWrapper";
@@ -57,9 +57,10 @@ const Card: React.FC<TrackWidgetData> = ({
   const bgColor =
     artist?.properties?.colors?.background || "var(--mi-background-color)";
 
+  const artwork = trackArtwork(track);
   const cover =
-    track.trackGroup.cover?.sizes?.[600] ??
-    track.trackGroup.cover?.sizes?.[300] ??
+    artwork?.[600] ??
+    artwork?.[300] ??
     track.trackGroup.artist?.avatar?.sizes?.[300];
 
   return (
@@ -71,13 +72,17 @@ const Card: React.FC<TrackWidgetData> = ({
       <MetaCard
         title={`${track.title} by ${trackArtistLine(track) || "Unknown"}`}
         description={t("trackOnInstance")}
-        image={track.trackGroup.cover?.sizes?.[300]}
+        image={artwork?.[300]}
         player={widgetUrl(track.id, "track")}
       />
       {cover ? (
         <img
           src={cover}
-          alt={track.trackGroup.coverImageAlt}
+          alt={
+            track.image?.sizes
+              ? t("trackImageAlt", { title: track.title })
+              : track.trackGroup.coverImageAlt
+          }
           className="absolute inset-0 w-full h-full object-cover"
           loading="lazy"
           decoding="async"

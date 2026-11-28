@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import ClickToPlayTracks from "components/common/ClickToPlayTracks";
 import ImageWithPlaceholder from "components/common/ImageWithPlaceholder";
 import React from "react";
+import { useTranslation } from "react-i18next";
 
 import { bp, coverSizeMax, coverSizeMin } from "../../constants";
 
@@ -114,6 +115,7 @@ const SingleTrackHero: React.FC<{
   primaryAction?: React.ReactNode;
   badge?: React.ReactNode;
   sectionNav?: React.ReactNode;
+  isSingleRelease?: boolean;
 }> = ({
   trackGroup,
   track,
@@ -125,7 +127,11 @@ const SingleTrackHero: React.FC<{
   primaryAction,
   badge,
   sectionNav,
+  isSingleRelease,
 }) => {
+  const { t } = useTranslation("translation", { keyPrefix: "trackDetails" });
+  const ownImage = !isSingleRelease && !!track.image?.sizes;
+  const artwork = ownImage ? track.image?.sizes : trackGroup.cover?.sizes;
   const reserve = primaryAction ? ICONS_UNDER_COVER_HEIGHT : "0px";
   const rowGap = primaryAction
     ? "0px"
@@ -147,8 +153,12 @@ const SingleTrackHero: React.FC<{
         <CoverColumn reserve={reserve}>
           <CoverFrame>
             <ImageWithPlaceholder
-              src={trackGroup.cover?.sizes?.[960]}
-              alt={trackGroup.coverImageAlt}
+              src={artwork?.[960]}
+              alt={
+                ownImage
+                  ? t("trackImageAlt", { title: track.title })
+                  : trackGroup.coverImageAlt
+              }
               size={960}
               square
               objectFit="contain"

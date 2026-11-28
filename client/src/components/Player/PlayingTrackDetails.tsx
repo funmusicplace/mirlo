@@ -7,6 +7,7 @@ import { TrackTitleContent } from "components/Widget/TrackTitleContent";
 import React from "react";
 import { Link } from "react-router-dom";
 import { getTrackUrl } from "utils/artist";
+import { trackArtwork } from "utils/tracks";
 
 import { bp, CLIENT_ROOT } from "../../constants";
 
@@ -75,7 +76,7 @@ const PlayingTrackDetails: React.FC<{
       `}
     >
       <ImageWithPlaceholder
-        src={currentTrack?.trackGroup.cover?.sizes?.[120]}
+        src={trackArtwork(currentTrack)?.[120]}
         size={48}
         square
         objectFit="contain"

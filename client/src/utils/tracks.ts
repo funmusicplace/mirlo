@@ -98,3 +98,8 @@ export const isWidgetUrl = (url: string) => {
 
   return includesHost && isWidget;
 };
+
+export const trackArtwork = (
+  track?: Pick<Track, "image"> & { trackGroup?: Pick<TrackGroup, "cover"> },
+  trackGroup: Pick<TrackGroup, "cover"> | undefined = track?.trackGroup
+) => track?.image?.sizes ?? trackGroup?.cover?.sizes;

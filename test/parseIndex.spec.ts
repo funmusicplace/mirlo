@@ -699,6 +699,77 @@ describe("analyzePathAndGenerateHTML", () => {
       assert(ogDesc?.includes("My Artist"));
     });
 
+    it("should use a track's own image on its page and widget, else the cover", async () => {
+      const { user } = await createUser({ email: "artist@example.com" });
+      const artist = await createProfile(user.id, {
+        name: "My Artist",
+        urlSlug: "test-artist",
+      });
+      const artwork = async () => {
+        const image = await prisma.image.create({
+          data: { url: [], dimensions: "artwork" },
+        });
+        return prisma.image.update({
+          where: { id: image.id },
+          data: {
+            url: [1200, 960, 600, 300, 120].map(
+              (width) => `${image.id}-x${width}`
+            ),
+          },
+        });
+      };
+      const cover = await artwork();
+      const trackImage = await artwork();
+      const trackGroup = await createTrackGroup(artist.id, {
+        title: "My Album",
+        urlSlug: "test-album",
+        cover: { connect: { id: cover.id } },
+      });
+      const withImage = await createTrack(trackGroup.id, { title: "Own Art" });
+      await prisma.track.update({
+        where: { id: withImage.id },
+        data: { imageId: trackImage.id },
+      });
+      const withoutImage = await createTrack(trackGroup.id, {
+        title: "Cover Art",
+      });
+
+      const page = async (path: string) => {
+        const $ = cheerio.load("<html><head></head></html>");
+        await analyzePathAndGenerateHTML(path, $);
+        return $;
+      };
+
+      const $own = await page(
+        `/test-artist/release/test-album/tracks/${withImage.id}`
+      );
+      assert(
+        $own('meta[property="og:image"]')
+          .attr("content")
+          ?.includes(trackImage.id)
+      );
+      const schema = JSON.parse(
+        $own('script[type="application/ld+json"]').html()!
+      );
+      assert(schema.image.includes(trackImage.id));
+      const hydrated = JSON.parse($own("#__MIRLO_TRACKGROUP__").html()!);
+      const hydratedTrack = hydrated.trackGroup.tracks.find(
+        (t: { id: number }) => t.id === withImage.id
+      );
+      assert(hydratedTrack.image.sizes[600].includes(trackImage.id));
+
+      const $cover = await page(
+        `/test-artist/release/test-album/tracks/${withoutImage.id}`
+      );
+      assert(
+        $cover('meta[property="og:image"]').attr("content")?.includes(cover.id)
+      );
+
+      const $widget = await page(`/widget/track/${withImage.id}`);
+      const widgetTrack = JSON.parse($widget("#__MIRLO_TRACK__").html()!);
+      assert(widgetTrack.track.image.sizes[600].includes(trackImage.id));
+    });
+
     it("should handle /login route", async () => {
       const $ = cheerio.load("<html></html>");
       await analyzePathAndGenerateHTML("/login", $);

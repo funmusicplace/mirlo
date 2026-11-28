@@ -507,7 +507,7 @@ const handleAlbum: RouteHandler<AlbumParams> = async ({
       trackGroup: { ...tg, tracks: undefined },
     });
 
-    const coverUrl = storedImageVariantUrl(tg.cover, 600);
+    const coverUrl = storedImageVariantUrl(track.image ?? tg.cover, 600);
     const trackUrl = `${client.applicationUrl}/${tg.profile?.urlSlug}/release/${tg.urlSlug}/tracks/${track.id}`;
     const releaseDate = tg.releaseDate?.toISOString().split("T")[0] || "";
 
@@ -789,6 +789,7 @@ const handleTrackWidget: RouteHandler<TrackWidgetParams> = async ({
       },
       trackArtists: true,
       audio: true,
+      image: true,
     },
   });
   if (!track) return;

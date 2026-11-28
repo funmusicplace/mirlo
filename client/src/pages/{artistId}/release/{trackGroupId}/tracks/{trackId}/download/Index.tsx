@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 import api from "services/api";
 import { getArtistUrl, getTrackUrl } from "utils/artist";
+import { trackArtwork } from "utils/tracks";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
 function Index() {
@@ -101,7 +102,7 @@ function Index() {
       <MetaCard
         title={track.title ?? t("untitledTrack")}
         description={t("trackOnMirlo")}
-        image={track.trackGroup.cover?.sizes?.[600]}
+        image={trackArtwork(track)?.[600]}
       />
       <div
         className={css`
@@ -116,7 +117,7 @@ function Index() {
           `}
         >
           <ImageWithPlaceholder
-            src={track.trackGroup.cover?.sizes?.[120]}
+            src={trackArtwork(track)?.[120]}
             size={120}
             alt=""
           />

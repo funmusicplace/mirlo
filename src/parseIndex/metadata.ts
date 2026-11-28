@@ -43,7 +43,7 @@ export async function fetchAlbumMetadata(
       trackGroupArtists: trackGroupArtistsInclude,
       tracks: {
         where: { deletedAt: null },
-        include: { audio: true, trackArtists: true },
+        include: { audio: true, trackArtists: true, image: true },
         orderBy: { order: "asc" },
       },
     },
