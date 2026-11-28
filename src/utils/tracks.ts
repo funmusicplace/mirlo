@@ -395,7 +395,7 @@ export const convertAudioToFormat = (
       .outputOptions("-map", "1:v:0")
       .outputOptions("-c:v", "mjpeg")
       .outputOptions("-disposition:v:0", "attached_pic")
-      .outputOptions("-metadata:s:v", "title=Album cover")
+      .outputOptions("-metadata:s:v", "title=Cover (front)")
       .outputOptions("-metadata:s:v", "comment=Cover (front)");
   }
   if (audioCodec) {
