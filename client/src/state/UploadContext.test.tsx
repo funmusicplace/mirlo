@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import { parse } from "components/ManageArtist/utils";
 import React from "react";
 import api from "services/api";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -9,7 +10,14 @@ vi.mock("services/api", () => ({
   default: {
     uploadFile: vi.fn(),
     getMany: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
   },
+}));
+
+vi.mock("components/ManageArtist/utils", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  parse: vi.fn(),
 }));
 
 vi.mock("queries/instanceSettings", () => ({
@@ -139,5 +147,93 @@ describe("UploadContext", () => {
     expect(result.current.trackedImageJobs).toEqual([
       { key: "splashImage", jobId: "2", file: undefined },
     ]);
+  });
+
+  describe("embedded track artwork", () => {
+    const A = new Uint8Array([1]);
+    const B = new Uint8Array([2, 2]);
+    const C = new Uint8Array([3, 3, 3]);
+
+    const uploadWithPictures = async (pictures: (Uint8Array | undefined)[]) => {
+      vi.mocked(parse).mockResolvedValue(
+        pictures.map((data, i) => ({
+          file: new File(["audio"], `${i + 1}.flac`),
+          metadata: {
+            format: {},
+            common: {
+              title: `Track ${i + 1}`,
+              track: { no: i + 1 },
+              picture: data ? [{ format: "image/jpeg", data }] : undefined,
+            },
+          },
+        })) as any
+      );
+      vi.mocked(api.post).mockImplementation(
+        async (_endpoint, packet: any) =>
+          ({ result: { id: 100 + packet.order }, uploadUrl: null }) as any
+      );
+      vi.mocked(api.uploadFile).mockResolvedValue({ result: {} } as any);
+      const { result } = renderUpload();
+
+      act(() =>
+        result.current.enqueue({
+          trackgroup: { id: 1, tracks: [] },
+          files: [new File(["audio"], "upload.flac")],
+        })
+      );
+      await act(() => vi.waitFor(() => expect(api.post).toHaveBeenCalled()));
+      await act(() => vi.advanceTimersByTimeAsync(pictures.length * 5000));
+
+      expect(api.post).toHaveBeenCalledTimes(pictures.length);
+      expect(result.current.queue).toEqual([]);
+
+      return vi
+        .mocked(api.uploadFile)
+        .mock.calls.filter(([endpoint]) => endpoint.endsWith("/image"))
+        .map(([endpoint, [file]]) => ({
+          endpoint,
+          type: (file as File).type,
+          size: (file as File).size,
+        }));
+    };
+
+    beforeEach(() => {
+      vi.mocked(api.post).mockReset();
+      URL.createObjectURL = vi.fn(() => "blob:artwork");
+    });
+
+    test("uploads no track images when every track shares the album art", async () => {
+      expect(await uploadWithPictures([A, A, A])).toEqual([]);
+    });
+
+    test("uploads each track's art that differs from the most common", async () => {
+      const images = await uploadWithPictures([A, A, B, undefined]);
+
+      expect(images).toEqual([
+        { endpoint: "manage/tracks/103/image", type: "image/jpeg", size: 2 },
+      ]);
+    });
+
+    test("gives every track but the first its own art when all differ", async () => {
+      const images = await uploadWithPictures([A, B, C]);
+
+      expect(images.map(({ endpoint }) => endpoint).sort()).toEqual([
+        "manage/tracks/102/image",
+        "manage/tracks/103/image",
+      ]);
+    });
+
+    test("uploads no track image for a single track", async () => {
+      expect(await uploadWithPictures([A])).toEqual([]);
+    });
+
+    test("still uploads the tracks when artwork can't be compared", async () => {
+      vi.stubGlobal("crypto", {});
+      try {
+        expect(await uploadWithPictures([A, B])).toEqual([]);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
   });
 });
