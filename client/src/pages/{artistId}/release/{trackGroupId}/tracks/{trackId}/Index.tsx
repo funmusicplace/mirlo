@@ -12,6 +12,7 @@ import { queryArtist, queryTrackGroup } from "queries";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { getReleaseUrl } from "utils/artist";
+import { trackArtwork } from "utils/tracks";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
 function Index() {
@@ -54,7 +55,7 @@ function Index() {
         description={t("trackByArtist", {
           artist: trackArtistLine(filteredTrack) || "an artist",
         })}
-        image={trackGroup.cover?.sizes?.[600]}
+        image={trackArtwork(filteredTrack, trackGroup)?.[600]}
       />
       <Container>
         <ItemViewContentWrapper>

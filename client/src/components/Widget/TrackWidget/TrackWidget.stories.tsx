@@ -10,7 +10,19 @@ import {
   TRACK_EXAMPLE,
 } from "../../../../test/mocks";
 
-const tracks = [TRACK_EXAMPLE, DRAFTS_ALBUM_TRACK_EXAMPLE];
+const TRACK_ART = "/static/images/blackbird.png";
+const TRACK_WITH_IMAGE_EXAMPLE: Track = {
+  ...TRACK_EXAMPLE,
+  id: 44,
+  title: "Own Artwork",
+  image: { sizes: { 300: TRACK_ART, 600: TRACK_ART } },
+};
+
+const tracks = [
+  TRACK_EXAMPLE,
+  DRAFTS_ALBUM_TRACK_EXAMPLE,
+  TRACK_WITH_IMAGE_EXAMPLE,
+];
 
 const widgetHandlers = [
   http.get("*/v1/tracks/:id", ({ params }) => {
@@ -99,6 +111,16 @@ export const StripDraftsAlbumTrack: Story = {
     reactRouter: widgetRoute(DRAFTS_ALBUM_TRACK_EXAMPLE.id, "strip"),
   },
   play: ({ canvasElement }) => expectDraftsAlbumTrack(canvasElement),
+};
+
+/** A track with its own image shows it instead of the release cover. */
+export const CardWithTrackImage: Story = {
+  parameters: { reactRouter: widgetRoute(TRACK_WITH_IMAGE_EXAMPLE.id, "card") },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByAltText("Artwork for Own Artwork")
+    ).toHaveAttribute("src", TRACK_ART);
+  },
 };
 
 export const TrackNotFound: Story = {

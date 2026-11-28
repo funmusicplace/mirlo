@@ -9,6 +9,9 @@ const TrackImageField: React.FC<{
   reload: () => Promise<void> | void;
 }> = ({ track, reload }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageAlbum" });
+  const { t: tTrack } = useTranslation("translation", {
+    keyPrefix: "trackDetails",
+  });
 
   const upload = React.useCallback(
     async (file: File) => {
@@ -37,7 +40,7 @@ const TrackImageField: React.FC<{
       upload={upload}
       remove={remove}
       onProcessed={reload}
-      alt={t("trackImageAlt", { title: track.title })}
+      alt={tTrack("trackImageAlt", { title: track.title })}
       horizontal
       maxWidth="160px"
       height="160px"

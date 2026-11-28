@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest";
 
-import { isTrackOwnedOrPreview } from "./tracks";
+import { isTrackOwnedOrPreview, trackArtwork } from "./tracks";
 
 const makeTrack = (overrides: Partial<Track> = {}): Track =>
   ({
@@ -144,5 +144,28 @@ describe("isTrackOwnedOrPreview", () => {
     expect(isTrackOwnedOrPreview(track, makeUser(7), otherTrackGroup)).toBe(
       false
     );
+  });
+});
+
+describe("trackArtwork", () => {
+  const cover = {
+    sizes: { 600: "cover600" },
+  } as unknown as TrackGroup["cover"];
+  const image = { sizes: { 600: "track600" } };
+
+  test("uses the track's own image", () => {
+    expect(trackArtwork({ image, trackGroup: { cover } })?.[600]).toBe(
+      "track600"
+    );
+  });
+
+  test("falls back to the release cover", () => {
+    expect(trackArtwork({ image: null, trackGroup: { cover } })?.[600]).toBe(
+      "cover600"
+    );
+  });
+
+  test("falls back to a release passed separately", () => {
+    expect(trackArtwork({ image: null }, { cover })?.[600]).toBe("cover600");
   });
 });

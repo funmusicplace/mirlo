@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import api from "services/api";
 import { useGlobalStateContext } from "state/GlobalState";
 import { useSnackbar } from "state/SnackbarContext";
+import { trackArtwork } from "utils/tracks";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
 import SongTimeDisplay from "../common/SongTimeDisplay";
@@ -204,43 +205,44 @@ export const AudioWrapper: React.FC<{
   React.useEffect(() => {
     if (currentTrack) {
       if ("mediaSession" in navigator) {
+        const artwork = trackArtwork(currentTrack);
         navigator.mediaSession.metadata = new MediaMetadata({
           title: currentTrack.title,
           artist: trackArtistLine(currentTrack),
           album: currentTrack.trackGroup?.title ?? "",
           artwork: [
             {
-              src: currentTrack.trackGroup.cover?.sizes?.[120] ?? "",
+              src: artwork?.[120] ?? "",
               sizes: "96x96",
               type: "image/png",
             },
             {
-              src: currentTrack.trackGroup.cover?.sizes?.[120] ?? "",
+              src: artwork?.[120] ?? "",
               sizes: "128x128",
               type: "image/png",
             },
             {
-              src: currentTrack.trackGroup.cover?.sizes?.[300] ?? "",
+              src: artwork?.[300] ?? "",
               sizes: "192x192",
               type: "image/png",
             },
             {
-              src: currentTrack.trackGroup.cover?.sizes?.[300] ?? "",
+              src: artwork?.[300] ?? "",
               sizes: "256x256",
               type: "image/png",
             },
             {
-              src: currentTrack.trackGroup.cover?.sizes?.[600] ?? "",
+              src: artwork?.[600] ?? "",
               sizes: "384x384",
               type: "image/png",
             },
             {
-              src: currentTrack.trackGroup.cover?.sizes?.[600] ?? "",
+              src: artwork?.[600] ?? "",
               sizes: "512x512",
               type: "image/png",
             },
             {
-              src: currentTrack.trackGroup.cover?.sizes?.[1200] ?? "",
+              src: artwork?.[1200] ?? "",
               sizes: "1200x1200",
               type: "image/png",
             },

@@ -3,7 +3,7 @@ import ImageWithPlaceholder from "components/common/ImageWithPlaceholder";
 import { MetaCard } from "components/common/MetaCard";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { isTrackOwnedOrPreview, widgetUrl } from "utils/tracks";
+import { isTrackOwnedOrPreview, trackArtwork, widgetUrl } from "utils/tracks";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
 import { PlayButtonsWrapper } from "../../PlayButtonsWrapper";
@@ -49,7 +49,7 @@ const Strip: React.FC<TrackWidgetData> = ({
       <MetaCard
         title={`${track.title} by ${trackArtistLine(track) || "Unknown"}`}
         description={t("trackOnInstance")}
-        image={track.trackGroup.cover?.sizes?.[300]}
+        image={trackArtwork(track)?.[300]}
         player={widgetUrl(track.id, "track")}
       />
       <div className="aspect-square h-full relative shrink-0">
@@ -60,7 +60,7 @@ const Strip: React.FC<TrackWidgetData> = ({
         )}
         <ImageWithPlaceholder
           src={
-            track.trackGroup.cover?.sizes?.[600] ??
+            trackArtwork(track)?.[600] ??
             track.trackGroup.artist?.avatar?.sizes?.[600] ??
             ""
           }

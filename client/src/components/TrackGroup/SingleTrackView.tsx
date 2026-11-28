@@ -229,6 +229,7 @@ const SingleTrackView: React.FC<{
               <SingleTrackHero
                 trackGroup={trackGroup}
                 track={track}
+                isSingleRelease={isSingleRelease}
                 title={(isSingleRelease ? trackGroup.title : track.title) ?? ""}
                 subtitle={showTrackSubtitle ? track.title : undefined}
                 mainArtists={
