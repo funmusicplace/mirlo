@@ -5,7 +5,7 @@ import {
   parse,
   produceNewStatus,
 } from "components/ManageArtist/utils";
-import { pick } from "lodash";
+import { compact, countBy, maxBy, pick } from "lodash";
 import { useInstanceSettings } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -100,13 +100,38 @@ const alertUser = (event: BeforeUnloadEvent) => {
   event.returnValue = "Upload in progress. Are you sure you want to leave?";
 };
 
-type OrderedTrackData = { order: number; t: TrackData };
+type OrderedTrackData = { order: number; t: TrackData; artwork?: File };
+
+const distinctArtwork = async (tracks: OrderedTrackData[]) => {
+  const pictures = tracks.map(({ t }) => t.metadata.common.picture?.[0]);
+  const hashes = await Promise.all(
+    pictures.map(async (picture) =>
+      picture
+        ? String.fromCharCode(
+            ...new Uint8Array(
+              await crypto.subtle.digest("SHA-256", picture.data)
+            )
+          )
+        : undefined
+    )
+  );
+  const counts = countBy(compact(hashes));
+  const albumArt = maxBy(Object.keys(counts), (hash) => counts[hash]);
+  return pictures.map((picture, i) =>
+    picture && hashes[i] !== albumArt
+      ? new File([picture.data], "artwork", { type: picture.format })
+      : undefined
+  );
+};
 
 export const UploadContextProvider: React.FC<{
   children: React.ReactNode;
 }> = ({ children }) => {
   const snackbar = useSnackbar();
   const { t } = useTranslation("translation", { keyPrefix: "uploadPanel" });
+  const { t: tTrack } = useTranslation("translation", {
+    keyPrefix: "trackDetails",
+  });
   const { contactEmail } = useInstanceSettings();
   const [queue, setQueue] = React.useState<UploadQueueItem[]>([]);
   const [imageQueue, setImageQueue] = React.useState<ImageQueueItem[]>([]);
@@ -126,134 +151,6 @@ export const UploadContextProvider: React.FC<{
   const imagePollerRef = React.useRef<
     ReturnType<typeof setInterval> | undefined
   >(undefined);
-
-  const runNext = React.useCallback(async () => {
-    if (runningRef.current) return;
-    const batch = pendingBatchesRef.current.shift();
-    if (!batch) return;
-    runningRef.current = true;
-    activeBatchesRef.current.add(batch.trackgroup.id);
-
-    const { trackgroup, tracks, reload } = batch;
-
-    const uploadNext = async (
-      remainingTracks: OrderedTrackData[]
-    ): Promise<void> => {
-      const firstTrack = remainingTracks.pop();
-      if (!firstTrack) {
-        return;
-      }
-
-      const metadata = pick(firstTrack.t.metadata, ["format", "common"]);
-      delete metadata.common.picture;
-      const packet = {
-        title: firstTrack.t.title,
-        filename: firstTrack.t.file.name,
-        metadata,
-        artistId: trackgroup.artistId,
-        isPreview: firstTrack.t.status === "preview",
-        order: firstTrack.order,
-        lyrics: Array.isArray(firstTrack.t.lyrics)
-          ? firstTrack.t.lyrics.join("\n")
-          : firstTrack.t.lyrics,
-        isrc: firstTrack.t.isrc,
-        trackGroupId: trackgroup.id,
-        trackArtists: firstTrack.t.trackArtists.map((a) => ({
-          ...a,
-          artistId:
-            a.artistId && isFinite(+a.artistId) ? +a.artistId : undefined,
-        })),
-      };
-
-      setQueue((q) => produceNewStatus(q, firstTrack.t.title, 15));
-
-      let newTrack: Track | undefined = undefined;
-
-      try {
-        const response = await api.post<
-          Partial<Track>,
-          { result: Track; uploadUrl: string | null }
-        >(`manage/tracks`, packet);
-
-        newTrack = response.result;
-        setQueue((q) => produceNewStatus(q, firstTrack.t.title, 25));
-
-        const uploadedDirectly = response.uploadUrl
-          ? await fetch(response.uploadUrl, {
-              method: "PUT",
-              body: firstTrack.t.file,
-            })
-              .then((result) => result.ok)
-              .catch((err) => {
-                console.error("Direct upload to storage failed", err);
-                return false;
-              })
-          : false;
-
-        if (uploadedDirectly) {
-          await api.put(`manage/tracks/${newTrack.id}/process`, {
-            source: "upload",
-          });
-        } else {
-          await api.uploadFile(`manage/tracks/${newTrack.id}/audio`, [
-            firstTrack.t.file,
-          ]);
-        }
-        setQueue((q) => produceNewStatus(q, firstTrack.t.title, 90));
-      } catch (e) {
-        console.error(e);
-        snackbar(
-          contactEmail
-            ? t("uploadFailedContact", {
-                title: packet.title,
-                email: contactEmail,
-              })
-            : t("uploadFailed", { title: packet.title }),
-          { type: "warning" }
-        );
-      }
-
-      if (remainingTracks.length !== 0) {
-        setQueue((q) => produceNewStatus(q, firstTrack.t.title, 99));
-
-        await new Promise<void>((resolve) => {
-          setTimeout(() => {
-            setQueue((q) => produceNewStatus(q, firstTrack.t.title, 100));
-            try {
-              reload?.(newTrack);
-            } catch (err) {
-              console.error("reload after track upload failed", err);
-            }
-            resolve();
-          }, timeInBetweenUploads / 2);
-        });
-
-        await new Promise<void>((resolve) =>
-          setTimeout(resolve, timeInBetweenUploads / 2)
-        );
-
-        await uploadNext(remainingTracks);
-      } else {
-        setQueue((q) => produceNewStatus(q, firstTrack.t.title, 100));
-        try {
-          reload?.(newTrack);
-        } catch (err) {
-          console.error("reload after final track upload failed", err);
-        }
-      }
-    };
-
-    try {
-      await uploadNext(tracks);
-      snackbar(t("uploadsComplete"), { type: "success" });
-    } finally {
-      activeBatchesRef.current.delete(trackgroup.id);
-      runningRef.current = false;
-      if (pendingBatchesRef.current.length > 0) {
-        runNext();
-      }
-    }
-  }, [snackbar, contactEmail, t]);
 
   const startImagePolling = React.useCallback(() => {
     if (imagePollerRef.current !== undefined) return;
@@ -407,6 +304,143 @@ export const UploadContextProvider: React.FC<{
     [startImagePolling]
   );
 
+  const runNext = React.useCallback(async () => {
+    if (runningRef.current) return;
+    const batch = pendingBatchesRef.current.shift();
+    if (!batch) return;
+    runningRef.current = true;
+    activeBatchesRef.current.add(batch.trackgroup.id);
+
+    const { trackgroup, tracks, reload } = batch;
+
+    const uploadNext = async (
+      remainingTracks: OrderedTrackData[]
+    ): Promise<void> => {
+      const firstTrack = remainingTracks.pop();
+      if (!firstTrack) {
+        return;
+      }
+
+      const metadata = pick(firstTrack.t.metadata, ["format", "common"]);
+      delete metadata.common.picture;
+      const packet = {
+        title: firstTrack.t.title,
+        filename: firstTrack.t.file.name,
+        metadata,
+        artistId: trackgroup.artistId,
+        isPreview: firstTrack.t.status === "preview",
+        order: firstTrack.order,
+        lyrics: Array.isArray(firstTrack.t.lyrics)
+          ? firstTrack.t.lyrics.join("\n")
+          : firstTrack.t.lyrics,
+        isrc: firstTrack.t.isrc,
+        trackGroupId: trackgroup.id,
+        trackArtists: firstTrack.t.trackArtists.map((a) => ({
+          ...a,
+          artistId:
+            a.artistId && isFinite(+a.artistId) ? +a.artistId : undefined,
+        })),
+      };
+
+      setQueue((q) => produceNewStatus(q, firstTrack.t.title, 15));
+
+      let newTrack: Track | undefined = undefined;
+
+      try {
+        const response = await api.post<
+          Partial<Track>,
+          { result: Track; uploadUrl: string | null }
+        >(`manage/tracks`, packet);
+
+        newTrack = response.result;
+        setQueue((q) => produceNewStatus(q, firstTrack.t.title, 25));
+
+        const uploadedDirectly = response.uploadUrl
+          ? await fetch(response.uploadUrl, {
+              method: "PUT",
+              body: firstTrack.t.file,
+            })
+              .then((result) => result.ok)
+              .catch((err) => {
+                console.error("Direct upload to storage failed", err);
+                return false;
+              })
+          : false;
+
+        if (uploadedDirectly) {
+          await api.put(`manage/tracks/${newTrack.id}/process`, {
+            source: "upload",
+          });
+        } else {
+          await api.uploadFile(`manage/tracks/${newTrack.id}/audio`, [
+            firstTrack.t.file,
+          ]);
+        }
+        if (firstTrack.artwork) {
+          enqueueImage({
+            name: tTrack("trackImageAlt", { title: firstTrack.t.title }),
+            endpoint: `manage/tracks/${newTrack.id}/image`,
+            file: firstTrack.artwork,
+            thumbnail: URL.createObjectURL(firstTrack.artwork),
+            onComplete: () => reload?.(),
+          });
+        }
+        setQueue((q) => produceNewStatus(q, firstTrack.t.title, 90));
+      } catch (e) {
+        console.error(e);
+        snackbar(
+          contactEmail
+            ? t("uploadFailedContact", {
+                title: packet.title,
+                email: contactEmail,
+              })
+            : t("uploadFailed", { title: packet.title }),
+          { type: "warning" }
+        );
+      }
+
+      if (remainingTracks.length !== 0) {
+        setQueue((q) => produceNewStatus(q, firstTrack.t.title, 99));
+
+        await new Promise<void>((resolve) => {
+          setTimeout(() => {
+            setQueue((q) => produceNewStatus(q, firstTrack.t.title, 100));
+            try {
+              reload?.(newTrack);
+            } catch (err) {
+              console.error("reload after track upload failed", err);
+            }
+            resolve();
+          }, timeInBetweenUploads / 2);
+        });
+
+        await new Promise<void>((resolve) =>
+          setTimeout(resolve, timeInBetweenUploads / 2)
+        );
+
+        await uploadNext(remainingTracks);
+      } else {
+        setQueue((q) => produceNewStatus(q, firstTrack.t.title, 100));
+        try {
+          reload?.(newTrack);
+        } catch (err) {
+          console.error("reload after final track upload failed", err);
+        }
+      }
+    };
+
+    try {
+      await uploadNext(tracks);
+      snackbar(t("uploadsComplete"), { type: "success" });
+    } finally {
+      activeBatchesRef.current.delete(trackgroup.id);
+      runningRef.current = false;
+      if (pendingBatchesRef.current.length > 0) {
+        runNext();
+      }
+    }
+  }, [snackbar, contactEmail, t, tTrack, enqueueImage]);
+
   const enqueue = React.useCallback(
     ({ trackgroup, files, reload, coverImage }: EnqueueArgs) => {
       const fileArray =
@@ -457,9 +491,13 @@ export const UploadContextProvider: React.FC<{
           }),
         ]);
 
+        const artwork = await distinctArtwork(newTracks).catch((e) => {
+          console.error("Error comparing embedded artwork", e);
+          return [];
+        });
         pendingBatchesRef.current.push({
           trackgroup,
-          tracks: newTracks,
+          tracks: newTracks.map((nt, i) => ({ ...nt, artwork: artwork[i] })),
           reload,
         });
         runNext();
