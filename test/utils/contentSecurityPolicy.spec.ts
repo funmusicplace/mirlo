@@ -61,6 +61,7 @@ describe("contentSecurityPolicy", () => {
       "'sha256-abc'",
       "https://js.stripe.com",
       "https://*.js.stripe.com",
+      "https://maps.googleapis.com",
       "https://challenges.cloudflare.com",
       "https://stats.example",
     ]);
@@ -88,6 +89,7 @@ describe("contentSecurityPolicy", () => {
       "'self'",
       "https://js.stripe.com",
       "https://*.js.stripe.com",
+      "https://maps.googleapis.com",
       "https://challenges.cloudflare.com",
     ]);
   });

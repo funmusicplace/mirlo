@@ -65,6 +65,7 @@ export const contentSecurityPolicyDirectives = (
       ...scriptHashes,
       "https://js.stripe.com",
       "https://*.js.stripe.com",
+      "https://maps.googleapis.com",
       "https://challenges.cloudflare.com",
       umami,
     ],
