@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import Button from "components/common/Button";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
+import SettingsSection from "components/common/SettingsSection";
 import { queryAdminSettings } from "queries/admin";
 import { queryFonts, useCreateFontMutation } from "queries/fonts";
 import React from "react";
@@ -22,7 +23,6 @@ import {
 import FontLibraryItem from "./FontLibraryItem";
 import FontRoleSelect from "./FontRoleSelect";
 import { FONT_ROLE_FIELDS, FontRole, FormSettings } from "./settingsForm";
-import SettingsSection from "./SettingsSection";
 
 const OPEN_FONT_LICENSE_FAQ_URL = "https://openfontlicense.org/ofl-faq/";
 

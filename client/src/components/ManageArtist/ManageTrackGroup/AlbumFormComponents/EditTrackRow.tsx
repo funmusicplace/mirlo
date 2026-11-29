@@ -1,7 +1,6 @@
 import { css } from "@emotion/css";
 import styled from "@emotion/styled";
 import { useQuery } from "@tanstack/react-query";
-import SettingsSection from "components/Admin/settings/SettingsSection";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import { Button } from "components/common/Button";
 import FormCheckbox from "components/common/FormCheckbox";
@@ -9,6 +8,7 @@ import FormError from "components/common/FormError";
 import { InputEl } from "components/common/Input";
 import LoadingSpinner from "components/common/LoadingSpinner";
 import Modal from "components/common/Modal";
+import SettingsSection from "components/common/SettingsSection";
 import SideNav, { SideNavLayout } from "components/common/SideNav";
 import TextArea from "components/common/TextArea";
 import { TrackData } from "components/ManageArtist/utils";

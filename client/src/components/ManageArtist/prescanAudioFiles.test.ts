@@ -86,6 +86,47 @@ describe("prescanAudioFiles", () => {
     ]);
   });
 
+  test("encodes a picture shared by several tracks only once", async () => {
+    const readAsDataURL = vi.spyOn(FileReader.prototype, "readAsDataURL");
+    pictures.set("a.flac", picture(1));
+    pictures.set("b.flac", picture(1));
+    pictures.set("c.flac", picture(1));
+
+    try {
+      await prescanAudioFiles([
+        audio("a.flac"),
+        audio("b.flac"),
+        audio("c.flac"),
+      ]);
+
+      expect(readAsDataURL).toHaveBeenCalledTimes(1);
+    } finally {
+      readAsDataURL.mockRestore();
+    }
+  });
+
+  test("still groups shared pictures when they can't be hashed", async () => {
+    vi.stubGlobal("crypto", {});
+    pictures.set("a.flac", picture(1));
+    pictures.set("b.flac", picture(1));
+    pictures.set("c.flac", picture(2));
+
+    try {
+      const result = await prescanAudioFiles([
+        audio("a.flac"),
+        audio("b.flac"),
+        audio("c.flac"),
+      ]);
+
+      expect(result.imageFiles).toHaveLength(2);
+      expect(result.audioFiles.map((af) => af.artImageIndex)).toEqual([
+        0, 0, 1,
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("adds nothing when no track has embedded art", async () => {
     const result = await prescanAudioFiles([audio("a.flac")]);
 
