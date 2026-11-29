@@ -46,6 +46,16 @@ export const findFlaggedImageOwner = async (
         profileId: trackGroup?.profileId,
       };
     }
+    case "trackImage": {
+      const track = await prisma.track.findFirst({
+        where: { imageId },
+        select: { trackGroup: { select: { id: true, profileId: true } } },
+      });
+      return {
+        trackGroupId: track?.trackGroup.id,
+        profileId: track?.trackGroup.profileId,
+      };
+    }
     default: {
       const image = await prisma.image.findUnique({
         where: { id: imageId },
