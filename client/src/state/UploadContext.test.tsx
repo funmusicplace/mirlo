@@ -154,7 +154,10 @@ describe("UploadContext", () => {
     const B = new Uint8Array([2, 2]);
     const C = new Uint8Array([3, 3, 3]);
 
-    const uploadWithPictures = async (pictures: (Uint8Array | undefined)[]) => {
+    const uploadWithPictures = async (
+      pictures: (Uint8Array | undefined)[],
+      albumCover?: Uint8Array
+    ) => {
       vi.mocked(parse).mockResolvedValue(
         pictures.map((data, i) => ({
           file: new File(["audio"], `${i + 1}.flac`),
@@ -179,6 +182,11 @@ describe("UploadContext", () => {
         result.current.enqueue({
           trackgroup: { id: 1, tracks: [] },
           files: [new File(["audio"], "upload.flac")],
+          albumCover:
+            albumCover &&
+            Object.assign(new File([], "cover.jpg"), {
+              arrayBuffer: async () => albumCover,
+            }),
         })
       );
       await act(() => vi.waitFor(() => expect(api.post).toHaveBeenCalled()));
@@ -214,12 +222,39 @@ describe("UploadContext", () => {
       ]);
     });
 
-    test("gives every track but the first its own art when all differ", async () => {
+    test("gives every track its own art when all differ", async () => {
       const images = await uploadWithPictures([A, B, C]);
 
       expect(images.map(({ endpoint }) => endpoint).sort()).toEqual([
+        "manage/tracks/101/image",
         "manage/tracks/102/image",
         "manage/tracks/103/image",
+      ]);
+    });
+
+    test("compares against the chosen cover when it's a track's art", async () => {
+      const images = await uploadWithPictures([A, A, B], B);
+
+      expect(images.map(({ endpoint }) => endpoint).sort()).toEqual([
+        "manage/tracks/101/image",
+        "manage/tracks/102/image",
+      ]);
+    });
+
+    test("treats a separate cover and the shared art both as album art", async () => {
+      const images = await uploadWithPictures([A, A, B], C);
+
+      expect(images.map(({ endpoint }) => endpoint)).toEqual([
+        "manage/tracks/103/image",
+      ]);
+    });
+
+    test("gives every track its own art when all differ from a separate cover", async () => {
+      const images = await uploadWithPictures([A, B], C);
+
+      expect(images.map(({ endpoint }) => endpoint).sort()).toEqual([
+        "manage/tracks/101/image",
+        "manage/tracks/102/image",
       ]);
     });
 
