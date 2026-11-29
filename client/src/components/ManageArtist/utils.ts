@@ -419,6 +419,11 @@ export const extractZipFiles = async (
   }
 };
 
+export const sha256 = async (data: BufferSource) =>
+  String.fromCharCode(
+    ...new Uint8Array(await crypto.subtle.digest("SHA-256", data))
+  );
+
 const pictureToFile = (picture: IPicture) => {
   const extension = picture.format.split("/").pop()?.replace("jpeg", "jpg");
   return new File([new Uint8Array(picture.data)], `embedded-art.${extension}`, {
@@ -518,19 +523,23 @@ export const prescanAudioFiles = async (
     if (!picture) {
       continue;
     }
-    const file = pictureToFile(picture);
-    let dataUrl: string;
-    try {
-      dataUrl = await fileToDataUrl(file);
-    } catch (error) {
-      console.error("Error converting embedded art to data URL", error);
-      continue;
+    let key = await sha256(new Uint8Array(picture.data)).catch(() => undefined);
+    if (key === undefined || !embeddedArtIndexes.has(key)) {
+      const file = pictureToFile(picture);
+      let dataUrl: string;
+      try {
+        dataUrl = await fileToDataUrl(file);
+      } catch (error) {
+        console.error("Error converting embedded art to data URL", error);
+        continue;
+      }
+      key ??= dataUrl;
+      if (!embeddedArtIndexes.has(key)) {
+        embeddedArtIndexes.set(key, imageFiles.length);
+        imageFiles.push({ file, name: file.name, dataUrl, embedded: true });
+      }
     }
-    if (!embeddedArtIndexes.has(dataUrl)) {
-      embeddedArtIndexes.set(dataUrl, imageFiles.length);
-      imageFiles.push({ file, name: file.name, dataUrl, embedded: true });
-    }
-    artImageIndexes[idx] = embeddedArtIndexes.get(dataUrl);
+    artImageIndexes[idx] = embeddedArtIndexes.get(key);
   }
   const audioFilesWithArt = enhancedAudioFiles.map((af, idx) => ({
     ...af,

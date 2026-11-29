@@ -4,6 +4,7 @@ import {
   fileListIntoArray,
   parse,
   produceNewStatus,
+  sha256,
 } from "components/ManageArtist/utils";
 import { compact, countBy, maxBy, pick } from "lodash";
 import { useInstanceSettings } from "queries/instanceSettings";
@@ -101,11 +102,6 @@ const alertUser = (event: BeforeUnloadEvent) => {
 };
 
 type OrderedTrackData = { order: number; t: TrackData; artwork?: File };
-
-const sha256 = async (data: BufferSource) =>
-  String.fromCharCode(
-    ...new Uint8Array(await crypto.subtle.digest("SHA-256", data))
-  );
 
 const distinctArtwork = async (
   tracks: OrderedTrackData[],
