@@ -22,7 +22,7 @@ import { Link, useParams } from "react-router-dom";
 import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
 import { useSnackbar } from "state/SnackbarContext";
-import { fmtMSS } from "utils/tracks";
+import { fmtMSS, isSingleTrackRelease } from "utils/tracks";
 import { useActiveSection } from "utils/useActiveSection";
 import useJobStatusCheck from "utils/useJobStatusCheck";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
@@ -182,10 +182,11 @@ const EditTrackRow: React.FC<{
     [onCancelEditing, reload, setUploadJobs, snackbar, t, trackId, userId]
   );
 
+  const isSingle = !!trackGroup && isSingleTrackRelease(trackGroup);
   const sectionTitles = {
     artists: t("listedArtists", { keyPrefix: "manageTrackTable" }),
     settings: t("trackSettings"),
-    image: t("trackImage"),
+    ...(isSingle ? {} : { image: t("trackImage") }),
     lyrics: t("lyrics"),
     description: t("description"),
     license: t("license"),
@@ -406,13 +407,15 @@ const EditTrackRow: React.FC<{
                   }
                 />
               </SettingsSection>
-              <SettingsSection
-                id={sectionId("image")}
-                title={sectionTitles.image}
-              >
-                <TrackImageField track={track} reload={reload} />
-                <small>{t("trackImageHint")}</small>
-              </SettingsSection>
+              {!isSingle && (
+                <SettingsSection
+                  id={sectionId("image")}
+                  title={sectionTitles.image}
+                >
+                  <TrackImageField track={track} reload={reload} />
+                  <small>{t("trackImageHint")}</small>
+                </SettingsSection>
+              )}
               <SettingsSection
                 id={sectionId("lyrics")}
                 title={sectionTitles.lyrics}
