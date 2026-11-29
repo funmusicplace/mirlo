@@ -1,18 +1,25 @@
 # Translation
 
-At Mirlo we use Transifex to manage our translations.
+You'll find general directions for Mirlo's tone and vocabulary in this document: [Verbal communication guidelines](/maintaining/verbal-communication-guidelines.md). Be sure to read it and apply it whenever possible !
 
-## How to get started
+If you need help in any way or simply want to share your progress, feel free to chime in [on our discord server](https://discord.com/channels/1070731899317796974/1245361375396626432). Note that you'll need to request the Translator role to view the translation section where most of this talk is kept.
 
-Please DM us on discord **with your email and the language you want to help translate**, or send us an email at hi@mirlo.space. We will get you set up with the project on Transifex : you will be assigned to your language, for which you'll be able to add translation strings.
+## Translating Mirlo's app/website (mirlo.space) 
 
+Most of the translation work for the website happens on Transifex, an online translation platform.  
 🔗 **Link to the Mirlo project on Transifex:** https://app.transifex.com/mirlo/mirlo/
 
-> Note: due to a limitation in Transifex, some strings that aren't used anymore still show up. As best as we can we've tagged them as `unused`. You can exclude them from results that way. It's possible that we can delete these strings programmatically, there's a ticket to
+Transifex will manage everything so you don't need to dive into the code, but if you don't want to go through Transifex for any reason, the translatable strings are hosted on this repo in `/client/src/translation`, then by choosing the folder for your language.  
+If you do so, please be respectful of what others have translated before you: their work will serve as your baseline, so try to understand why such or such choice was made before changing everthing. 
 
-## How to translate Mirlo using Transifex
+### Getting started
 
-First off, you'll find general directions for Mirlo's tone and vocabulary in this document: [Verbal communication guidelines](/maintaining/verbal-communication-guidelines.md)
+If you want to translate the website, you will need an account on Transifex. Follow the link above and click on "Join this project", and either log in or create an account. Once that's done, request access to the project from that same page, and request to add a language if yours doesn't appear. We will be notified of both and will follow through with you.
+Alternatively you can DM us on discord with your email and the language you want to help translate, or send us an email at hi@mirlo.space.
+
+> Note: due to a limitation in Transifex, some strings that weren't used anymore sometimes tagged `unused` still showed up. These should have been purged from the system by now. If you still happen upon a string that doesn't seem to be used anymore, please contact us.
+
+### How to translate
 
 - Try to understand where the string will appear on Mirlo's website.
   The "key" of each string will give you some insight, don't hesitate to look up Comments or write a new one for this string if you lack good context. Transifex allows your edits to appear Live immediately after you save them, so you can see how what you just wrote integrates with the whole. Keep Mirlo open in another tab and check back and forth regularly :)
@@ -20,10 +27,9 @@ First off, you'll find general directions for Mirlo's tone and vocabulary in thi
   Transifex uses a Glossary (bottom right window while translating, second tab from the right) populated by other translators which puts dotted lines under regularly used words and expressions: use it to your advantage.
 - If you're unsure on how to translate a word or expression, try looking up at what other similar platforms did for your language (Bandcamp, Soundcloud...).
   [Linguee](https://www.linguee.com/) is also a good tool to see how such or such word is used, with real-world examples of translations. Finally, ask around from people who work in the music industry to know which words they use.
+- Translating Mirlo is no small task ! Remember that you're not alone in this: other translators have come before and will come after you, so if you choose to only do part of it it's totally fine. We're under no pressure so take your time, get to know Mirlo and its community, and it will definitely show in the quality of your translation.
 
-If you're still a bit lost, need help in any way or simply want to share your progress, feel free to chime in [on our discord](https://discord.com/channels/1070731899317796974/1245361375396626432) ! Note that you'll need the Translator role to view the translation section where most of this talk is kept.
-
-## How this works
+### How this works
 
 In our code we store a JSON file that contains "keys" that point to English strings. Eg.
 
@@ -61,15 +67,9 @@ For people running their own instance, this is configured with these environment
 - `TRANSIFEX_LANGUAGE_THRESHOLD`: the percentage (0-100) of strings that must be translated. Defaults to `70`.
 - `TRANSIFEX_ORGANIZATION` / `TRANSIFEX_PROJECT`: the Transifex organization and project slugs. Both default to `mirlo`.
 
-## Translating the documentation site (docs.mirlo.space)
+## Translating the documentation (docs.mirlo.space)
 
-Unlike the main Mirlo app, this documentation site is **not** wired up to Transifex — VitePress content is plain Markdown, not JSON strings, so translations here are done directly via pull request.
-
-### How it's structured
-
-VitePress's [i18n routing](https://vitepress.dev/guide/i18n) works off of top-level locale directories. English lives directly under `docs/` (the "root" locale), and every other language gets its own directory named with its [locale code](https://vitepress.dev/guide/i18n#configuring-vitepress-for-i18n), e.g. `docs/fr/` for French. Each locale directory should mirror the structure of the English docs it's translating, so `docs/faq.md` becomes `docs/fr/faq.md`, `docs/how-tos/label-accounts.md` becomes `docs/fr/how-tos/label-accounts.md`, and so on.
-
-You don't have to translate every page at once — a locale can start with just an `index.md` and grow from there. Pages that don't have a translated version yet will simply fall back to linking to the English page.
+Unlike the main Mirlo app, this documentation site is not wired up to Transifex — VitePress content is plain Markdown, not JSON strings, so translations here are done directly via pull request.
 
 ### Adding a new language
 
@@ -98,8 +98,14 @@ You don't have to translate every page at once — a locale can start with just 
    ```
 
    The `label`/`lang` keys are required — they drive the language switcher in the site header. `title`, `description`, and a locale-specific `themeConfig` (nav, sidebar, etc.) are optional and only needed once you have translated content for them to point to.
-
 4. Translate additional pages by creating the matching file under your locale directory (same relative path as the English original), and link to them from your locale's `themeConfig.nav`/`sidebar` as they become available.
 5. Run `yarn docs:dev` locally to preview, and `yarn docs:build` to confirm the site builds before opening a PR.
 
 If you'd like to help translate the docs site into a language that doesn't have a directory yet, feel free to open a PR following the steps above, or reach out to us first on Discord or at hi@mirlo.space if you'd like guidance.
+
+
+### How it's structured
+
+VitePress's [i18n routing](https://vitepress.dev/guide/i18n) works off of top-level locale directories. English lives directly under `docs/` (the "root" locale), and every other language gets its own directory named with its [locale code](https://vitepress.dev/guide/i18n#configuring-vitepress-for-i18n), e.g. `docs/fr/` for French. Each locale directory should mirror the structure of the English docs it's translating, so `docs/faq.md` becomes `docs/fr/faq.md`, `docs/how-tos/label-accounts.md` becomes `docs/fr/how-tos/label-accounts.md`, and so on.
+
+You don't have to translate every page at once — a locale can start with just an `index.md` and grow from there. Pages that don't have a translated version yet will simply fall back to linking to the English page.
