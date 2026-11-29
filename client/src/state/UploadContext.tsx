@@ -40,7 +40,7 @@ type EnqueueArgs = {
   trackgroup: Trackgroup;
   files: FileList | File[];
   reload?: (newTrack?: Track) => unknown;
-  coverImage?: string; // base64 data URL for album cover from zip import
+  albumCover?: File;
 };
 
 type EnqueueImageArgs = {
@@ -102,23 +102,35 @@ const alertUser = (event: BeforeUnloadEvent) => {
 
 type OrderedTrackData = { order: number; t: TrackData; artwork?: File };
 
-const distinctArtwork = async (tracks: OrderedTrackData[]) => {
+const sha256 = async (data: BufferSource) =>
+  String.fromCharCode(
+    ...new Uint8Array(await crypto.subtle.digest("SHA-256", data))
+  );
+
+const distinctArtwork = async (
+  tracks: OrderedTrackData[],
+  albumCover?: Blob
+) => {
   const pictures = tracks.map(({ t }) => t.metadata.common.picture?.[0]);
   const hashes = await Promise.all(
-    pictures.map(async (picture) =>
-      picture
-        ? String.fromCharCode(
-            ...new Uint8Array(
-              await crypto.subtle.digest("SHA-256", picture.data)
-            )
-          )
-        : undefined
-    )
+    pictures.map((picture) => (picture ? sha256(picture.data) : undefined))
   );
+  const coverHash = albumCover
+    ? await sha256(await albumCover.arrayBuffer())
+    : undefined;
   const counts = countBy(compact(hashes));
-  const albumArt = maxBy(Object.keys(counts), (hash) => counts[hash]);
+  const mostCommon = maxBy(Object.keys(counts), (hash) => counts[hash]);
+  const albumArt =
+    coverHash && counts[coverHash]
+      ? [coverHash]
+      : compact([
+          coverHash,
+          mostCommon && (counts[mostCommon] > 1 || tracks.length === 1)
+            ? mostCommon
+            : undefined,
+        ]);
   return pictures.map((picture, i) =>
-    picture && hashes[i] !== albumArt
+    picture && !albumArt.includes(hashes[i] ?? "")
       ? new File([picture.data], "artwork", { type: picture.format })
       : undefined
   );
@@ -442,7 +454,7 @@ export const UploadContextProvider: React.FC<{
   }, [snackbar, contactEmail, t, tTrack, enqueueImage]);
 
   const enqueue = React.useCallback(
-    ({ trackgroup, files, reload, coverImage }: EnqueueArgs) => {
+    ({ trackgroup, files, reload, albumCover }: EnqueueArgs) => {
       const fileArray =
         files instanceof FileList ? fileListIntoArray(files) : files;
       if (!fileArray.length) return;
@@ -464,10 +476,9 @@ export const UploadContextProvider: React.FC<{
         setQueue((q) => [
           ...q,
           ...newTracks.map((nt) => {
-            // Extract image from coverImage parameter (zip import) or embedded metadata
-            let image: string | undefined = coverImage;
+            let image: string | undefined;
 
-            if (!image && nt.t.metadata?.common?.picture?.[0]) {
+            if (nt.t.metadata?.common?.picture?.[0]) {
               try {
                 const picture = nt.t.metadata.common.picture[0];
                 const bytes = new Uint8Array(picture.data);
@@ -491,10 +502,12 @@ export const UploadContextProvider: React.FC<{
           }),
         ]);
 
-        const artwork = await distinctArtwork(newTracks).catch((e) => {
-          console.error("Error comparing embedded artwork", e);
-          return [];
-        });
+        const artwork = await distinctArtwork(newTracks, albumCover).catch(
+          (e) => {
+            console.error("Error comparing embedded artwork", e);
+            return [];
+          }
+        );
         pendingBatchesRef.current.push({
           trackgroup,
           tracks: newTracks.map((nt, i) => ({ ...nt, artwork: artwork[i] })),

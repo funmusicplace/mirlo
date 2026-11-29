@@ -129,6 +129,7 @@ export const ZipImportPreview: React.FC<ZipImportPreviewProps> = ({
             releaseArtists,
           },
           files: result.audioFiles.map((af) => af.file),
+          albumCover: coverFile,
           reload,
         });
       }
