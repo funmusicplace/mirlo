@@ -74,6 +74,7 @@ describe("manage/artists/{artistId}/labels", () => {
         assert.equal(response.body.results.length, 1);
         assert.equal(response.body.results[0].labelUserId, labelUser.id);
         assert.equal(response.body.results[0].isLabelApproved, true);
+        assert.equal(response.body.results[0].labelUser.email, undefined);
       });
 
       it("should return empty list if no labels", async () => {
@@ -138,6 +139,7 @@ describe("manage/artists/{artistId}/labels", () => {
         });
 
         const artist = await createProfile(artistUser.id);
+        await createProfile(labelUser.id, { isLabelProfile: true });
         const trackGroup = await createTrackGroup(artist.id);
         const track = await createTrack(trackGroup.id);
 
@@ -280,6 +282,27 @@ describe("manage/artists/{artistId}/labels", () => {
           existingNotification.id,
           "Should use existing notification, not create new one"
         );
+      });
+
+      it("should not let an artist add a user without a label profile", async () => {
+        const { user: artistUser, accessToken: artistAccessToken } =
+          await createUser({ email: "artist@test.com" });
+        const { user: otherUser } = await createUser({
+          email: "someone@test.com",
+        });
+        const artist = await createProfile(artistUser.id);
+        await createProfile(otherUser.id);
+
+        const response = await requestApp
+          .post(`manage/artists/${artist.id}/labels`)
+          .set("Cookie", [`jwt=${artistAccessToken}`])
+          .send({ labelUserId: otherUser.id });
+
+        assert.equal(response.statusCode, 404);
+        const row = await prisma.artistLabel.findFirst({
+          where: { artistId: artist.id, labelUserId: otherUser.id },
+        });
+        assert.equal(row, null);
       });
 
       it("should fail if labelUserId is missing", async () => {
