@@ -77,7 +77,6 @@ const LabelConfirmation: React.FC = () => {
                 <thead>
                   <tr>
                     <th>{t("name")}</th>
-                    <th>{t("email")}</th>
                     <th>{t("isLabelConfirmed")}</th>
                     <th>{t("canLabelManageArtist")}</th>
                     <th>{t("canLabelAddReleases")}</th>
@@ -88,7 +87,6 @@ const LabelConfirmation: React.FC = () => {
                   {labelRelationships.map((relationship) => (
                     <tr key={relationship.labelUserId}>
                       <td>{relationship.labelUser.name}</td>
-                      <td>{relationship.labelUser.email}</td>
                       <td>
                         {relationship.isLabelApproved ? t("yes") : t("no")}
                       </td>

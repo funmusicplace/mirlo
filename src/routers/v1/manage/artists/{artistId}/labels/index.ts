@@ -112,7 +112,6 @@ export default function () {
           labelUser: {
             select: {
               name: true,
-              email: true,
             },
           },
         },
@@ -177,6 +176,7 @@ export default function () {
         where: {
           id: labelUserId,
           deletedAt: null,
+          profiles: { some: { isLabelProfile: true, deletedAt: null } },
         },
       });
 
