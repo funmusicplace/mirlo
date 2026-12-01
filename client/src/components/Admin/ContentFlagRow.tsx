@@ -13,7 +13,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { useSnackbar } from "state/SnackbarContext";
-import { getReleaseUrl } from "utils/artist";
+import { getReleaseUrl, getTrackUrl } from "utils/artist";
 
 import ContentFlagDetails from "./ContentFlagDetails";
 import DisableArtistModal from "./DisableArtistModal";
@@ -164,7 +164,13 @@ const ContentFlagRow: React.FC<{ flag: AdminContentFlag }> = ({ flag }) => {
         <td>
           <div className="flex flex-col gap-1">
             {artist && trackGroup && (
-              <Link to={getReleaseUrl(artist, trackGroup)}>
+              <Link
+                to={
+                  flag.trackId
+                    ? getTrackUrl(artist, trackGroup, { id: flag.trackId })
+                    : getReleaseUrl(artist, trackGroup)
+                }
+              >
                 {trackGroup.title}
               </Link>
             )}

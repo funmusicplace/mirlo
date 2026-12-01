@@ -2776,6 +2776,7 @@
     "uploadsComplete": "All tracks uploaded",
     "processingImage": "Processing {{name}}",
     "processingImageFailed": "Something went wrong processing {{name}}.",
+    "trackArtworkSkipped": "We couldn't compare the tracks' artwork, so no track images were added. You can add them from each track's settings.",
     "keepBrowserOpen": "Keep this tab open until uploads finish. You can keep browsing.",
     "uploadFailed": "Something went wrong uploading track {{title}}.",
     "uploadFailedContact": "Something went wrong uploading track {{title}}. Please report this incident to {{email}}."
@@ -2809,6 +2810,7 @@
     "embeddedCoverImage": "From the track's artwork",
     "trackArtwork": "Artwork for {{title}}",
     "useAsCover": "Use as album cover",
+    "useArtworkAsCover": "Use the artwork for {{title}} as album cover",
     "downloadableContentFound": "Downloadable files found",
     "noAudioFilesFound": "No audio files were found in this ZIP archive.",
     "cancel": "Cancel",

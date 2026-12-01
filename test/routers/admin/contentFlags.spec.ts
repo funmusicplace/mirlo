@@ -11,6 +11,7 @@ import {
   clearTables,
   createArtist,
   createContentFlag,
+  createTrack,
   createTrackGroup,
   createUser,
 } from "../../utils";
@@ -88,6 +89,33 @@ describe("admin/contentFlags", () => {
       assert.equal(flag.resolvedAt, null);
       assert.equal(flag.profileId, undefined);
       assert.equal(flag.profile, undefined);
+    });
+
+    it("links a flagged track image to its track", async () => {
+      const { accessToken, artist, trackGroup } =
+        await setupAdminAndFlaggedRelease();
+      const track = await createTrack(trackGroup.id);
+      const image = await prisma.image.create({
+        data: { dimensions: "artwork", profileId: artist.id },
+      });
+      await prisma.track.update({
+        where: { id: track.id },
+        data: { imageId: image.id },
+      });
+      await createContentFlag({
+        source: "SIGHTENGINE",
+        imageModel: "trackImage",
+        imageId: image.id,
+        profileId: artist.id,
+        trackGroupId: trackGroup.id,
+      });
+
+      const response = await requestApp
+        .get("admin/contentFlags")
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.body.results[0].trackId, track.id);
     });
 
     it("should expose the trust level change linked to a spam flag", async () => {

@@ -209,6 +209,7 @@ describe("UploadContext", () => {
     beforeEach(() => {
       vi.mocked(api.post).mockReset();
       URL.createObjectURL = vi.fn(() => "blob:artwork");
+      URL.revokeObjectURL = vi.fn();
     });
 
     test("uploads no track images when every track shares the album art", async () => {

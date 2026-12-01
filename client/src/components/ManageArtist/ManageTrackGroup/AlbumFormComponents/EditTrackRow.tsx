@@ -412,17 +412,26 @@ const EditTrackRow: React.FC<{
                   id={sectionId("image")}
                   title={sectionTitles.image}
                 >
-                  <TrackImageField track={track} reload={reload} />
-                  <small>{t("trackImageHint")}</small>
+                  <TrackImageField
+                    track={track}
+                    reload={reload}
+                    disabled={isSaving}
+                    describedBy={`${sectionId("image")}-hint`}
+                  />
+                  <small id={`${sectionId("image")}-hint`}>
+                    {t("trackImageHint")}
+                  </small>
                 </SettingsSection>
               )}
               <SettingsSection
                 id={sectionId("lyrics")}
                 title={sectionTitles.lyrics}
               >
+                <label htmlFor={`input-lyrics-${track.id}`} className="sr-only">
+                  {sectionTitles.lyrics}
+                </label>
                 <TextArea
                   id={`input-lyrics-${track.id}`}
-                  aria-labelledby={`${sectionId("lyrics")}-title`}
                   {...register("lyrics")}
                   className="w-full"
                   rows={8}
@@ -432,9 +441,14 @@ const EditTrackRow: React.FC<{
                 id={sectionId("description")}
                 title={sectionTitles.description}
               >
+                <label
+                  htmlFor={`input-description-${track.id}`}
+                  className="sr-only"
+                >
+                  {sectionTitles.description}
+                </label>
                 <TextArea
                   id={`input-description-${track.id}`}
-                  aria-labelledby={`${sectionId("description")}-title`}
                   {...register("description")}
                   className="w-full"
                   rows={8}

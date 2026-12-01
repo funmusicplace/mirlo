@@ -67,6 +67,7 @@ describe("contentSecurityPolicy", () => {
     ]);
     assert.deepEqual(directives["connect-src"], [
       "'self'",
+      "data:",
       "https://mirlo.example",
       "https://s3.example",
       "https://api.stripe.com",
@@ -82,6 +83,7 @@ describe("contentSecurityPolicy", () => {
     const directives = contentSecurityPolicyDirectives({}, []);
     assert.deepEqual(directives["connect-src"], [
       "'self'",
+      "data:",
       "https://api.stripe.com",
       "https://maps.googleapis.com",
     ]);

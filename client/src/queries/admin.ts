@@ -318,6 +318,7 @@ export interface AdminContentFlag {
     } | null;
   } | null;
   trackGroupId: number | null;
+  trackId: number | null;
   trackGroup: {
     id: number;
     title: string | null;

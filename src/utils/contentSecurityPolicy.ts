@@ -75,6 +75,7 @@ export const contentSecurityPolicyDirectives = (
     "media-src": ["'self'", "blob:", api, storage],
     "connect-src": [
       "'self'",
+      "data:",
       api,
       storage,
       "https://api.stripe.com",

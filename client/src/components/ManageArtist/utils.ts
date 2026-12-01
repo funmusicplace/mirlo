@@ -425,7 +425,7 @@ export const sha256 = async (data: BufferSource) =>
   );
 
 const pictureToFile = (picture: IPicture) => {
-  const extension = picture.format.split("/").pop()?.replace("jpeg", "jpg");
+  const extension = picture.format.replace(/^.*\//, "").replace("jpeg", "jpg");
   return new File([new Uint8Array(picture.data)], `embedded-art.${extension}`, {
     type: picture.format,
   });

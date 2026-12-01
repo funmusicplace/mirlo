@@ -290,21 +290,19 @@ export const ZipImportPreview: React.FC<ZipImportPreviewProps> = ({
             {sortedAudioFiles.map((af, idx) => (
               <div
                 key={`${af.file.name}-${idx}`}
-                className="p-3 bg-[var(--mi-tint-color)] rounded-[var(--mi-border-radius)] text-sm flex items-center justify-between gap-3"
+                className="p-3 bg-(--mi-tint-color) rounded-(--mi-border-radius) text-sm flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
                   <div>
                     {af.trackNumber && (
-                      <span className="font-semibold text-[var(--mi-button-color)] mr-2">
+                      <span className="font-semibold text-(--mi-button-color) mr-2">
                         {af.trackNumber}.
                       </span>
                     )}
-                    <span className="text-[var(--mi-text-color)]">
-                      {af.title}
-                    </span>
+                    <span className="text-(--mi-text-color)">{af.title}</span>
                   </div>
                   {af.artists.length > 0 && (
-                    <span className="text-xs text-[var(--mi-lighter-foreground-color)] block mt-1">
+                    <span className="text-xs text-(--mi-lighter-foreground-color) block mt-1">
                       {t("artists")}: {af.artists.join(", ")}
                     </span>
                   )}
@@ -313,11 +311,12 @@ export const ZipImportPreview: React.FC<ZipImportPreviewProps> = ({
                   <button
                     type="button"
                     title={t("useAsCover")}
+                    aria-label={t("useArtworkAsCover", { title: af.title })}
                     aria-pressed={af.artImageIndex === selectedCoverIndex}
                     onClick={() => onSelectedCoverChange(af.artImageIndex!)}
-                    className={`shrink-0 w-10 aspect-square p-0 overflow-hidden rounded-[var(--mi-border-radius)] border-2 cursor-pointer hover:border-[var(--mi-button-color)] ${
+                    className={`shrink-0 w-10 aspect-square p-0 overflow-hidden rounded-(--mi-border-radius) border-2 cursor-pointer hover:border-(--mi-button-color) ${
                       af.artImageIndex === selectedCoverIndex
-                        ? "border-[var(--mi-button-color)]"
+                        ? "border-(--mi-button-color)"
                         : "border-transparent"
                     }`}
                   >
@@ -365,7 +364,7 @@ export const ZipImportPreview: React.FC<ZipImportPreviewProps> = ({
                   />
                 )}
                 {img.embedded && (
-                  <span className="block px-1 py-0.5 text-xs text-[var(--mi-lighter-foreground-color)]">
+                  <span className="block px-1 py-0.5 text-xs text-(--mi-lighter-foreground-color)">
                     {t("embeddedCoverImage")}
                   </span>
                 )}

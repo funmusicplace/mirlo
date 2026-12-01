@@ -1,6 +1,5 @@
 import Button from "components/common/Button";
 import FormComponent from "components/common/FormComponent";
-import SettingsSection from "components/common/SettingsSection";
 import TextArea from "components/common/TextArea";
 import React from "react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -11,6 +10,7 @@ import cookiePolicyTemplate from "./policyTemplates/cookiePolicy.md?raw";
 import privacyPolicyTemplate from "./policyTemplates/privacyPolicy.md?raw";
 import termsTemplate from "./policyTemplates/terms.md?raw";
 import { FormSettings } from "./settingsForm";
+import SettingsSection from "./SettingsSection";
 
 const POLICY_FIELDS = [
   {
