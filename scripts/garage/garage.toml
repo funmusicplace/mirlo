@@ -4,10 +4,9 @@
 # and its community build has been losing features. Production (mirlo.space)
 # runs on Backblaze B2 and is unaffected by this file.
 #
-# These credentials are local-only — the RPC and admin ports are never
-# published outside the compose network — so they're checked in deliberately,
-# the same way .env.example ships a throwaway database password. The S3
-# access key comes from S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY in .env, via
+# The RPC port is never published outside the compose network, so its secret
+# is checked in deliberately. The admin token comes from GARAGE_ADMIN_TOKEN in
+# .env, and the S3 access key from S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY via
 # scripts/garage/init.sh.
 
 metadata_dir = "/var/lib/garage/meta"
@@ -31,4 +30,3 @@ root_domain = ".s3.garage.localhost"
 
 [admin]
 api_bind_addr = "[::]:3903"
-admin_token = "c3f80a1d5b6e294738af05c1d9e6b47250fa38c9e1d4b70a635f9c28e04d7b16"

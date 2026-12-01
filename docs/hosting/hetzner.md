@@ -201,14 +201,12 @@ with no setup fee, and is often the cheapest way to get one.
 
 An external (cloud-level) firewall is not optional hardening here: Docker
 publishes ports by manipulating iptables directly, **bypassing `ufw`**, so
-the object store (9000 S3 API, 3903 Garage admin API), MailHog (1025/8025)
-and the API (3000) — plus PostgreSQL
+MailHog (1025/8025) and the API (3000) — plus PostgreSQL
 (5432) and Redis (6379) if you're running the default `docker-compose.yml`
 instead of `docker-compose.prod.yml` — are reachable from the internet unless
 something outside the host blocks them. Verify from your own machine after attaching the firewall:
 
 ```bash
-nc -zv -w3 <server-ip> 3903   # should time out
 nc -zv -w3 <server-ip> 8025   # should time out
 ```
 
