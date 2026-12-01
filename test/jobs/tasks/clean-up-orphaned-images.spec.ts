@@ -8,11 +8,14 @@ import { beforeEach, describe, it } from "mocha";
 import cleanUpOrphanedImages, {
   ORPHANED_IMAGE_GRACE_HOURS,
 } from "../../../src/jobs/tasks/clean-up-orphaned-images";
+import { deleteStoredImage } from "../../../src/utils/images";
 import {
   clearTables,
   createFundraiser,
   createProfile,
   createProfileImage,
+  createTrack,
+  createTrackGroup,
   createUser,
 } from "../../utils";
 
@@ -48,16 +51,52 @@ describe("clean-up-orphaned-images", () => {
       },
     });
 
+    const trackGroup = await createTrackGroup(profile.id);
+    const track = await createTrack(trackGroup.id);
+    const trackImage = await prisma.image.create({
+      data: {
+        dimensions: "square",
+        profileId: profile.id,
+        createdAt: old,
+        imageOfTrack: { connect: { id: track.id } },
+      },
+    });
+
     await cleanUpOrphanedImages();
 
     const left = await prisma.image.findMany({ select: { id: true } });
     assert.deepEqual(
       left.map((i) => i.id).sort(),
-      [recent.id, avatar.id, fundraiserImage.id].sort()
+      [
+        recent.id,
+        avatar.id,
+        fundraiserImage.id,
+        trackImage.id,
+        trackGroup.coverImageId,
+      ].sort()
     );
     const deleted = await prisma.image.findFirst({
       where: { id: orphan.id, deletedAt: { not: null } },
     });
     assert.ok(deleted);
+  });
+
+  it("unlinks a deleted image from its track", async () => {
+    const { user } = await createUser({ email: "artist@test.com" });
+    const profile = await createProfile(user.id);
+    const trackGroup = await createTrackGroup(profile.id);
+    const track = await createTrack(trackGroup.id);
+    const image = await prisma.image.create({
+      data: {
+        dimensions: "square",
+        profileId: profile.id,
+        imageOfTrack: { connect: { id: track.id } },
+      },
+    });
+
+    await deleteStoredImage(image);
+
+    const after = await prisma.track.findUnique({ where: { id: track.id } });
+    assert.equal(after?.imageId, null);
   });
 });

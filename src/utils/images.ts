@@ -126,6 +126,10 @@ export const deleteStoredImage = async (
     where: { coverImageId: imageId },
     data: { coverImageId: null },
   });
+  await prisma.track.updateMany({
+    where: { imageId },
+    data: { imageId: null },
+  });
   await prisma.settings.updateMany({
     where: { splashImageId: imageId },
     data: { splashImageId: null },
