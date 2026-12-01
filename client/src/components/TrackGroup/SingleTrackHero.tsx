@@ -130,8 +130,8 @@ const SingleTrackHero: React.FC<{
   isSingleRelease,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "trackDetails" });
-  const ownImage = !isSingleRelease && !!track.image?.sizes;
-  const artwork = ownImage ? track.image?.sizes : trackGroup.cover?.sizes;
+  const ownImage = isSingleRelease ? undefined : track.image?.sizes;
+  const artwork = ownImage ?? trackGroup.cover?.sizes;
   const reserve = primaryAction ? ICONS_UNDER_COVER_HEIGHT : "0px";
   const rowGap = primaryAction
     ? "0px"

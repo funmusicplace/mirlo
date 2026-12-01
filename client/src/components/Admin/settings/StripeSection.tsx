@@ -2,7 +2,6 @@ import Box from "components/common/Box";
 import Button from "components/common/Button";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
-import SettingsSection from "components/common/SettingsSection";
 import { useRegisterStripeWebhookMutation } from "queries/admin";
 import React from "react";
 import { useFormContext } from "react-hook-form";
@@ -10,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useSnackbar } from "state/SnackbarContext";
 
 import { FormSettings } from "./settingsForm";
+import SettingsSection from "./SettingsSection";
 
 const SECRET_KEY_MODE_REGEX = /^(?:sk|rk)_(test|live)_/;
 

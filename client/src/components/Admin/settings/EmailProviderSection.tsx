@@ -1,7 +1,6 @@
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
 import { SelectEl } from "components/common/Select";
-import SettingsSection from "components/common/SettingsSection";
 import React from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -10,6 +9,7 @@ import { EMAIL_REGEX, isValidEmail } from "utils/email";
 import { API_ROOT } from "../../../constants";
 
 import { FormSettings } from "./settingsForm";
+import SettingsSection from "./SettingsSection";
 
 const CONTACT_EMAIL_FIELDS = [
   {

@@ -7,7 +7,9 @@ import UploadImageField from "../../UploadImageField";
 const TrackImageField: React.FC<{
   track: Track;
   reload: () => Promise<void> | void;
-}> = ({ track, reload }) => {
+  disabled?: boolean;
+  describedBy?: string;
+}> = ({ track, reload, disabled, describedBy }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageAlbum" });
   const { t: tTrack } = useTranslation("translation", {
     keyPrefix: "trackDetails",
@@ -33,7 +35,9 @@ const TrackImageField: React.FC<{
 
   return (
     <UploadImageField
-      inputId={`track-image-${track.id}`}
+      inputId={`input-image-${track.id}`}
+      disabled={disabled}
+      describedBy={describedBy}
       imageUrl={
         imageUrl ? `${imageUrl}?updatedAt=${track.image?.updatedAt}` : undefined
       }

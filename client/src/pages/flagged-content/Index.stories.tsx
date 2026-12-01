@@ -40,6 +40,7 @@ const makeFlag = (
     },
   },
   trackGroupId: 30,
+  trackId: null,
   trackGroup: {
     id: 30,
     title: "Night Swimming",

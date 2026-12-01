@@ -1,6 +1,7 @@
 import prisma from "@mirlo/prisma";
 import { Prisma } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
+import { compact, keyBy } from "lodash";
 
 import {
   userAuthenticated,
@@ -34,8 +35,21 @@ export default function () {
         include: contentFlagInclude,
       });
 
+      const tracksByImage = keyBy(
+        await prisma.track.findMany({
+          where: { imageId: { in: compact(flags.map((f) => f.imageId)) } },
+          select: { id: true, imageId: true },
+        }),
+        "imageId"
+      );
+
       res.json({
-        results: flags.map((flag) => serializeContentFlag(flag)),
+        results: flags.map((flag) => ({
+          ...serializeContentFlag(flag),
+          trackId: flag.imageId
+            ? (tracksByImage[flag.imageId]?.id ?? null)
+            : null,
+        })),
         total,
       });
     } catch (e) {

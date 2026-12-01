@@ -1,12 +1,12 @@
 import FormComponent from "components/common/FormComponent";
 import { InputEl, colorInputClass } from "components/common/Input";
-import SettingsSection from "components/common/SettingsSection";
 import React from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
 import InstanceLogoSettings from "./InstanceLogoSettings";
 import { FormSettings } from "./settingsForm";
+import SettingsSection from "./SettingsSection";
 
 const COLOR_FIELDS = [
   { key: "button", labelKey: "colorButton" },

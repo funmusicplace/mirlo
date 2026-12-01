@@ -29,6 +29,8 @@ const UploadImageField: React.FC<{
   maxSize: string;
   imageTypeDescription: string;
   isLoading?: boolean;
+  disabled?: boolean;
+  describedBy?: string;
 }> = ({
   inputId,
   imageUrl,
@@ -46,6 +48,8 @@ const UploadImageField: React.FC<{
   maxSize,
   imageTypeDescription,
   isLoading: externalIsLoading,
+  disabled,
+  describedBy,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "artistForm" });
   const snackbar = useSnackbar();
@@ -170,6 +174,8 @@ const UploadImageField: React.FC<{
             id={inputId}
             accept="image/*"
             onChange={onFileChosen}
+            disabled={disabled}
+            aria-describedby={describedBy}
           />
           <small className="mt-2 w-full max-md:text-(length:--mi-font-size-xsmall)">
             {t("dimensionsTip", { maxDimensions, maxSize })}
@@ -185,6 +191,7 @@ const UploadImageField: React.FC<{
           <ArtistButton
             aria-label={t("deleteImage")}
             onClick={deleteImage}
+            disabled={disabled}
             variant="dashed"
             onlyIcon
             type="button"

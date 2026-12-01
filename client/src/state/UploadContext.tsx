@@ -6,7 +6,7 @@ import {
   produceNewStatus,
   sha256,
 } from "components/ManageArtist/utils";
-import { compact, countBy, maxBy, pick } from "lodash";
+import { compact, countBy, difference, includes, maxBy, pick } from "lodash";
 import { useInstanceSettings } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -123,7 +123,7 @@ const distinctArtwork = async (
           : undefined,
       ]);
   return pictures.map((picture, i) =>
-    picture && !albumArt.includes(hashes[i] ?? "")
+    picture && !includes(albumArt, hashes[i])
       ? new File([picture.data], "artwork", { type: picture.format })
       : undefined
   );
@@ -156,6 +156,15 @@ export const UploadContextProvider: React.FC<{
   const imagePollerRef = React.useRef<
     ReturnType<typeof setInterval> | undefined
   >(undefined);
+  const thumbnailsRef = React.useRef<string[]>([]);
+
+  React.useEffect(() => {
+    const thumbnails = compact(imageQueue.map((item) => item.thumbnail));
+    difference(thumbnailsRef.current, thumbnails).forEach((url) =>
+      URL.revokeObjectURL(url)
+    );
+    thumbnailsRef.current = thumbnails;
+  }, [imageQueue]);
 
   const startImagePolling = React.useCallback(() => {
     if (imagePollerRef.current !== undefined) return;
@@ -264,6 +273,8 @@ export const UploadContextProvider: React.FC<{
         ...q,
         { id: itemId, name, status: "waiting", thumbnail, resourceKey },
       ]);
+      const reportFailure = () =>
+        snackbar(t("processingImageFailed", { name }), { type: "warning" });
       (async () => {
         try {
           const response = await api.uploadFile(endpoint, [file]);
@@ -271,7 +282,7 @@ export const UploadContextProvider: React.FC<{
           if (jobId) {
             imageJobsRef.current = [
               ...imageJobsRef.current,
-              { itemId, jobId, onComplete },
+              { itemId, jobId, onComplete, onFailed: reportFailure },
             ];
             setImageQueue((q) =>
               q.map((item) =>
@@ -294,6 +305,7 @@ export const UploadContextProvider: React.FC<{
           }
         } catch (e) {
           console.error("Error uploading image", e);
+          reportFailure();
           setImageQueue((q) =>
             q.map((item) =>
               item.id === itemId ? { ...item, status: "failed" } : item
@@ -306,7 +318,7 @@ export const UploadContextProvider: React.FC<{
         }
       })();
     },
-    [startImagePolling]
+    [startImagePolling, snackbar, t]
   );
 
   const runNext = React.useCallback(async () => {
@@ -498,6 +510,7 @@ export const UploadContextProvider: React.FC<{
         const artwork = albumCover
           ? await distinctArtwork(newTracks, albumCover).catch((e) => {
               console.error("Error comparing embedded artwork", e);
+              snackbar(t("trackArtworkSkipped"), { type: "warning" });
               return [];
             })
           : [];
@@ -509,7 +522,7 @@ export const UploadContextProvider: React.FC<{
         runNext();
       })();
     },
-    [runNext]
+    [runNext, snackbar, t]
   );
 
   const isActive = queue.length > 0 || imageQueue.length > 0;

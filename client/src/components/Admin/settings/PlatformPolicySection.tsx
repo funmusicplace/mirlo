@@ -1,7 +1,6 @@
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
 import { SelectEl } from "components/common/Select";
-import SettingsSection from "components/common/SettingsSection";
 import React from "react";
 import { useFormContext } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
@@ -9,6 +8,7 @@ import { Link } from "react-router-dom";
 import { stripeCurrencyCodes } from "utils/currencyCodes";
 
 import { FormSettings } from "./settingsForm";
+import SettingsSection from "./SettingsSection";
 
 const PlatformPolicySection: React.FC<{
   hideTitle?: boolean;

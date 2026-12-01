@@ -28,7 +28,7 @@ export const processSingleTrack = <T extends TrackInput>(
   });
   return {
     ...track,
-    image: addSizesToStoredImage(track.image),
+    ...("image" in track ? { image: addSizesToStoredImage(track.image) } : {}),
     ...(track.trackArtists
       ? resolveTrackArtists(track.trackArtists, trackGroup.releaseArtists)
       : {}),
