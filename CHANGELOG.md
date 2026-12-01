@@ -2,6 +2,12 @@
 
 ## [1.5.0](https://github.com/funmusicplace/mirlo/compare/v1.4.0...v1.5.0) (2026-12-01)
 
+<!-- summary -->
+
+Main thing is 2 factor auth for admin, who can set pretty dangerous log in stuff. The next time you access the admin panel you'll be asked to set up a passkey or an authenticator app.
+
+<!-- /summary -->
+
 
 ### Features
 
