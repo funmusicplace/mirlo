@@ -683,6 +683,43 @@ describe("outbound serializers", () => {
       assertPreservedKeys(input, artist, "serializeProfile");
       assertNoLeaks(artist, "serializeProfile");
     });
+
+    it("doesn't copy the owner's label roster into each trackGroup", () => {
+      const input = {
+        ...artistFixture(4),
+        user: {
+          id: 100,
+          currency: "eur",
+          artistLabels: [
+            {
+              artistId: 12,
+              labelUserId: 100,
+              artist: artistFixture(12, {
+                properties: { emails: ["roster@example.com"] },
+              }),
+            },
+          ],
+        },
+        trackGroups: [
+          {
+            id: 7,
+            title: "Album",
+            profileId: 4,
+            notifiedFollowersAt: null,
+            trackGroupArtists: [releaseArtistFixture(4)],
+          },
+        ] as never,
+      };
+      const artist = serializeProfile(
+        input as unknown as Parameters<typeof serializeProfile>[0]
+      );
+
+      const trackGroups = artist.trackGroups as Record<string, unknown>[];
+      const owner = trackGroups[0].artist as Record<string, unknown>;
+      assert.deepEqual(owner.user, { currency: "eur" });
+      assert.equal(trackGroups[0].currency, "eur");
+      assertNoLeaks(artist, "serializeProfile");
+    });
   });
 
   describe("serializeFundraiser / serializeFundraiserPledge", () => {

@@ -102,7 +102,7 @@ export const serializeProfile = <T extends LocalProfile>(
             name: profile.name,
             urlSlug: profile.urlSlug,
             ...tg.profile,
-            user: profile.user,
+            user: { currency: profile.user?.currency },
           },
         },
         { loggedInUserId: userId }
