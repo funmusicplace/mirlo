@@ -188,6 +188,35 @@ describe("oembed", () => {
         assert.equal(response.body.thumbnail_width, 300);
         assert.equal(response.body.thumbnail_height, 300);
       });
+
+      it("uses the track's own image as the thumbnail", async () => {
+        const user = await createUser({ email: "test@test.com" });
+        const profile = await createProfile(user.user.id);
+        const trackGroup = await createTrackGroup(profile.id, {
+          cover: {
+            create: { url: ["cover-x600"], dimensions: "artwork" },
+          },
+        });
+        const track = await createTrack(trackGroup.id);
+        await prisma.track.update({
+          where: { id: track.id },
+          data: {
+            image: {
+              create: { url: ["track-x600"], dimensions: "artwork" },
+            },
+          },
+        });
+
+        const url = encodeURIComponent(
+          `${applicationUrl}/${profile.urlSlug}/release/${trackGroup.urlSlug}/tracks/${track.id}`
+        );
+        const response = await requestApp
+          .get(`oembed/?url=${url}`)
+          .set("Accept", "application/json");
+
+        assert.equal(response.statusCode, 200);
+        assert.match(response.body.thumbnail_url, /track-x600/);
+      });
     });
 
     describe("Post oEmbed", () => {

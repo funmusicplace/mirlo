@@ -25,11 +25,20 @@ import { removeAudioFiles } from "./storage";
 
 export const deleteTrack = async (trackId: number) => {
   await clearImageSlot("TRACK", trackId);
-  await prisma.track.delete({
+  const { trackGroupId } = await prisma.track.delete({
     where: {
       id: trackId,
     },
   });
+
+  const remaining = await prisma.track.findMany({
+    where: { trackGroupId, trackGroup: { deletedAt: null } },
+    select: { id: true },
+    take: 2,
+  });
+  if (remaining.length === 1) {
+    await clearImageSlot("TRACK", remaining[0].id);
+  }
 
   const audio = await prisma.trackAudio.findFirst({
     where: {

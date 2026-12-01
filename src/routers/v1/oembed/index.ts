@@ -124,7 +124,10 @@ export default function () {
           if (album) {
             const track = album.tracks.find((t) => t.id === trackId);
             if (track) {
-              const coverUrl = storedImageVariantUrl(album.cover, 600);
+              const coverUrl = storedImageVariantUrl(
+                track.image ?? album.cover,
+                600
+              );
               oembedData = {
                 type: "rich",
                 html: `<iframe src="${client.applicationUrl}/widget/track/${track.id}?variant=card" width="560" height="315" frameborder="0" allow="autoplay"></iframe>`,
