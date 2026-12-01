@@ -21,7 +21,7 @@ const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
   const log = req.logger ?? logger;
   let { email, code } = req.body;
 
-  log.info(`auth/verifyEmail: verifying email ${email}`);
+  log.info("auth/verifyEmail: verifying email", { email });
   if (!email) {
     return next(
       new AppError({
@@ -35,7 +35,7 @@ const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
     code = code?.toString().trim().replace(/ /g, "");
 
     if (code) {
-      log.info(`auth/verifyEmail: verifying code for email ${email}`);
+      log.info("auth/verifyEmail: verifying code for email", { email });
       // If a code is provided, we send
       const verification = await prisma.emailVerification.findFirst({
         where: {
@@ -45,7 +45,8 @@ const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
       });
       if (!verification) {
         log.warn(
-          `auth/verifyEmail: no matching verification code found for email ${email}`
+          "auth/verifyEmail: no matching verification code found for email",
+          { email }
         );
         throw new AppError({
           httpCode: 400,
@@ -56,7 +57,8 @@ const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
         verification.tokenExpiration < new Date()
       ) {
         log.warn(
-          `auth/verifyEmail: expired verification code used for email ${email} (expired ${verification.tokenExpiration.toISOString()})`
+          `auth/verifyEmail: expired verification code used (expired ${verification.tokenExpiration.toISOString()})`,
+          { email }
         );
         throw new AppError({
           httpCode: 400,
@@ -115,7 +117,7 @@ const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
         },
       });
       const client = await getClient();
-      log.info(`auth/verifyEmail: sending verification email ${email}`);
+      log.info("auth/verifyEmail: sending verification email", { email });
 
       try {
         await sendMailQueue.add("send-mail", {
@@ -131,9 +133,9 @@ const verifyEmail = async (req: Request, res: Response, next: NextFunction) => {
           },
         });
       } catch (e) {
-        log.error(
-          `auth/verifyEmail: failed to send verification email to ${email}: ${e}`
-        );
+        log.error(`auth/verifyEmail: failed to send verification email: ${e}`, {
+          email,
+        });
         throw new AppError({
           httpCode: 500,
           description:
