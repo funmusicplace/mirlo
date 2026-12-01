@@ -154,6 +154,37 @@ describe("manage/tracks/{trackId}/image", () => {
       });
       assert.notEqual(deleted.deletedAt, null);
     });
+
+    it("clears the image of the track left when a release becomes a single", async () => {
+      const { accessToken, trackGroup, track, image } = await setup();
+      const other = await prisma.track.findFirstOrThrow({
+        where: { trackGroupId: trackGroup.id, id: { not: track.id } },
+      });
+
+      const response = await requestApp
+        .delete(`manage/tracks/${other.id}`)
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      assert.equal(await findTrackImageId(track.id), null);
+      const deleted = await prisma.image.findUniqueOrThrow({
+        where: { id: image.id },
+      });
+      assert.notEqual(deleted.deletedAt, null);
+    });
+
+    it("keeps track images while the release has several tracks", async () => {
+      const { accessToken, trackGroup, track, image } = await setup();
+      const third = await createTrack(trackGroup.id, { title: "Third" });
+
+      await requestApp
+        .delete(`manage/tracks/${third.id}`)
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(await findTrackImageId(track.id), image.id);
+    });
   });
 
   describe("serializing", () => {
