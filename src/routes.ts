@@ -212,7 +212,6 @@ const routes = [
   "admin/contentFlags/{id}",
   "oembed",
   "flag",
-  "cspReports",
   "sm/canimus.json",
 ];
 

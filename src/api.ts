@@ -10,6 +10,7 @@ import "./auth/passport";
 import logger from "./logger";
 import rateLimiter from "./rateLimiter";
 import apiDoc from "./routers/v1/api-doc";
+import cspReports from "./routers/v1/cspReports";
 import routes from "./routes";
 import { dedupeQueryParams } from "./utils/dedupeQueryParams";
 import errorHandler from "./utils/error";
@@ -34,6 +35,8 @@ apiApp.use((req, res, next) => {
   next();
 });
 
+apiApp.post("/cspReports", cspReports);
+
 apiApp.use(identifyClient);
 apiApp.use(cookieParser());
 apiApp.use(express.urlencoded({ extended: true }));
@@ -41,7 +44,7 @@ apiApp.use(express.urlencoded({ extended: true }));
 apiApp.use(
   express.json({
     limit: "5mb",
-    type: ["application/*+json", "application/json", "application/csp-report"],
+    type: ["application/*+json", "application/json"],
     verify: (req, res, buf) => {
       // See https://stackoverflow.com/a/70951912/154392
       // @ts-ignore
