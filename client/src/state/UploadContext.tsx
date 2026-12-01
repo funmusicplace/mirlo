@@ -105,26 +105,23 @@ type OrderedTrackData = { order: number; t: TrackData; artwork?: File };
 
 const distinctArtwork = async (
   tracks: OrderedTrackData[],
-  albumCover?: Blob
+  albumCover: Blob
 ) => {
   const pictures = tracks.map(({ t }) => t.metadata.common.picture?.[0]);
   const hashes = await Promise.all(
     pictures.map((picture) => (picture ? sha256(picture.data) : undefined))
   );
-  const coverHash = albumCover
-    ? await sha256(await albumCover.arrayBuffer())
-    : undefined;
+  const coverHash = await sha256(await albumCover.arrayBuffer());
   const counts = countBy(compact(hashes));
   const mostCommon = maxBy(Object.keys(counts), (hash) => counts[hash]);
-  const albumArt =
-    coverHash && counts[coverHash]
-      ? [coverHash]
-      : compact([
-          coverHash,
-          mostCommon && (counts[mostCommon] > 1 || tracks.length === 1)
-            ? mostCommon
-            : undefined,
-        ]);
+  const albumArt = counts[coverHash]
+    ? [coverHash]
+    : compact([
+        coverHash,
+        mostCommon && (counts[mostCommon] > 1 || tracks.length === 1)
+          ? mostCommon
+          : undefined,
+      ]);
   return pictures.map((picture, i) =>
     picture && !albumArt.includes(hashes[i] ?? "")
       ? new File([picture.data], "artwork", { type: picture.format })
@@ -498,12 +495,12 @@ export const UploadContextProvider: React.FC<{
           }),
         ]);
 
-        const artwork = await distinctArtwork(newTracks, albumCover).catch(
-          (e) => {
-            console.error("Error comparing embedded artwork", e);
-            return [];
-          }
-        );
+        const artwork = albumCover
+          ? await distinctArtwork(newTracks, albumCover).catch((e) => {
+              console.error("Error comparing embedded artwork", e);
+              return [];
+            })
+          : [];
         pendingBatchesRef.current.push({
           trackgroup,
           tracks: newTracks.map((nt, i) => ({ ...nt, artwork: artwork[i] })),

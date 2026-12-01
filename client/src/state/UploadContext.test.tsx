@@ -153,6 +153,7 @@ describe("UploadContext", () => {
     const A = new Uint8Array([1]);
     const B = new Uint8Array([2, 2]);
     const C = new Uint8Array([3, 3, 3]);
+    const D = new Uint8Array([4, 4, 4, 4]);
 
     const uploadWithPictures = async (
       pictures: (Uint8Array | undefined)[],
@@ -211,11 +212,11 @@ describe("UploadContext", () => {
     });
 
     test("uploads no track images when every track shares the album art", async () => {
-      expect(await uploadWithPictures([A, A, A])).toEqual([]);
+      expect(await uploadWithPictures([A, A, A], D)).toEqual([]);
     });
 
     test("uploads each track's art that differs from the most common", async () => {
-      const images = await uploadWithPictures([A, A, B, undefined]);
+      const images = await uploadWithPictures([A, A, B, undefined], D);
 
       expect(images).toEqual([
         { endpoint: "manage/tracks/103/image", type: "image/jpeg", size: 2 },
@@ -223,7 +224,7 @@ describe("UploadContext", () => {
     });
 
     test("gives every track its own art when all differ", async () => {
-      const images = await uploadWithPictures([A, B, C]);
+      const images = await uploadWithPictures([A, B, C], D);
 
       expect(images.map(({ endpoint }) => endpoint).sort()).toEqual([
         "manage/tracks/101/image",
@@ -259,13 +260,26 @@ describe("UploadContext", () => {
     });
 
     test("uploads no track image for a single track", async () => {
-      expect(await uploadWithPictures([A])).toEqual([]);
+      expect(await uploadWithPictures([A], D)).toEqual([]);
+    });
+
+    test("uploads no track images without an album cover", async () => {
+      expect(await uploadWithPictures([A, B])).toEqual([]);
+    });
+
+    test("treats the first of equally common art as album art", async () => {
+      const images = await uploadWithPictures([A, A, B, B], C);
+
+      expect(images.map(({ endpoint }) => endpoint).sort()).toEqual([
+        "manage/tracks/103/image",
+        "manage/tracks/104/image",
+      ]);
     });
 
     test("still uploads the tracks when artwork can't be compared", async () => {
       vi.stubGlobal("crypto", {});
       try {
-        expect(await uploadWithPictures([A, B])).toEqual([]);
+        expect(await uploadWithPictures([A, B], C)).toEqual([]);
       } finally {
         vi.unstubAllGlobals();
       }
