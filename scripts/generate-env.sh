@@ -82,6 +82,7 @@ if [ -n "${S3_ACCESS_KEY_ID:-}" ]; then
     exit 1
   fi
   COMPOSE_PROFILES_VALUE=
+  GARAGE_ADMIN_TOKEN=
   S3_PUBLIC_ENDPOINT_VALUE=$S3_ENDPOINT
   SERVE_IMAGES_FROM_API_VALUE=false
 else
@@ -90,6 +91,7 @@ else
   # Garage wants "GK" + 24 hex chars and a 64 hex char secret.
   S3_ACCESS_KEY_ID=GK$(openssl rand -hex 12)
   S3_SECRET_ACCESS_KEY=$(openssl rand -hex 32)
+  GARAGE_ADMIN_TOKEN=$(openssl rand -hex 32)
   # Browsers can only reach Garage in local dev.
   if [ "$MIRLO_DOMAIN" = "http://localhost:3000" ]; then
     S3_PUBLIC_ENDPOINT_VALUE=http://localhost:9000
@@ -117,6 +119,7 @@ sed -E \
   -e "s|^S3_REGION=.*|S3_REGION=${S3_REGION:-us-east-1}|" \
   -e "s|^S3_ACCESS_KEY_ID=.*|S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID}|" \
   -e "s|^S3_SECRET_ACCESS_KEY=.*|S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-}|" \
+  -e "s|^GARAGE_ADMIN_TOKEN=.*|GARAGE_ADMIN_TOKEN=${GARAGE_ADMIN_TOKEN}|" \
   -e "s|^S3_PUBLIC_ENDPOINT=.*|S3_PUBLIC_ENDPOINT=${S3_PUBLIC_ENDPOINT_VALUE}|" \
   -e "s|^SERVE_IMAGES_FROM_API=.*|SERVE_IMAGES_FROM_API=${SERVE_IMAGES_FROM_API_VALUE}|" \
   .env.example > .env
@@ -148,7 +151,7 @@ echo ""
 echo "  Instance URL:      ${MIRLO_DOMAIN}"
 echo "  Environment:       NODE_ENV=${NODE_ENV_VALUE}"
 echo "  Postgres user:     ${POSTGRES_USER}"
-echo "  Generated secrets: JWT, refresh token, Postgres, Redis, Garage S3 key"
+echo "  Generated secrets: JWT, refresh token, Postgres, Redis, Garage S3 key and admin token"
 echo ""
 echo "  Keep .env private — it now contains all your credentials."
 echo "  Next steps: docker compose -f docker-compose.prod.yml up -d"

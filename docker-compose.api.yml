@@ -107,13 +107,14 @@ services:
     profiles: [garage]
     networks: [api-network]
     ports:
-      - "9000:9000" # S3 API, the port S3_ENDPOINT points at
-      - "3903:3903" # Admin API (cluster status, keys, buckets)
+      - "127.0.0.1:9000:9000" # S3 API, the port S3_ENDPOINT points at
+      - "127.0.0.1:3903:3903" # Admin API (cluster status, keys, buckets)
     volumes:
       - garage_storage:/var/lib/garage
       - ./scripts/garage/garage.toml:/etc/garage.toml:ro
     environment:
       RUST_LOG: ${GARAGE_LOG_LEVEL:-garage=warn}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-}
 
   garage-init:
     container_name: blackbird-garage-init
@@ -125,7 +126,7 @@ services:
     env_file: .env
     environment:
       GARAGE_HOST: garage
-      GARAGE_ADMIN_TOKEN: c3f80a1d5b6e294738af05c1d9e6b47250fa38c9e1d4b70a635f9c28e04d7b16
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-}
     volumes:
       - ./scripts/garage/init.sh:/init.sh:ro
     entrypoint: ["sh", "/init.sh"]
