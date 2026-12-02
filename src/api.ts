@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 import express from "express";
 import { initialize } from "express-openapi";
 import slowDown from "express-slow-down";
+import { castArray, mapValues } from "lodash";
 
 import { identifyClient } from "./auth/apiKey";
 import "./auth/passport";
@@ -19,6 +20,36 @@ import { parseTextQuery } from "./utils/plainInput";
 import { formatApiRequestForLogs } from "./utils/requestLogging";
 import { stripNullBytesFromObject } from "./utils/sanitize";
 const isDev = process.env.NODE_ENV === "development";
+
+const ARTIST_ROUTE = /^(\/|\/manage\/|\/users\/\{userId\}\/)artists(?=\/|$)/;
+
+const withDeprecatedDocs = (routeModule: {
+  default: () => Record<string, unknown>;
+}) =>
+  mapValues(routeModule.default(), (operation) => {
+    const handlers = castArray(operation);
+    const last = handlers[handlers.length - 1] as { apiDoc?: object };
+    if (!last?.apiDoc) {
+      return operation;
+    }
+    return Object.assign([...handlers], {
+      apiDoc: { ...last.apiDoc, deprecated: true },
+    });
+  });
+
+const withProfileAlias = (route: {
+  path: string;
+  module: Parameters<typeof withDeprecatedDocs>[0];
+}) => {
+  const profilePath = route.path.replace(ARTIST_ROUTE, "$1profiles");
+  if (profilePath === route.path) {
+    return [route];
+  }
+  return [
+    { ...route, module: withDeprecatedDocs(route.module) },
+    { ...route, path: profilePath },
+  ];
+};
 
 const apiApp = express();
 apiApp.set("query parser", parseTextQuery);
@@ -97,10 +128,13 @@ initialize({
   // paths: "./src/routers/v1",
   // routesGlob: "**/*.{ts,js}",
   // routesIndexFileRegExp: /(?:index)?\.[tj]s$/,
-  paths: routes.map((r) => ({
-    path: "/" + r,
-    module: require(`./routers/v1/${r}`),
-  })),
+  paths: routes
+    .map((r) => ({
+      path: `/${r}`,
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      module: require(`./routers/v1/${r}`),
+    }))
+    .flatMap(withProfileAlias),
 
   errorMiddleware: errorHandler,
   securityFilter: serveGroupedApiDoc,
