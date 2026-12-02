@@ -21,7 +21,9 @@ import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
 import {
   deleteTrackGroup,
   finalizeTrackGroupPublication,
+  findFreeTrackGroupSlug,
   grantReleaseToAutoPurchaseTiers,
+  isTrackGroupSlugTaken,
   trackGroupSingleInclude,
   assertValidTrackGroupArtists,
   updateTrackGroupArtists,
@@ -151,24 +153,6 @@ const resolveTargetProfileId = async (
   }
 
   return destination.id;
-};
-
-const findNewSlug = async (
-  slug: string,
-  counter: number,
-  profileId: number
-): Promise<string> => {
-  const verifySlug = await prisma.trackGroup.findFirst({
-    where: {
-      urlSlug: `${slug}`,
-      profileId: profileId,
-    },
-  });
-  if (verifySlug) {
-    return await findNewSlug(`${slug}-${counter + 1}`, counter + 1, profileId);
-  } else {
-    return slug;
-  }
 };
 
 export default function () {
@@ -366,24 +350,21 @@ export default function () {
         (movingToNewProfile || slugToCheck !== existingTrackGroup.urlSlug)
       ) {
         newValues.urlSlug = slugToCheck;
-        const slugConflict = await prisma.trackGroup.findFirst({
-          where: {
-            profileId: targetProfileId,
-            urlSlug: slugToCheck,
-            id: { not: Number(trackGroupId) },
-            deletedAt: null,
-          },
-        });
-        if (slugConflict) {
+        if (
+          await isTrackGroupSlugTaken(
+            slugToCheck,
+            targetProfileId,
+            Number(trackGroupId)
+          )
+        ) {
           if (!movingToNewProfile) {
             throw new AppError({
               httpCode: 400,
               description: "Can't re-use URL for existing album",
             });
           }
-          newValues.urlSlug = await findNewSlug(
+          newValues.urlSlug = await findFreeTrackGroupSlug(
             slugToCheck,
-            0,
             targetProfileId
           );
         }
@@ -485,7 +466,10 @@ export default function () {
         if (slug === "") {
           slug = "blank";
         }
-        const newSlug = await findNewSlug(slug, 0, trackGroup.profileId);
+        const newSlug = await findFreeTrackGroupSlug(
+          slug,
+          trackGroup.profileId
+        );
         await prisma.trackGroup.update({
           where: { id: trackGroup.id },
           data: {

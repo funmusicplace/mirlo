@@ -27,6 +27,7 @@ import { FormatOptions } from "./audioFormats";
 import { sendBasecampAMessage } from "./basecamp";
 import { deleteDownloadableContent } from "./content";
 import { AppError } from "./error";
+import { generateUniqueSlug } from "./generateSlug";
 import { getClient } from "./getClient";
 import { merchImagesInclude, publicMerchArgs } from "./merch";
 import { doesTrackBelongToUser, doesTrackGroupBelongToUser } from "./ownership";
@@ -349,6 +350,26 @@ export const deleteTrackGroup = async (
     await Promise.all(tracks.map(async (track) => await deleteTrack(track.id)));
   }
 };
+
+export const isTrackGroupSlugTaken = async (
+  urlSlug: string,
+  profileId: number,
+  exceptTrackGroupId?: number
+) =>
+  !!(await prisma.trackGroup.findFirst({
+    where: {
+      profileId,
+      urlSlug,
+      deletedAt: {},
+      ...(exceptTrackGroupId ? { id: { not: exceptTrackGroupId } } : {}),
+    },
+    select: { id: true },
+  }));
+
+export const findFreeTrackGroupSlug = (urlSlug: string, profileId: number) =>
+  generateUniqueSlug(urlSlug, "untitled", (candidate) =>
+    isTrackGroupSlugTaken(candidate, profileId)
+  );
 
 export const findTrackGroupIdForSlug = async (
   trackGroupIdOrSlug: string,

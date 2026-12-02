@@ -14,6 +14,7 @@ import {
   whereForAllProfilesUserCanAddReleasesFor,
 } from "../../../../../utils/artist";
 import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
+import { isTrackGroupSlugTaken } from "../../../../../utils/trackGroup";
 
 export default function () {
   const operations = {
@@ -131,14 +132,7 @@ export default function () {
     }
 
     try {
-      const existingSlug = await prisma.trackGroup.findFirst({
-        where: {
-          profileId: Number(artistId),
-          urlSlug,
-        },
-      });
-
-      if (existingSlug) {
+      if (await isTrackGroupSlugTaken(urlSlug, artistId)) {
         return res.status(400).json({
           error: "Can't create a trackGroup with an existing urlSlug",
         });
