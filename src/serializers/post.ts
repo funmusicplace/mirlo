@@ -32,17 +32,13 @@ export const whereForVisiblePostTrack = (): Prisma.PostTrackWhereInput => ({
  * Prisma include for fetching a public post with everything needed to
  * render the public Post page (cover, artist+avatar, tracks with playability).
  *
- * `userId` is the optional logged-in user id. When supplied, purchase-status
- * relations are scoped to that user so `serializePost` can compute
- * `isPlayable` without leaking other users' purchases.
- *
  * Return type is intentionally inferred (not annotated as `Prisma.PostInclude`).
  * The wide annotation forced TS to compare two heavily-generic instantiations
  * of `PostInclude` at every call site and triggered TS2321 "excessive stack
  * depth"; the inferred narrow literal still validates against `findFirst`'s
  * `include` parameter without the recursion.
  */
-export const postIncludeForUser = (userId?: number) => ({
+export const postInclude = () => ({
   tracks: {
     where: whereForVisiblePostTrack(),
     include: {
@@ -52,18 +48,6 @@ export const postIncludeForUser = (userId?: number) => ({
           isPreview: true,
           trackGroupId: true,
           audio: { select: { duration: true } },
-          trackGroup: {
-            select: {
-              userTrackGroupPurchases: {
-                where: { userId: userId },
-                select: { userId: true },
-              },
-            },
-          },
-          userTrackPurchases: {
-            where: { userId: userId },
-            select: { userId: true },
-          },
         },
       },
     },

@@ -48,7 +48,7 @@ import {
 import { serializeProfile } from "./serializers/artist";
 import { serializeInstanceLogo } from "./serializers/instanceLogo";
 import { serializeInstanceSettings } from "./serializers/instanceSettings";
-import { postIncludeForUser } from "./serializers/post";
+import { postInclude } from "./serializers/post";
 import { resolveProfileImageUrl, whereForVisibleProfile } from "./utils/artist";
 import { fundraiserPageUrl } from "./utils/clientUrl";
 import { getClient } from "./utils/getClient";
@@ -333,7 +333,7 @@ const hydratePost = async (
       isDraft: false,
       OR: [{ profileId: null }, { profile: whereForVisibleProfile() }],
     },
-    include: postIncludeForUser(user?.id),
+    include: postInclude(),
   });
   if (!fullPost) {
     return;

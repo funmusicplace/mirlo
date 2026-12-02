@@ -14,6 +14,8 @@ import {
   createTrack,
   createTrackGroup,
   createUser,
+  createUserTrackGroupPurchase,
+  createUserTrackPurchase,
 } from "../../utils";
 import { requestApp } from "../utils";
 
@@ -237,6 +239,32 @@ describe("posts/{id}", () => {
         response.body.result.tracks.map((t: { trackId: number }) => t.trackId),
         [visibleTrack.id]
       );
+    });
+
+    it("should GET / without other users' purchases on tracks", async () => {
+      const { user } = await createUser({ email: "artist@artist.com" });
+      const profile = await createProfile(user.id);
+      const post = await createPost(profile.id, {
+        isDraft: false,
+        isPublic: true,
+      });
+      const trackGroup = await createTrackGroup(profile.id);
+      const track = await createTrack(trackGroup.id);
+      await prisma.postTrack.create({
+        data: { postId: post.id, trackId: track.id, order: 0 },
+      });
+
+      const { user: buyer } = await createUser({ email: "buyer@fan.com" });
+      await createUserTrackGroupPurchase(buyer.id, trackGroup.id);
+      await createUserTrackPurchase(buyer.id, track.id);
+
+      const response = await requestApp
+        .get(`posts/${post.id}`)
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      assert.equal(response.body.result.tracks.length, 1);
+      assert(!JSON.stringify(response.body.result.tracks).includes("userId"));
     });
   });
 });
