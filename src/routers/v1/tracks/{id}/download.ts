@@ -5,9 +5,10 @@ import filenamify from "filenamify";
 import { userLoggedInWithoutRedirect } from "../../../../auth/passport";
 import { logger } from "../../../../logger";
 import { assertSupportedDownloadFormat } from "../../../../utils/audioFormats";
+import { getFreshZip, trackZipTarget } from "../../../../utils/downloadCache";
 import { AppError } from "../../../../utils/error";
 import { trackArtistTextForRelease } from "../../../../utils/releaseArtists";
-import { presignZip, streamZip, zipExists } from "../../../../utils/storage";
+import { presignZip, streamZip } from "../../../../utils/storage";
 import {
   FormatOptions,
   basicTrackGroupInclude,
@@ -102,7 +103,9 @@ export default function () {
       log.info(`trackId: ${trackId} Found a track, preparing download`);
 
       log.info("checking if track already zipped");
-      if (!(await zipExists("track", track.id, format))) {
+      if (
+        !(await getFreshZip(trackZipTarget(track, track.trackGroup), format))
+      ) {
         log.info("Track not zipped");
         throw new AppError({
           httpCode: 400,
@@ -124,10 +127,14 @@ export default function () {
       // the zip bytes don't flow through this server (egress costs). Falls
       // back to piping the file when presigning isn't available (e.g. local
       // Garage without a browser-reachable endpoint).
-      const presignedUrl = await presignZip("track", track.id, format, {
-        downloadFilename: `${title}.zip`,
-        contentType: "application/zip",
-      });
+      const presignedUrl = await presignZip(
+        trackZipTarget(track, track.trackGroup),
+        format,
+        {
+          downloadFilename: `${title}.zip`,
+          contentType: "application/zip",
+        }
+      );
 
       if (presignedUrl) {
         log.info(`trackId: ${trackId} responding with presigned download URL`);
@@ -137,7 +144,10 @@ export default function () {
       log.info(`downloading ${title}.zip`);
       res.attachment(`${title}.zip`);
 
-      const stream = await streamZip("track", track.id, format);
+      const stream = await streamZip(
+        trackZipTarget(track, track.trackGroup),
+        format
+      );
 
       if (!stream) {
         throw new AppError({

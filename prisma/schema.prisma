@@ -1004,14 +1004,15 @@ model TrackGroup {
   hideFromSearch                  Boolean                         @default(false)
   isPublic                        Boolean                         @default(true)
   notifiedFollowersAt             DateTime?
+  downloadVersion                 Int                             @default(0)
   fundraiser                      Fundraiser?                     @relation(fields: [fundraiserId], references: [id])
   fundraiserId                    Int?
   recommendedTrackGroups          RecommendedTrackGroup[]         @relation("trackGroupRecommendations")
   recommendedByTrackGroups        RecommendedTrackGroup[]         @relation("recommendedByTrackGroups")
   subscriptionTierReleases        SubscriptionTierRelease[]
 
-  downloads    TrackGroupDownload[]
-  contentFlags ContentFlag[]
+  downloads             TrackGroupDownload[]
+  contentFlags          ContentFlag[]
 
   @@unique([profileId, urlSlug])
 }
@@ -1054,7 +1055,13 @@ model TrackGroupDownload {
   userId       Int?
   user         User?      @relation(fields: [userId], references: [id])
   createdAt    DateTime   @default(now())
+
+  @@index([trackGroupId, createdAt])
 }
+
+
+
+
 
 model Fundraiser {
   id             Int                @id @default(autoincrement())
@@ -1207,19 +1214,20 @@ model TrackGroupArtist {
 }
 
 model TrackAudio {
-  id               String       @id @default(uuid()) @db.Uuid
-  url              String?
-  track            Track?       @relation(fields: [trackId], references: [id])
-  trackId          Int?         @unique
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
-  deletedAt        DateTime?
-  originalFilename String?
-  duration         Int? // In seconds
-  hash             String?
-  size             Int?
-  fileExtension    String?
-  uploadState      UploadState? @default(STARTED)
+  id                String       @id @default(uuid()) @db.Uuid
+  url               String?
+  track             Track?       @relation(fields: [trackId], references: [id])
+  trackId           Int?         @unique
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  deletedAt         DateTime?
+  originalFilename  String?
+  duration          Int? // In seconds
+  hash              String?
+  size              Int?
+  fileExtension     String?
+  uploadState       UploadState? @default(STARTED)
+  missingReportedAt DateTime?
 }
 
 enum UploadState {

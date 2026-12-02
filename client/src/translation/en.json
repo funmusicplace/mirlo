@@ -2905,6 +2905,12 @@
     "downloadHeader": "Download",
     "download": "download"
   },
+  "emails.missingTrackAudio": {
+    "subject": "{{instanceName}}: an audio file is missing from {{release}}",
+    "intro": "We couldn't find the audio file of <strong>{{track}}</strong> on <strong>{{release}}</strong>. Downloads of this release don't include this track for now.",
+    "action": "Upload the audio again from the release's edit page, and downloads will include it again.",
+    "link": "Edit {{release}}"
+  },
   "emails.downloadReady": {
     "subject": "{{instanceName}}: {{title}} is ready to download",
     "intro": "We've finished preparing your download of <strong>{{title}}</strong> by <strong>{{artistName}}</strong>, in {{format}} format. It took a little while, so here's a link in case you'd stopped waiting.",

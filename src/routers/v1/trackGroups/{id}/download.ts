@@ -7,9 +7,13 @@ import { userLoggedInWithoutRedirect } from "../../../../auth/passport";
 import { logger } from "../../../../logger";
 import { startGeneratingZip } from "../../../../queues/album-queue";
 import { assertSupportedDownloadFormat } from "../../../../utils/audioFormats";
+import {
+  getFreshZip,
+  trackGroupZipTarget,
+} from "../../../../utils/downloadCache";
 import { AppError } from "../../../../utils/error";
 import { releaseArtistText } from "../../../../utils/releaseArtists";
-import { presignZip, streamZip, zipExists } from "../../../../utils/storage";
+import { presignZip, streamZip } from "../../../../utils/storage";
 import {
   FormatOptions,
   basicTrackGroupInclude,
@@ -106,15 +110,13 @@ export default function () {
       );
 
       log.info("checking if trackgroup already zipped");
-      if (!(await zipExists("trackGroup", trackGroup.id, format))) {
+      if (!(await getFreshZip(trackGroupZipTarget(trackGroup), format))) {
         log.info("trackGroup doesn't exist yet, start generating it");
-        const jobId = await startGeneratingZip(
-          trackGroup,
-          trackGroup.tracks,
+        const jobId = await startGeneratingZip({
+          target: trackGroupZipTarget(trackGroup),
           format,
-          "trackGroup",
-          requestedByUserId
-        );
+          requestedByUserId,
+        });
         return res.json({
           message: "We've started generating the album",
           result: { jobId },
@@ -139,8 +141,7 @@ export default function () {
       // back to piping the file when presigning isn't available (e.g. local
       // Garage without a browser-reachable endpoint).
       const presignedUrl = await presignZip(
-        "trackGroup",
-        trackGroup.id,
+        trackGroupZipTarget(trackGroup),
         format,
         {
           downloadFilename: `${asciiTitle}.zip`,
@@ -162,7 +163,7 @@ export default function () {
         contentDisposition(`${asciiTitle}.zip`, { type: "attachment" })
       );
 
-      const stream = await streamZip("trackGroup", trackGroup.id, format);
+      const stream = await streamZip(trackGroupZipTarget(trackGroup), format);
 
       if (!stream) {
         throw new AppError({

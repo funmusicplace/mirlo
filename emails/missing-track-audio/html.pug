@@ -1,0 +1,7 @@
+extends ../layout.pug
+
+block content
+  p!= tHtml("emails.missingTrackAudio.intro", { track: trackTitle, release: releaseTitle })
+  p= t("emails.missingTrackAudio.action")
+  p
+    a(href=editUrl)= t("emails.missingTrackAudio.link", { release: releaseTitle })

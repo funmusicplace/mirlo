@@ -11,6 +11,7 @@ import {
 } from "../../../src/utils/storage";
 import {
   clearTables,
+  currentZipTarget,
   createProfile,
   createTrack,
   createTrackGroup,
@@ -87,7 +88,11 @@ describe("tracks/{id}/download", () => {
       const track = await createTrack(trackGroup.id);
 
       const passthrough = await generateMockArchive();
-      await uploadZip("track", track.id, "flac", passthrough);
+      await uploadZip(
+        await currentZipTarget("track", track.id),
+        "flac",
+        passthrough
+      );
 
       const { user: purchaser } = await createUser({
         email: "purchaser@artist.com",
@@ -119,7 +124,11 @@ describe("tracks/{id}/download", () => {
       const trackGroup = await createTrackGroup(profile.id);
       const track = await createTrack(trackGroup.id);
       const passthrough = await generateMockArchive();
-      await uploadZip("track", track.id, "flac", passthrough);
+      await uploadZip(
+        await currentZipTarget("track", track.id),
+        "flac",
+        passthrough
+      );
 
       const { user: purchaser, accessToken } = await createUser({
         email: "purchaser@artist.com",
@@ -190,7 +199,11 @@ describe("tracks/{id}/download", () => {
       const track = await createTrack(trackGroup.id, { isPreview: true });
 
       const passthrough = await generateMockArchive();
-      await uploadZip("track", track.id, "flac", passthrough);
+      await uploadZip(
+        await currentZipTarget("track", track.id),
+        "flac",
+        passthrough
+      );
 
       const { user: purchaser, accessToken } = await createUser({
         email: "purchaser@artist.com",
@@ -214,7 +227,11 @@ describe("tracks/{id}/download", () => {
         tracks: [],
       });
       const track = await createTrack(trackGroup.id, { isPreview: false });
-      await uploadZip("track", track.id, "flac", await generateMockArchive());
+      await uploadZip(
+        await currentZipTarget("track", track.id),
+        "flac",
+        await generateMockArchive()
+      );
 
       const { user: purchaser, accessToken } = await createUser({
         email: "purchaser@artist.com",
@@ -238,7 +255,11 @@ describe("tracks/{id}/download", () => {
         tracks: [],
       });
       const track = await createTrack(trackGroup.id, { isPreview: false });
-      await uploadZip("track", track.id, "flac", await generateMockArchive());
+      await uploadZip(
+        await currentZipTarget("track", track.id),
+        "flac",
+        await generateMockArchive()
+      );
 
       const { user: purchaser, accessToken } = await createUser({
         email: "purchaser@artist.com",
@@ -297,7 +318,11 @@ describe("tracks/{id}/download", () => {
         tracks: [],
       });
       const track = await createTrack(trackGroup.id, { isPreview: false });
-      await uploadZip("track", track.id, "flac", await generateMockArchive());
+      await uploadZip(
+        await currentZipTarget("track", track.id),
+        "flac",
+        await generateMockArchive()
+      );
 
       const { user: purchaser, accessToken } = await createUser({
         email: "purchaser@artist.com",
@@ -320,7 +345,11 @@ describe("tracks/{id}/download", () => {
         tracks: [],
       });
       const track = await createTrack(trackGroup.id, { isPreview: true });
-      await uploadZip("track", track.id, "flac", await generateMockArchive());
+      await uploadZip(
+        await currentZipTarget("track", track.id),
+        "flac",
+        await generateMockArchive()
+      );
 
       const { user: purchaser, accessToken } = await createUser({
         email: "purchaser@artist.com",

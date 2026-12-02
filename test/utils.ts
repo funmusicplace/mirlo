@@ -10,6 +10,10 @@ import sinon from "sinon";
 import prisma from "../prisma/prisma";
 import { buildTokens, hashPassword } from "../src/routers/auth/utils";
 import {
+  trackGroupZipTarget,
+  trackZipTarget,
+} from "../src/utils/downloadCache";
+import {
   CompletedPayment,
   EMPTY_PLATFORM_CURRENCY_VALUE,
 } from "../src/utils/payments/completedPayment";
@@ -639,6 +643,29 @@ export const fakePayment = (
 
 export const mockJob = (data: object): Job =>
   ({ data, updateProgress: async () => {} }) as unknown as Job;
+
+export const currentZipTarget = async (
+  type: "track" | "trackGroup",
+  id: number
+) => {
+  if (type === "trackGroup") {
+    return trackGroupZipTarget(
+      await prisma.trackGroup.findFirstOrThrow({
+        where: { id },
+        select: { id: true, downloadVersion: true },
+      })
+    );
+  }
+  const track = await prisma.track.findFirstOrThrow({
+    where: { id },
+    select: {
+      id: true,
+      trackGroupId: true,
+      trackGroup: { select: { downloadVersion: true } },
+    },
+  });
+  return trackZipTarget(track, track.trackGroup);
+};
 
 export const seedTrackAudio = async (trackId: number, extension = "wav") => {
   const audio = await prisma.trackAudio.findFirstOrThrow({

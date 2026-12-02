@@ -1,25 +1,30 @@
-import { createReadStream, promises as fsPromises } from "fs";
-import { PassThrough } from "stream";
+import { randomUUID } from "crypto";
+import { promises as fsPromises } from "fs";
+import path from "path";
+import { PassThrough, Readable } from "stream";
 
 import prisma from "@mirlo/prisma";
-import {
-  Profile,
-  Track,
-  TrackArtist,
-  TrackAudio,
-  TrackGroup,
-  Image,
-} from "@mirlo/prisma/client";
+import { Image } from "@mirlo/prisma/client";
 import archiver from "archiver";
-import { Job } from "bullmq";
+import { Job, UnrecoverableError } from "bullmq";
 import filenamify from "filenamify";
-import { compact, keyBy } from "lodash";
 
+import { generateAlbumQueue, ZipJobData } from "../queues/album-queue";
 import { sendMailQueue } from "../queues/send-mail-queue";
+import {
+  chooseTrackOutput,
+  isSupportedDownloadFormat,
+} from "../utils/audioFormats";
+import {
+  downloadableTrackWhere,
+  getFreshZip,
+  zipMetadata,
+} from "../utils/downloadCache";
 import { getClient } from "../utils/getClient";
 import {
   ArtistLink,
   joinArtistNames,
+  releaseArtistText,
   resolveReleaseArtists,
   resolveTrackArtists,
   trackArtistText,
@@ -27,463 +32,387 @@ import {
 } from "../utils/releaseArtists";
 import {
   downloadOriginalAudio,
-  getDownloadableContentBuffer,
   getCoverBuffer,
+  getDownloadableContentReadStream,
+  originalAudioExists,
   uploadZip,
-  zipExists,
+  ZipTarget,
 } from "../utils/storage";
 import { hasSubscriptionTiers } from "../utils/subscriptionTier";
-import { convertAudioToFormat } from "../utils/tracks";
+import { convertAudioToFormat, probeAudio } from "../utils/tracks";
 
 import { logger } from "./queue-worker";
 
 const NOTIFY_AFTER_MS = 60 * 1000;
-
-export type Format = {
-  format: "mp3" | "wav" | "flac" | "opus" | "libmp3lame" | "ipod";
-  audioCodec?: "flac" | "libmp3lame" | "opus" | "wav" | "alac";
-  audioBitrate?: "320" | "256" | "128";
-  fileExtension?: string;
-};
+const RELEASE_FOLDER_MAX_LENGTH = 80;
 
 const TEMP_LOCATION = process.env.TEMP_LOCATION;
 
-const parseFormat = (format: string): Format => {
-  const split = format.split(".");
-  const form = split[split.length - 1] as
-    | "wav"
-    | "mp3"
-    | "flac"
-    | "opus"
-    | "alac";
-
-  if (form === "alac") {
-    return {
-      format: "ipod",
-      audioCodec: "alac",
-      fileExtension: "m4a",
-    };
-  }
-
-  const codec =
-    form === "mp3"
-      ? "libmp3lame"
-      : form === "wav"
-        ? undefined
-        : (form as "flac" | "libmp3lame" | "opus");
-  const bitrate =
-    form === "mp3" || form === "opus"
-      ? (split[0] as "320" | "256" | "128")
-      : undefined;
-
-  return {
-    format: form,
-    audioCodec: codec,
-    audioBitrate: bitrate,
-  };
-};
-
-const downloadTracks = async ({
-  tracks,
-  progress,
-  job,
-  tempFolder,
-  format,
-  trackGroup,
-  trackCoverLocations = {},
-  releaseArtists,
-}: {
-  tracks: (Track & { audio?: TrackAudio; trackArtists: TrackArtist[] })[];
-  trackGroup: {
-    title: string | null;
-    coverLocation?: string;
-    releaseDate?: Date | null;
-    totalTracks?: number | null;
-    catalogNumber?: string | null;
-  };
-  trackCoverLocations?: Record<number, string | undefined>;
-  progress: number;
-  job: Job;
-  tempFolder: string;
-  format: Format;
-  releaseArtists: ArtistLink[];
-}) => {
-  let i = 0;
-
-  const licenses = keyBy(
-    await prisma.license.findMany({
-      where: { id: { in: compact(tracks.map((track) => track.licenseId)) } },
-    }),
-    "id"
-  );
-
-  for await (const track of tracks) {
-    if (track.deletedAt) {
-      logger.info(`trackId ${track.id}: Track is deleted, skipping conversion`);
-      continue;
-    }
-    logger.info(`trackId ${track.id}: Processing track ${track.title}`);
-    if (!track.audio) {
-      logger.error(
-        `trackId ${track.id}: No audio data found for track, skipping conversion`
-      );
-      continue;
-    }
-    const tempTrackPath = `${tempFolder}/${track.audio.id}-original.${track.audio.fileExtension}`;
-    logger.info(`audioId ${track.audio.id}: Downloading to ${tempTrackPath}`);
-    try {
-      await downloadOriginalAudio(
-        track.audio.id,
-        track.audio.fileExtension ?? "mp3",
-        tempTrackPath
-      );
-    } catch (e) {
-      logger.error(
-        `Error fetching original track: ${e}: ${track.audio.id}/original.${track.audio.fileExtension}`
-      );
-      await fsPromises.rm(tempTrackPath, { force: true });
-
-      continue;
-    }
-    progress += (i * 70) / tracks.length;
-    i += 1;
-    await job.updateProgress(progress);
-    logger.info(
-      `audioId ${track.audio.id}: going to convert audio to format ${format.format}${format.audioBitrate ? `@${format.audioBitrate}` : ""}`
+const readJobData = (data: Partial<ZipJobData>) => {
+  const { target, format } = data;
+  if (
+    !target ||
+    !Number.isInteger(target.id) ||
+    !Number.isInteger(target.trackGroupId) ||
+    !Number.isInteger(target.version) ||
+    !isSupportedDownloadFormat(format)
+  ) {
+    throw new UnrecoverableError(
+      `generate-album: invalid job data ${JSON.stringify(data)}`
     );
-
-    await new Promise((resolve, reject) => {
-      const trackArtistName = trackArtistText(
-        resolveTrackArtists(track.trackArtists, releaseArtists)
-      );
-      const namePrefix =
-        trackArtistName && trackArtistName !== joinArtistNames(releaseArtists)
-          ? `${filenamify(trackArtistName)} - `
-          : "";
-      const trackFileName = `${tempFolder}/${track.order ?? i}-${namePrefix}${filenamify(track.title ?? "")}`;
-
-      if (track.audio) {
-        logger.info(
-          `audioId ${track.audio.id}: Processing stream for ${format.format}${
-            format.audioBitrate
-              ? `@${format.audioBitrate} to ${trackFileName}`
-              : ""
-          }`
-        );
-
-        convertAudioToFormat(
-          {
-            track: {
-              ...track,
-              license: track.licenseId ? licenses[track.licenseId] : null,
-            },
-            releaseArtists,
-            trackGroup: {
-              ...trackGroup,
-              coverLocation:
-                trackCoverLocations[track.id] ?? trackGroup.coverLocation,
-            },
-          },
-          createReadStream(tempTrackPath),
-          format,
-          trackFileName,
-          reject,
-          resolve
-        );
-      } else {
-        reject("No audio found for track, cannot convert");
-      }
-    });
-    logger.info("Cleaning up audio files", tempTrackPath);
-    await fsPromises.rm(tempTrackPath, { force: true });
   }
+  return { target, format };
 };
 
-const zipFilesInFolder = async ({
-  tempFolder,
-  type,
-  id,
-  format,
-}: {
-  tempFolder: string;
-  type: "track" | "trackGroup";
-  id: number;
-  format: string;
-}) => {
-  const profiler = logger.startTimer();
+const releaseInclude = {
+  trackGroupArtists: trackGroupArtistsInclude,
+  profile: { include: { user: true } },
+} as const;
 
-  await new Promise<void>(async (resolve, reject) => {
-    const finalFilesInFolder = await fsPromises.readdir(tempFolder);
-
-    logger.info(
-      `zipFilesInFolder: ${tempFolder}: Zipping ${id}/${format}.zip: ${finalFilesInFolder.join(", ")}`
-    );
-
-    const archive = archiver("zip", {
-      zlib: { level: 9 }, // Sets the compression level.
-      forceLocalTime: true, // Workaround for UTF-8 support for filenames
-    });
-
-    // good practice to catch warnings (ie stat failures and other non-blocking errors)
-    archive.on("warning", function (err) {
-      if (err.code === "ENOENT") {
-        // log warning
-      } else {
-        // throw error
-        throw err;
-      }
-    });
-
-    archive.on("error", function (err) {
-      console.error("erroring", err);
-      reject(err);
-    });
-
-    for (const file of finalFilesInFolder) {
-      const uploadStream = createReadStream(`${tempFolder}/${file}`);
-      const trackTitle = file;
-
-      archive.append(uploadStream, { name: trackTitle });
-
-      logger.info(`zipFilesInFolder: ${tempFolder}: Appending file ${file}`);
-    }
-
-    profiler.done({ message: "Done appending files" });
-
-    const pass = new PassThrough();
-
-    archive.pipe(pass);
-    archive.finalize();
-    try {
-      await uploadZip(type, id, format, pass);
-
-      logger.info(
-        `zipFilesInFolder: ${tempFolder}: Cleaned up incoming bucket`
-      );
-      await fsPromises.rm(tempFolder, { recursive: true, force: true });
-      logger.info(`Cleaned up ${tempFolder}`);
-      resolve();
-    } catch (e) {
-      reject(e);
-    }
-  });
-};
-
-const downloadTrackGroupContent = async ({
-  trackGroupId,
-  contentDestination,
-}: {
-  trackGroupId: number;
-  contentDestination: string;
-}) => {
-  logger.info(`downloadTrackGroupContent: ${trackGroupId}: Adding content`);
-
-  try {
-    const content = await prisma.downloadableContent.findMany({
-      where: {
-        trackGroups: {
-          some: {
-            trackGroupId,
-          },
+const loadRelease = (target: ZipTarget) =>
+  prisma.trackGroup.findFirst({
+    where: { id: target.trackGroupId },
+    include: {
+      ...releaseInclude,
+      tracks: {
+        where: {
+          ...downloadableTrackWhere,
+          ...(target.type === "track" ? { id: target.id } : {}),
+        },
+        include: {
+          audio: true,
+          trackArtists: true,
+          license: true,
+          image: true,
         },
       },
+      cover: true,
+      _count: { select: { tracks: { where: { deletedAt: null } } } },
+    },
+  });
+
+type Release = NonNullable<Awaited<ReturnType<typeof loadRelease>>>;
+type ReleaseTrack = Release["tracks"][number];
+
+const releaseFolderBase = (release: {
+  title: string | null;
+  trackGroupArtists: Release["trackGroupArtists"];
+  profile: Release["profile"];
+}) =>
+  filenamify(
+    `${releaseArtistText(release.trackGroupArtists, release.profile)} - ${release.title?.trim() || "Untitled"}`,
+    { maxLength: RELEASE_FOLDER_MAX_LENGTH }
+  ).replace(/[ .]+$/, "");
+
+const releaseFolderName = async (release: Release) => {
+  const base = releaseFolderBase(release);
+  const others = await prisma.trackGroup.findMany({
+    where: {
+      profileId: release.profileId,
+      id: { not: release.id },
+      isHiddenTrackGroupForSongDrafts: false,
+    },
+    select: { title: true, ...releaseInclude },
+  });
+  const collides = others.some(
+    (other) => releaseFolderBase(other).toLowerCase() === base.toLowerCase()
+  );
+  return collides ? `${base} (${release.urlSlug})` : base;
+};
+
+const writeCovers = async (cover: Image | null, folder: string) => {
+  const written: string[] = [];
+  if (!cover) {
+    return written;
+  }
+  await fsPromises.mkdir(folder, { recursive: true });
+
+  for (const ext of ["webp", "jpg"] as const) {
+    try {
+      const { buffer } = await getCoverBuffer(cover, ext);
+      if (buffer) {
+        const destination = `${folder}/cover.${ext}`;
+        await fsPromises.writeFile(destination, buffer);
+        written.push(destination);
+      }
+    } catch (e) {
+      logger.error(
+        `cover ${cover.id}: couldn't fetch the ${ext} version: ${e}`
+      );
+    }
+  }
+
+  return written;
+};
+
+const embeddableCover = (covers: string[]) =>
+  covers.find((cover) => cover.endsWith(".jpg")) ?? covers[0];
+
+const uniqueName = (names: Set<string>, base: string) => {
+  let name = base;
+  let suffix = 2;
+  while (names.has(name)) {
+    name = `${base} (${suffix})`;
+    suffix += 1;
+  }
+  names.add(name);
+  return name;
+};
+
+const trackFileBase = (
+  track: ReleaseTrack,
+  index: number,
+  releaseArtists: ArtistLink[]
+) => {
+  const trackArtistName = trackArtistText(
+    resolveTrackArtists(track.trackArtists, releaseArtists)
+  );
+  const namePrefix =
+    trackArtistName && trackArtistName !== joinArtistNames(releaseArtists)
+      ? `${filenamify(trackArtistName)} - `
+      : "";
+  return `${track.order ?? index}-${namePrefix}${filenamify(track.title ?? "")}`;
+};
+
+const createArchive = (folder: string | undefined) => {
+  const archive = archiver("zip", { store: true, forceLocalTime: true });
+  const waiters = new Map<
+    string,
+    { resolve: () => void; reject: (err: Error) => void }
+  >();
+  let failure: Error | undefined;
+  const entryName = (name: string) => (folder ? `${folder}/${name}` : name);
+
+  const rejectAll = (err: Error) => {
+    failure = failure ?? err;
+    waiters.forEach((waiter) => waiter.reject(err));
+    waiters.clear();
+  };
+
+  archive.on("warning", (err) => {
+    logger.warn(`generate-album: archive warning: ${err.message}`);
+  });
+  archive.on("error", rejectAll);
+  archive.on("entry", (entry) => {
+    const waiter = waiters.get(entry.name);
+    if (waiter) {
+      waiters.delete(entry.name);
+      waiter.resolve();
+    }
+  });
+
+  const waitForEntry = (name: string) =>
+    new Promise<void>((resolve, reject) => {
+      if (failure) {
+        return reject(failure);
+      }
+      waiters.set(name, { resolve, reject });
     });
 
-    if (content.length === 0) {
-      logger.info(
-        `downloadTrackGroupContent: ${trackGroupId}: No downloadable content found`
-      );
-      return;
-    }
-    // Do this sequentially to be nicer on our in-app memory.
-    for (const item of content) {
-      logger.info(
-        `downloadTrackGroupContent: ${trackGroupId}: Fetching content ${item.id}`
-      );
-      const { buffer } = await getDownloadableContentBuffer(item.id);
+  return {
+    archive,
+    rejectAll,
+    appendFile: async (filePath: string, name: string) => {
+      const written = waitForEntry(entryName(name));
+      archive.file(filePath, { name: entryName(name) });
+      await written;
+      await fsPromises.rm(filePath, { force: true });
+    },
+    appendStream: async (stream: Readable, name: string) => {
+      const written = waitForEntry(entryName(name));
+      archive.append(stream, { name: entryName(name) });
+      await written;
+    },
+  };
+};
 
-      if (buffer) {
-        logger.info(
-          `downloadTrackGroupContent: ${trackGroupId} writing content to disk`
-        );
-        const tempPath = `${contentDestination}/${filenamify(item.originalFilename ?? item.id)}`;
-        await fsPromises.writeFile(tempPath, buffer);
-      }
+const buildZip = async (
+  job: Job,
+  target: ZipTarget,
+  format: ReturnType<typeof readJobData>["format"],
+  release: Release
+) => {
+  const tempFolder = `${TEMP_LOCATION}zips/${job.id}-${randomUUID()}`;
+  const workFolder = `${tempFolder}/work`;
+  await fsPromises.mkdir(workFolder, { recursive: true });
+
+  const { releaseArtists } = resolveReleaseArtists(
+    release.trackGroupArtists,
+    release.profile
+  );
+  const buildTracks = release.tracks.flatMap((track) =>
+    track.audio
+      ? [
+          {
+            ...track,
+            audio: track.audio,
+            extension: track.audio.fileExtension ?? "mp3",
+          },
+        ]
+      : []
+  );
+
+  const missing: typeof buildTracks = [];
+  for (const track of buildTracks) {
+    if (!(await originalAudioExists(track.audio.id, track.extension))) {
+      missing.push(track);
     }
-  } catch (e) {
-    logger.error(
-      `downloadTrackGroupContent: ${trackGroupId}: Error fetching content: ${e}`
+  }
+  if (buildTracks.length > 0 && missing.length === buildTracks.length) {
+    throw new Error(
+      `generate-album: no original audio found for any track of trackGroup ${release.id}`
     );
   }
-};
 
-const downloadCover = async ({
-  cover,
-  coverDestination,
-}: {
-  cover?: Image | null;
-  coverDestination: string;
-}) => {
-  let chosenCoverLocation: string | undefined;
+  const folder =
+    target.type === "trackGroup" ? await releaseFolderName(release) : undefined;
+  const pass = new PassThrough();
+  const { archive, rejectAll, appendFile, appendStream } =
+    createArchive(folder);
+  archive.pipe(pass);
+  const uploadDone = uploadZip(
+    target,
+    format,
+    pass,
+    zipMetadata(missing.length)
+  );
+  uploadDone.catch(rejectAll);
 
-  if (cover) {
-    const coverId = cover.id;
-    logger.info(`downloadCover: ${coverId}: Adding cover`);
-
-    try {
-      const { buffer } = await getCoverBuffer(cover, "webp");
-      if (buffer) {
-        await fsPromises.writeFile(coverDestination, buffer);
-        chosenCoverLocation = coverDestination;
-      }
-    } catch (e) {
-      logger.error(
-        `downloadCover: ${coverId}: Error fetching cover in webp: ${e}`
-      );
-    }
-
-    try {
-      const { buffer: buffer2 } = await getCoverBuffer(cover, "jpg");
-      if (buffer2) {
-        const jpgDestination = coverDestination.replace(".webp", ".jpg");
-        await fsPromises.writeFile(jpgDestination, buffer2);
-        // Prefer jpg for ffmpeg attached_pic compatibility.
-        chosenCoverLocation = jpgDestination;
-      }
-    } catch (e) {
-      logger.error(
-        `downloadCover: ${coverId}: Error fetching cover in jpg: ${e}`
-      );
-    }
-  }
-
-  return chosenCoverLocation;
-};
-
-const downloadAndZipTracks = async ({
-  formatString,
-  tempFolder,
-  tracks,
-  trackGroup,
-  job,
-  releaseArtists,
-  destinationType,
-}: {
-  formatString: string;
-  tempFolder: string;
-  tracks: (Track & {
-    audio: TrackAudio;
-    trackArtists: TrackArtist[];
-    image?: Image | null;
-  })[];
-  trackGroup: {
-    title: string | null;
-    id: number;
-    cover?: Image | null;
-    releaseDate?: Date | null;
-    catalogNumber?: string | null;
-  };
-  job: Job;
-  releaseArtists: ArtistLink[];
-  destinationType: "track" | "trackGroup";
-}) => {
   try {
-    const format = parseFormat(formatString);
-    logger.info(`downloadAndZipTracks: processing files for ${tempFolder}`);
+    const covers = await writeCovers(
+      target.type === "track"
+        ? (release.tracks[0]?.image ?? release.cover)
+        : release.cover,
+      workFolder
+    );
+    const tagContext = {
+      title: release.title,
+      coverLocation: embeddableCover(covers),
+      releaseDate: release.releaseDate,
+      totalTracks:
+        target.type === "track" ? release.tracks.length : release._count.tracks,
+      catalogNumber: release.catalogNumber,
+    };
+    const names = new Set<string>();
+    let previous: Promise<void> = Promise.resolve();
 
-    let progress = 10;
-    const coverDestination = `${tempFolder}/cover.webp`;
+    for (const [index, track] of buildTracks.entries()) {
+      if (missing.includes(track)) {
+        continue;
+      }
+      const { extension } = track;
+      const originalPath = `${workFolder}/${track.audio.id}-original.${extension}`;
 
-    logger.info(`Checking if folder exists, if not creating it ${tempFolder}`);
-    try {
-      await fsPromises.stat(tempFolder);
-    } catch (e) {
-      await fsPromises.mkdir(tempFolder, { recursive: true });
+      await downloadOriginalAudio(track.audio.id, extension, originalPath);
+      const output = chooseTrackOutput(
+        { ...(await probeAudio(originalPath)), fileExtension: extension },
+        format
+      );
+      const trackArtFolder = `${tempFolder}/track-art/${track.id}`;
+      const trackCovers =
+        target.type === "trackGroup"
+          ? await writeCovers(track.image, trackArtFolder)
+          : [];
+      const destination = await convertAudioToFormat(
+        {
+          track,
+          releaseArtists,
+          trackGroup: {
+            ...tagContext,
+            coverLocation:
+              embeddableCover(trackCovers) ?? tagContext.coverLocation,
+          },
+        },
+        originalPath,
+        output,
+        `${workFolder}/${trackFileBase(track, index + 1, releaseArtists)}`
+      );
+      await fsPromises.rm(originalPath, { force: true });
+      await fsPromises.rm(trackArtFolder, { recursive: true, force: true });
+
+      await previous;
+      previous = appendFile(
+        destination,
+        uniqueName(names, path.basename(destination))
+      );
+      await job.updateProgress(
+        10 + Math.round((80 * (index + 1)) / buildTracks.length)
+      );
     }
-    logger.info(`Have folder locally ${tempFolder}`);
+    await previous;
 
-    const coverLocation = await downloadCover({
-      cover:
-        destinationType === "track"
-          ? (tracks[0].image ?? trackGroup.cover)
-          : trackGroup.cover,
-      coverDestination,
-    });
+    for (const cover of covers) {
+      await appendFile(cover, uniqueName(names, path.basename(cover)));
+    }
 
-    const trackArtFolder = `${tempFolder}-track-art`;
-    const trackCoverLocations: Record<number, string | undefined> = {};
-    if (destinationType !== "track") {
-      for (const track of tracks) {
-        if (track.image) {
-          await fsPromises.mkdir(trackArtFolder, { recursive: true });
-          trackCoverLocations[track.id] = await downloadCover({
-            cover: track.image,
-            coverDestination: `${trackArtFolder}/${track.id}.webp`,
-          });
+    if (target.type === "trackGroup") {
+      const contents = await prisma.downloadableContent.findMany({
+        where: { trackGroups: { some: { trackGroupId: release.id } } },
+      });
+      for (const content of contents) {
+        const stream = await getDownloadableContentReadStream(content.id);
+        if (!stream) {
+          throw new Error(`downloadable content ${content.id} has no body`);
         }
+        await appendStream(
+          stream,
+          uniqueName(names, filenamify(content.originalFilename ?? content.id))
+        );
       }
     }
 
-    try {
-      await downloadTracks({
-        tracks: tracks,
-        progress,
-        job,
-        tempFolder,
-        format,
-        trackGroup: {
-          title: trackGroup.title,
-          coverLocation,
-          releaseDate: trackGroup.releaseDate,
-          totalTracks: tracks.filter((t) => !t.deletedAt).length,
-          catalogNumber: trackGroup.catalogNumber,
-        },
-        trackCoverLocations,
-        releaseArtists,
-      });
-    } finally {
-      await fsPromises.rm(trackArtFolder, { recursive: true, force: true });
-    }
-
-    logger.info(`Downloaded tracks ${tempFolder}`);
-
-    if (destinationType !== "track") {
-      await downloadTrackGroupContent({
-        trackGroupId: trackGroup.id,
-        contentDestination: tempFolder,
-      });
-    }
-
-    logger.info(`trackGroupId ${trackGroup.id}: Building zip`);
-
-    const zipId = destinationType === "track" ? tracks[0].id : trackGroup.id;
-    await zipFilesInFolder({
-      tempFolder,
-      type: destinationType,
-      id: zipId,
-      format: formatString,
-    });
-
-    await job.updateProgress(90);
+    await archive.finalize();
+    await uploadDone;
   } catch (e) {
-    logger.error(`Error building zip`);
-    console.error(e);
+    const error = e instanceof Error ? e : new Error(String(e));
+    pass.destroy(error);
+    archive.abort();
+    await uploadDone.catch(() => undefined);
+    throw error;
+  } finally {
+    await fsPromises.rm(tempFolder, { recursive: true, force: true });
+  }
+
+  return { missing };
+};
+
+const reportMissingAudio = async (
+  release: Release,
+  missing: Awaited<ReturnType<typeof buildZip>>["missing"]
+) => {
+  const owner = release.profile.user;
+  if (missing.length === 0 || !owner) {
+    return;
+  }
+  const { applicationUrl } = await getClient();
+
+  for (const track of missing) {
+    const claimed = await prisma.trackAudio.updateMany({
+      where: { id: track.audio.id, missingReportedAt: null },
+      data: { missingReportedAt: new Date() },
+    });
+    if (claimed.count !== 1) {
+      continue;
+    }
+    await sendMailQueue.add("send-mail", {
+      template: "missing-track-audio",
+      message: { to: owner.email },
+      locals: {
+        trackTitle: track.title,
+        releaseTitle: release.title,
+        editUrl: `${applicationUrl}/manage/artists/${release.profileId}/release/${release.id}`,
+        client: applicationUrl,
+        host: process.env.API_DOMAIN,
+      },
+    });
   }
 };
 
-const notifyRequesters = async ({
-  requestedByUserIds,
-  trackGroup,
-  artist,
-  releaseArtistRows,
-  formatString,
-}: {
-  requestedByUserIds: number[];
-  trackGroup: TrackGroup;
-  artist: Profile;
-  releaseArtistRows: { artistName: string; order: number }[];
-  formatString: string;
-}) => {
+const notifyRequesters = async (job: Job, release: Release, format: string) => {
+  const latest = job.id ? await generateAlbumQueue.getJob(job.id) : undefined;
+  const requestedByUserIds: number[] =
+    latest?.data.requestedByUserIds ?? job.data.requestedByUserIds;
+
   if (requestedByUserIds.length === 0) {
     return;
   }
@@ -497,26 +426,22 @@ const notifyRequesters = async ({
   }
 
   const { applicationUrl } = await getClient();
+  const artist = release.profile;
   const artistHasSubscriptionTiers = await hasSubscriptionTiers(artist.id);
 
   await Promise.all(
     users.map((user) =>
       sendMailQueue.add("send-mail", {
         template: "download-ready",
-        message: {
-          to: user.email,
-        },
+        message: { to: user.email },
         locals: {
           trackGroup: {
-            title: trackGroup.title,
-            urlSlug: trackGroup.urlSlug,
-            artist: {
-              name: artist.name,
-              urlSlug: artist.urlSlug,
-            },
-            trackGroupArtists: releaseArtistRows,
+            title: release.title,
+            urlSlug: release.urlSlug,
+            artist: { name: artist.name, urlSlug: artist.urlSlug },
+            trackGroupArtists: release.trackGroupArtists,
           },
-          format: formatString,
+          format,
           client: applicationUrl,
           host: process.env.API_DOMAIN,
           hasSubscriptionTiers: artistHasSubscriptionTiers,
@@ -527,91 +452,43 @@ const notifyRequesters = async ({
 };
 
 export default async (job: Job) => {
-  const {
-    trackGroup,
-    format: formatString,
-    tracks: queuedTracks,
-    destinationType = "trackGroup",
-    requestedByUserIds = [],
-  } = job.data as {
-    tracks: (Track & {
-      audio: TrackAudio;
-      trackArtists?: TrackArtist[];
-      image?: Image | null;
-    })[];
-    trackGroup: TrackGroup & {
-      cover: Image;
-    };
-    format: string;
-    destinationType: "track" | "trackGroup";
-    requestedByUserIds?: number[];
-  };
-  const tracks = queuedTracks.map((track) => ({
-    ...track,
-    trackArtists: track.trackArtists ?? [],
-  }));
+  const { target, format } = readJobData(job.data);
   const startedAt = Date.now();
-  let tempFolder = `${TEMP_LOCATION}trackGroup/${trackGroup.id}/${formatString}`;
 
-  if (destinationType === "track") {
-    tempFolder = `${TEMP_LOCATION}track/${tracks[0].id}/${formatString}`;
+  const fresh = await getFreshZip(target, format);
+  if (fresh) {
+    return { missingTrackCount: fresh.missingTrackCount };
   }
 
-  try {
-    const artist = await prisma.profile.findFirst({
-      where: { id: trackGroup.profileId },
-    });
-
-    if (!artist) {
-      throw "Couldn't find artist, weird";
-    }
-
-    const releaseArtistRows = await prisma.trackGroupArtist.findMany({
-      where: { trackGroupId: trackGroup.id },
-      orderBy: trackGroupArtistsInclude.orderBy,
-    });
-    const { releaseArtists } = resolveReleaseArtists(releaseArtistRows, artist);
-
-    await downloadAndZipTracks({
-      formatString,
-      tempFolder,
-      tracks,
-      trackGroup,
-      job,
-      releaseArtists,
-      destinationType,
-    });
-
-    const zipId = destinationType === "track" ? tracks[0].id : trackGroup.id;
-    const builtZip = await zipExists(destinationType, zipId, formatString);
-
-    if (
-      builtZip &&
-      destinationType === "trackGroup" &&
-      Date.now() - startedAt > NOTIFY_AFTER_MS
-    ) {
-      try {
-        await notifyRequesters({
-          requestedByUserIds,
-          trackGroup,
-          artist,
-          releaseArtistRows,
-          formatString,
-        });
-      } catch (e) {
-        logger.error(
-          `Couldn't queue download-ready email for trackGroup ${trackGroup.id}`
-        );
-        console.error(e);
-      }
-    }
-  } catch (e) {
-    logger.error(`Error creating zip of tracks folder: ${tempFolder}`);
-    if (e instanceof Error) {
-      logger.error(`${e.message}: ${e.stack?.toString()}`);
-    }
-    await fsPromises.rm(tempFolder, { recursive: true, force: true });
-
-    return { error: e };
+  const release = await loadRelease(target);
+  if (!release) {
+    throw new UnrecoverableError(
+      `generate-album: trackGroup ${target.trackGroupId} not found`
+    );
   }
+  if (release.downloadVersion !== target.version) {
+    logger.info(
+      `generate-album: trackGroup ${release.id} moved past version ${target.version}, nothing to build`
+    );
+    return { outdated: true };
+  }
+
+  const { missing } = await buildZip(job, target, format, release);
+  await reportMissingAudio(release, missing);
+
+  if (
+    target.type === "trackGroup" &&
+    Date.now() - startedAt > NOTIFY_AFTER_MS
+  ) {
+    try {
+      await notifyRequesters(job, release, format);
+    } catch (e) {
+      logger.error(
+        `Couldn't queue download-ready email for trackGroup ${release.id}`
+      );
+      console.error(e);
+    }
+  }
+
+  return { missingTrackCount: missing.length };
 };

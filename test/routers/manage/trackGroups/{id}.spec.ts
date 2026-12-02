@@ -8,9 +8,10 @@ import { describe, it } from "mocha";
 import request from "supertest";
 
 import { deleteProfile } from "../../../../src/utils/artist";
-import { uploadZip, zipExists } from "../../../../src/utils/storage";
+import { statZip, uploadZip } from "../../../../src/utils/storage";
 import {
   clearTables,
+  currentZipTarget,
   createArtistLabel,
   createFundraiser,
   createFundraiserPledge,
@@ -18,6 +19,9 @@ import {
   createTrackGroup,
   createUser,
 } from "../../../utils";
+
+const zipExists = async (...args: Parameters<typeof statZip>) =>
+  !!(await statZip(...args));
 
 const baseURL = `${process.env.API_DOMAIN}/v1/`;
 const requestApp = request(baseURL);
@@ -39,8 +43,7 @@ describe("manage/trackGroups/{trackGroupId}", () => {
         urlSlug: "a-title",
       });
       await uploadZip(
-        "trackGroup",
-        trackGroup.id,
+        await currentZipTarget("trackGroup", trackGroup.id),
         "320.mp3",
         Readable.from([Buffer.from("zip")])
       );
@@ -53,7 +56,10 @@ describe("manage/trackGroups/{trackGroupId}", () => {
 
       assert.equal(response.status, 200);
       assert.equal(
-        await zipExists("trackGroup", trackGroup.id, "320.mp3"),
+        await zipExists(
+          await currentZipTarget("trackGroup", trackGroup.id),
+          "320.mp3"
+        ),
         false
       );
     });
@@ -65,8 +71,7 @@ describe("manage/trackGroups/{trackGroupId}", () => {
         urlSlug: "a-title",
       });
       await uploadZip(
-        "trackGroup",
-        trackGroup.id,
+        await currentZipTarget("trackGroup", trackGroup.id),
         "320.mp3",
         Readable.from([Buffer.from("zip")])
       );
@@ -79,7 +84,10 @@ describe("manage/trackGroups/{trackGroupId}", () => {
 
       assert.equal(response.status, 200);
       assert.equal(
-        await zipExists("trackGroup", trackGroup.id, "320.mp3"),
+        await zipExists(
+          await currentZipTarget("trackGroup", trackGroup.id),
+          "320.mp3"
+        ),
         true
       );
     });
@@ -1037,8 +1045,7 @@ describe("manage/trackGroups/{trackGroupId}", () => {
         trackGroupArtists: [{ artistName: profile.name, artistId: profile.id }],
       });
       await uploadZip(
-        "trackGroup",
-        trackGroup.id,
+        await currentZipTarget("trackGroup", trackGroup.id),
         "320.mp3",
         Readable.from([Buffer.from("zip")])
       );
@@ -1051,7 +1058,10 @@ describe("manage/trackGroups/{trackGroupId}", () => {
       assert.equal(response.status, 200);
       assert.equal((await stored())[0].artistName, "Renamed");
       assert.equal(
-        await zipExists("trackGroup", trackGroup.id, "320.mp3"),
+        await zipExists(
+          await currentZipTarget("trackGroup", trackGroup.id),
+          "320.mp3"
+        ),
         false
       );
     });
@@ -1106,21 +1116,26 @@ describe("manage/trackGroups/{trackGroupId}", () => {
       const { trackGroup, put } = await setup();
       await put({ trackGroupArtists: [{ artistName: "Mirb" }] });
       await uploadZip(
-        "trackGroup",
-        trackGroup.id,
+        await currentZipTarget("trackGroup", trackGroup.id),
         "320.mp3",
         Readable.from([Buffer.from("zip")])
       );
 
       await put({ trackGroupArtists: [{ artistName: "Mirb" }] });
       assert.equal(
-        await zipExists("trackGroup", trackGroup.id, "320.mp3"),
+        await zipExists(
+          await currentZipTarget("trackGroup", trackGroup.id),
+          "320.mp3"
+        ),
         true
       );
 
       await put({ trackGroupArtists: [{ artistName: "Various Artists" }] });
       assert.equal(
-        await zipExists("trackGroup", trackGroup.id, "320.mp3"),
+        await zipExists(
+          await currentZipTarget("trackGroup", trackGroup.id),
+          "320.mp3"
+        ),
         false
       );
     });

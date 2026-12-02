@@ -2,12 +2,19 @@ import * as dotenv from "dotenv";
 dotenv.config();
 import request from "supertest";
 
+import { generateAlbumQueue } from "../src/queues/album-queue";
+
 import { clearTables, createUser } from "./utils";
 
 /**
- * Hooks that run once around the whole Mocha run (registered in .mocharc.js).
+ * Hooks that run around the whole Mocha run and around each test
+ * (registered in .mocharc.js).
  */
 export const mochaHooks = {
+  async beforeEach() {
+    await generateAlbumQueue.obliterate({ force: true });
+  },
+
   /**
    * The API process keeps its bucket prefix in memory, set at boot from the
    * Settings row and changed whenever admin settings are saved. Tests read
