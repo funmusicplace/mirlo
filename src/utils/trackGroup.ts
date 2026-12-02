@@ -56,7 +56,10 @@ export type AutomaticallyReceivedAlbumEmailType = {
   client: string;
 };
 
-export const grantReleaseToAutoPurchaseTiers = async (trackGroupId: number) => {
+export const grantReleaseToAutoPurchaseTiers = async (
+  trackGroupId: number,
+  { emailSubscribers = true }: { emailSubscribers?: boolean } = {}
+) => {
   const trackGroup = await prisma.trackGroup.findFirst({
     where: {
       id: trackGroupId,
@@ -97,14 +100,17 @@ export const grantReleaseToAutoPurchaseTiers = async (trackGroupId: number) => {
       tierId: tier.id,
       trackGroupId,
     });
+    logger.info(
+      `grantReleaseToAutoPurchaseTiers: granted trackGroup ${trackGroupId} to ${granted.length} subscribers of tier ${tier.id}`
+    );
+    if (!emailSubscribers) {
+      continue;
+    }
+
     const users = await prisma.user.findMany({
       where: { id: { in: granted.map((purchase) => purchase.userId) } },
       select: { email: true },
     });
-
-    logger.info(
-      `grantReleaseToAutoPurchaseTiers: granted trackGroup ${trackGroupId} to ${users.length} subscribers of tier ${tier.id}`
-    );
 
     for (const user of users) {
       await sendMailQueue.add(
