@@ -32,7 +32,10 @@ vi.mock("queries/instanceSettings", () => ({
   useInstanceSettings: () => ({ name: "Nightjar Records" }),
 }));
 
-vi.mock("utils/instanceSettings", () => ({ applyInstanceStyles: vi.fn() }));
+vi.mock("utils/instanceSettings", () => ({
+  applyInstanceStyles: vi.fn(),
+  instanceShareImage: vi.fn(),
+}));
 vi.mock("utils/playerSync", () => ({
   useGlobalPlayerSyncIntegration: vi.fn(),
 }));
