@@ -139,6 +139,7 @@
     "@types/yargs": "^17.0.22",
     "@yarnpkg/pnpify": "^4.0.1",
     "concurrently": "^7.6.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "lint-staged": "^15",
     "mocha": "^10.2.0",
     "nodemon": "^2.0.20",

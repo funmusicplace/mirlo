@@ -242,7 +242,11 @@ async function audioQueue() {
   createWorkerWithLogging(
     "upload-audio",
     uploadAudioJob,
-    workerOptions,
+    {
+      ...workerOptions,
+      lockDuration: 10 * 60 * 1000, // 10 minutes
+      lockRenewTime: 5 * 60 * 1000, // Renew every 5 minutes
+    },
     "Upload Audio worker started"
   );
 }
