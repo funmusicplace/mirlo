@@ -1,0 +1,7 @@
+extends ../layout.pug
+
+block content
+  p!= tHtml("emails.catalogExportReady.intro", { artistName, format, size })
+  p
+    a(href=exportUrl)= t("emails.catalogExportReady.link")
+  p= t("emails.catalogExportReady.availability")

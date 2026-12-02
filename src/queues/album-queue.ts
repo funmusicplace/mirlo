@@ -5,6 +5,7 @@ import { logger } from "../logger";
 import type { ZipTarget } from "../utils/storage";
 
 const DAY_SECONDS = 24 * 60 * 60;
+const EXPORT_PRIORITY = 10;
 
 export const generateAlbumQueue = new Queue("generate-album", {
   prefix: "mirlo",
@@ -40,16 +41,21 @@ export const startGeneratingZip = async ({
   target,
   format,
   requestedByUserId,
+  forExport = false,
 }: {
   target: ZipTarget;
   format: string;
   requestedByUserId?: number;
+  forExport?: boolean;
 }): Promise<string> => {
   const jobId = zipJobId(target, format);
   const existing = await generateAlbumQueue.getJob(jobId);
   const addJob = () => {
     const data: ZipJobData = { target, format, requestedByUserIds: [] };
-    return generateAlbumQueue.add("generate-album", data, { jobId });
+    return generateAlbumQueue.add("generate-album", data, {
+      jobId,
+      priority: forExport ? EXPORT_PRIORITY : undefined,
+    });
   };
 
   if (!existing) {
@@ -62,12 +68,17 @@ export const startGeneratingZip = async ({
           resetAttemptsMade: true,
           resetAttemptsStarted: true,
         });
+        if (forExport) {
+          await existing.changePriority({ priority: EXPORT_PRIORITY });
+        }
       } catch (e) {
         logger.info(`generate-album: couldn't retry ${jobId}: ${e}`);
         if (!(await generateAlbumQueue.getJob(jobId))) {
           await addJob();
         }
       }
+    } else if (!forExport && state === "prioritized") {
+      await existing.changePriority({ priority: 0 });
     }
   }
 

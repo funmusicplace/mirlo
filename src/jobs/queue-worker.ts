@@ -11,6 +11,9 @@ import { runPendingDataMigrations } from "../dataMigrations";
 import { getSiteSettings } from "../utils/settings";
 import { setBucketConfig, ensureAllBucketsExist } from "../utils/storage";
 
+import coordinateCatalogExportJob, {
+  onCoordinateCatalogExportFailed,
+} from "./coordinate-catalog-export";
 import generateAlbumJob from "./generate-album";
 import moderateImage from "./moderate-image";
 import optimizeImage from "./optimize-image";
@@ -163,6 +166,7 @@ yargs
     imageQueue();
     moderateImageQueue();
     generateAlbumQueueWorker();
+    catalogExportQueueWorker();
     sendMailQueue();
     sendPostNotificationQueue();
     scheduledTasksQueueWorker();
@@ -268,6 +272,29 @@ export async function generateAlbumQueueWorker() {
     "Generate Album worker started",
     true // includeActiveEvent
   );
+}
+
+export async function catalogExportQueueWorker() {
+  const worker = createWorkerWithLogging(
+    "catalog-export",
+    coordinateCatalogExportJob,
+    {
+      ...workerOptions,
+      concurrency: 1,
+      lockDuration: 10 * 60 * 1000,
+      lockRenewTime: 5 * 60 * 1000,
+    },
+    "Catalog export worker started",
+    true
+  );
+  worker.on("failed", (job?: Job) => {
+    onCoordinateCatalogExportFailed(job).catch((e) => {
+      logger.error(
+        `catalog-export: couldn't record failure of job ${job?.id}`,
+        e
+      );
+    });
+  });
 }
 
 export async function scheduledTasksQueueWorker() {

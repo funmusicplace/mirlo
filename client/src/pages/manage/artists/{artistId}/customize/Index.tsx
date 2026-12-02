@@ -11,6 +11,7 @@ import ArtistFormColors from "components/ManageArtist/ManageArtistDetails/Artist
 import ArtistIdentitySection from "components/ManageArtist/ManageArtistDetails/ArtistIdentitySection";
 import ArtistManagers from "components/ManageArtist/ManageArtistDetails/ArtistManagers";
 import ArtistPaymentReceiver from "components/ManageArtist/ManageArtistDetails/ArtistPaymentReceiver";
+import CatalogExport from "components/ManageArtist/ManageArtistDetails/CatalogExport";
 import CustomNamesForTabs from "components/ManageArtist/ManageArtistDetails/CustomNamesForTabs";
 import FederatedStreamingToggle from "components/ManageArtist/ManageArtistDetails/FederatedStreamingToggle";
 import LabelConfirmation from "components/ManageArtist/ManageArtistDetails/LabelConfirmation";
@@ -424,6 +425,10 @@ export const Index: React.FC = () => {
           <ArtistPaymentReceiver artist={artist} />
         </ArtistFormSection>
       )}
+
+      <ArtistFormSection>
+        <CatalogExport artistId={artist.id} />
+      </ArtistFormSection>
 
       {hasOwnerRights && !artist.isLabelProfile && <DeleteArtist />}
     </div>

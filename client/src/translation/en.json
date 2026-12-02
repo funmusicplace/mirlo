@@ -2599,6 +2599,31 @@
     "stillProcessing": "Still processing audio",
     "thereWasAnError": "There was an error uploading this track."
   },
+  "catalogExport": {
+    "title": "Download all your music",
+    "explain": "Get every release as lossless audio files in a single zip. Preparing a large catalog can take a while, so we'll email you when your archive is ready.",
+    "format": "Format",
+    "prepare": "Prepare download",
+    "readyCount_one": "{{ready}} of {{count}} release ready",
+    "readyCount_other": "{{ready}} of {{count}} releases ready",
+    "statusReady": "Ready",
+    "statusReadyMissing_one": "Ready, {{count}} track missing",
+    "statusReadyMissing_other": "Ready, {{count}} tracks missing",
+    "statusQueued": "Preparing",
+    "statusFailed": "Couldn't be prepared",
+    "statusNoAudio": "No audio",
+    "statusOutdated": "Needs preparing again",
+    "building": "Building your archive",
+    "downloadArchive": "Download ({{size}})",
+    "assemblyFailed": "We couldn't build your archive. Try preparing it again.",
+    "failedNotIncluded": "Releases that couldn't be prepared aren't in the archive.",
+    "availability": "Your archive will remain available until {{date}}. If the download stops, you should be able to resume it from your browser.",
+    "archiveReady": "Your archive is ready ({{size}}).",
+    "archiveExpired": "Your archive has expired. Prepare it again to download your music.",
+    "releasesChanged": "Some releases changed since this archive was built. You need to prepare it again to include the changes.",
+    "seeAllReleases": "See all {{count}} releases",
+    "showFewerReleases": "Show fewer releases"
+  },
   "manageArtistTools": {
     "downloadCodes": "Promo codes",
     "downloadAllCodes": "Download all promo codes",
@@ -2904,6 +2929,12 @@
     "title": "Title",
     "downloadHeader": "Download",
     "download": "download"
+  },
+  "emails.catalogExportReady": {
+    "subject": "{{instanceName}}: your music is ready to download",
+    "intro": "Your archive with the releases of <strong>{{artistName}}</strong> in {{format}} format is ready ({{size}}).",
+    "link": "Go to your download",
+    "availability": "It will remain available for 7 days."
   },
   "emails.missingTrackAudio": {
     "subject": "{{instanceName}}: an audio file is missing from {{release}}",

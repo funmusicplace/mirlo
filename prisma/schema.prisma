@@ -243,6 +243,7 @@ model User {
   trustLevelChangesMade               UserTrustLevelChange[]           @relation("trustLevelChangeActor")
   managedProfiles                     ProfileManager[]                 @relation("profileManagerUser")
   profileManagerInvitesSent           ProfileManager[]                 @relation("profileManagerInvitedBy")
+  catalogExports                      CatalogExport[]
 }
 
 model WebAuthnCredential {
@@ -510,6 +511,7 @@ model Profile {
   contentFlags                        ContentFlag[]
   managers                            ProfileManager[]
   checkouts                           Checkout[]
+  catalogExports                      CatalogExport[]
 
   @@unique([urlSlug], where: { deletedAt: null })
 }
@@ -1013,6 +1015,7 @@ model TrackGroup {
 
   downloads             TrackGroupDownload[]
   contentFlags          ContentFlag[]
+  catalogExportReleases CatalogExportRelease[]
 
   @@unique([profileId, urlSlug])
 }
@@ -1059,9 +1062,50 @@ model TrackGroupDownload {
   @@index([trackGroupId, createdAt])
 }
 
+enum CatalogExportState {
+  PREPARING
+  ASSEMBLING
+  READY
+  FAILED
+}
 
+model CatalogExport {
+  id                Int                    @id @default(autoincrement())
+  profileId         Int
+  profile           Profile                @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  format            String
+  requestedByUserId Int?
+  requestedByUser   User?                  @relation(fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  requestedAt       DateTime               @default(now())
+  state             CatalogExportState     @default(PREPARING)
+  archiveKey        String?
+  archiveSize       BigInt?
+  archiveExpiresAt  DateTime?
+  releases          CatalogExportRelease[]
 
+  @@unique([profileId, format])
+}
 
+enum CatalogExportReleaseStatus {
+  QUEUED
+  READY
+  FAILED
+  NO_AUDIO
+}
+
+model CatalogExportRelease {
+  catalogExportId   Int
+  catalogExport     CatalogExport              @relation(fields: [catalogExportId], references: [id], onDelete: Cascade)
+  trackGroupId      Int
+  trackGroup        TrackGroup                 @relation(fields: [trackGroupId], references: [id], onDelete: Cascade)
+  status            CatalogExportReleaseStatus
+  runRequestedAt    DateTime
+  version           Int?
+  missingTrackCount Int                        @default(0)
+
+  @@id([catalogExportId, trackGroupId])
+  @@index([trackGroupId])
+}
 
 model Fundraiser {
   id             Int                @id @default(autoincrement())

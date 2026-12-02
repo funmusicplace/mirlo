@@ -10259,6 +10259,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/yauzl@npm:^3.4.0":
+  version: 3.4.0
+  resolution: "@types/yauzl@npm:3.4.0"
+  dependencies:
+    "@types/node": "npm:*"
+  checksum: 10/8d7f767f79b385a6e18f77969aafdb3bde6579ccd4561707e98cf91f2ece51309fbf44078b5f6f0a8c7490f82c6582374ac21683e075aa8ff3dc4faa1d0aa0b0
+  languageName: node
+  linkType: hard
+
 "@typescript-eslint/eslint-plugin@npm:8.59.2":
   version: 8.59.2
   resolution: "@typescript-eslint/eslint-plugin@npm:8.59.2"
@@ -21633,6 +21642,7 @@ __metadata:
     "@types/swagger-ui-express": "npm:^4.1.8"
     "@types/uuid": "npm:^9.0.8"
     "@types/yargs": "npm:^17.0.22"
+    "@types/yauzl": "npm:^3.4.0"
     "@yarnpkg/pnpify": "npm:^4.0.1"
     archiver: "npm:^6.0.0"
     bcryptjs: "npm:^2.4.3"
@@ -21708,6 +21718,7 @@ __metadata:
     wait-on: "npm:^7.2.0"
     winston: "npm:^3.8.2"
     yargs: "npm:^17.6.2"
+    yauzl: "npm:3.4.0"
   languageName: unknown
   linkType: soft
 
@@ -29917,6 +29928,15 @@ __metadata:
     y18n: "npm:^5.0.5"
     yargs-parser: "npm:^22.0.0"
   checksum: 10/5af36234871390386b31cac99f00e79fcbc2ead858a61b30a8ca381c5fde5df8af0b407c36b000d3f774bcbe4aec5833f2f1c915f6ddc49ce97b78176b651801
+  languageName: node
+  linkType: hard
+
+"yauzl@npm:3.4.0":
+  version: 3.4.0
+  resolution: "yauzl@npm:3.4.0"
+  dependencies:
+    pend: "npm:~1.2.0"
+  checksum: 10/76c1ca208478135dcd0b9f8baaa2e40a761652e0ec793c5a6bdeb973118f9720adc487f388e8394b4cfb73ae1976083ff58be4ea0ec60e060ffc9cf232db2c0a
   languageName: node
   linkType: hard
 

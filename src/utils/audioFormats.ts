@@ -226,3 +226,18 @@ export const chooseTrackOutput = (
 
   return { ...target, audioCodec: format };
 };
+
+export const assertCatalogExportFormat = (
+  format: unknown
+): LosslessDownloadFormat => {
+  if (!isLosslessDownloadFormat(format)) {
+    throw new AppError({
+      httpCode: 400,
+      description: `"${format}" isn't an export format. Please ask for one of: ${LOSSLESS_DOWNLOAD_FORMATS.join(
+        ", "
+      )}.`,
+    });
+  }
+
+  return format;
+};

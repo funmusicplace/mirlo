@@ -21,7 +21,7 @@ const formats = [
   "256.mp3",
   "128.mp3",
 ];
-const formatsDisplay: { [format: string]: string } = {
+export const formatsDisplay: { [format: string]: string } = {
   "": "",
   flac: "FLAC",
   alac: "ALAC (Apple Lossless)",
