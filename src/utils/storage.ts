@@ -210,7 +210,8 @@ const applyPublicReadPolicy = async (bucket: string) => {
 
     if (
       e instanceof Error &&
-      e.message.includes("This API call is not supported")
+      (e.message.includes("This API call is not supported") ||
+        e.message.includes("not entitled"))
     ) {
       logger.warn(
         `storage: bucket ${bucket} policy API not supported; make sure it's set to public via your provider's console`
