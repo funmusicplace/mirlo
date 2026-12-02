@@ -124,6 +124,11 @@ const anonymiseDeletedUser = async (userId: number) => {
     data: {
       name: null,
       email: scrambledEmail,
+      accountingEmail: null,
+      pendingEmail: null,
+      pendingEmailToken: null,
+      pendingEmailExpiration: null,
+      emailBounceReason: null,
       stripeCustomerId: null,
       stripeAccountId: null,
     },

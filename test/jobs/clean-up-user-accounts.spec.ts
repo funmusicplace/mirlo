@@ -27,6 +27,11 @@ describe("clean-up-user-accounts", () => {
     const { user } = await createUser({
       email: "test@test.com",
       deletedAt: new Date(sevenMonthsAgo),
+      accountingEmail: "accounts@example.com",
+      pendingEmail: "new@example.com",
+      pendingEmailToken: "0b7c9d1e-6a3f-4b8e-9c2d-1f0e5a4b3c2d",
+      pendingEmailExpiration: new Date(),
+      emailBounceReason: "bounced at test@test.com",
     });
 
     await cleanUpUserAccounts();
@@ -36,6 +41,15 @@ describe("clean-up-user-accounts", () => {
     });
 
     assert.equal(refreshedUser?.name, "deletedUser");
-    assert.notEqual(refreshedUser?.email, user.email);
+    assert.match(refreshedUser?.email ?? "", /@deleted$/);
+    assert.equal(refreshedUser?.accountingEmail, null);
+    assert.equal(refreshedUser?.pendingEmail, null);
+    const { pendingEmailToken } = await prisma.user.findFirstOrThrow({
+      where: { id: user.id, deletedAt: { not: null } },
+      select: { pendingEmailToken: true },
+    });
+    assert.equal(pendingEmailToken, null);
+    assert.equal(refreshedUser?.pendingEmailExpiration, null);
+    assert.equal(refreshedUser?.emailBounceReason, null);
   });
 });

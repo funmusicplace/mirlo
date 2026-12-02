@@ -1,5 +1,6 @@
 import { faker } from "@faker-js/faker";
 import prisma from "@mirlo/prisma";
+import { v4 as uuid } from "uuid";
 
 import logger from "../logger";
 import { hashPassword } from "../routers/auth/utils";
@@ -23,7 +24,12 @@ const cleanUpUserAccounts = async () => {
           id: user.id,
         },
         data: {
-          email: faker.internet.email().toLowerCase(),
+          email: `${uuid()}@deleted`,
+          accountingEmail: null,
+          pendingEmail: null,
+          pendingEmailToken: null,
+          pendingEmailExpiration: null,
+          emailBounceReason: null,
           name: "deletedUser",
           password: await hashPassword(faker.internet.password()),
           isAdmin: false,
