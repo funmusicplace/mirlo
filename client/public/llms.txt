@@ -1,0 +1,26 @@
+# Mirlo
+
+> This site runs Mirlo, an open-source, artist-owned music platform. Artists sell releases, tracks, merch and monthly subscriptions directly to their supporters, and post updates that federate over ActivityPub.
+
+Artists decide how their music can be heard: free plays, previews, play limits and purchase requirements. Those limits are how artists get paid.
+
+## Usage policy
+
+These come from the site's Terms of Use and apply to people, scripts, bots and AI agents alike.
+
+- Recording, downloading or saving audio streams, or working around play limits, previews or purchase requirements, violates the Terms and takes income away from artists. Downloads are for people who bought or were given the music.
+- Bulk-collecting content, or the personal data of artists, users or supporters, is not permitted.
+- Apps and integrations use the documented API with a registered API key or a Sign in with Mirlo (OAuth) token. Never ask users for their passwords.
+- `/v1/` is a JSON API, not content for crawling. Respect rate limits; a `429` means slow down.
+
+## Docs
+
+- [Terms of Use](/pages/terms): the full terms, including the section on apps, automated tools and AI agents
+- [API reference](/docs): interactive Swagger docs for the REST API
+- [Developer guide](https://github.com/funmusicplace/mirlo/blob/main/docs/api/index.md): getting an API key, OAuth, and catalog feeds for music players
+- [Source code](https://github.com/funmusicplace/mirlo): Mirlo is open source
+
+## Optional
+
+- [Privacy Policy](/pages/privacy)
+- [Content Policy](/pages/content-policy)

@@ -10,6 +10,7 @@ import "./auth/passport";
 import logger from "./logger";
 import rateLimiter from "./rateLimiter";
 import apiDoc from "./routers/v1/api-doc";
+import { serveGroupedApiDoc } from "./routers/v1/apiDocTags";
 import cspReports from "./routers/v1/cspReports";
 import routes from "./routes";
 import { dedupeQueryParams } from "./utils/dedupeQueryParams";
@@ -109,6 +110,7 @@ initialize({
   })),
 
   errorMiddleware: errorHandler,
+  securityFilter: serveGroupedApiDoc,
 });
 
 export default apiApp;

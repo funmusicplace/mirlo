@@ -138,7 +138,6 @@ export default function () {
 
   GET.apiDoc = {
     summary: "Get all fundraiser pledges with admin filtering",
-    tags: ["Admin"],
     parameters: [
       {
         name: "page",

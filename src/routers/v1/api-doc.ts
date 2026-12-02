@@ -9,6 +9,20 @@ const apiDoc = {
   info: {
     title: "Mirlo API",
     version: "1.0.0",
+    description: [
+      "The API behind this Mirlo instance, an open-source platform where artists sell music, merch and subscriptions directly to their supporters.",
+      "",
+      "Developer guide (API keys, OAuth, catalog feeds): https://github.com/funmusicplace/mirlo/blob/main/docs/api/index.md",
+      "",
+      "## Usage policy",
+      "",
+      "These rules come from the instance's [Terms of Use](/pages/terms). They apply to people, scripts, bots and AI agents alike.",
+      "",
+      "- Third-party apps must identify themselves with a registered API key or a Sign in with Mirlo (OAuth) token. Act on a user's behalf through OAuth, never with their password.",
+      "- Artists decide how their music can be heard: free plays, previews, play limits and purchase requirements. Recording, downloading or saving audio streams, or working around those limits, violates the Terms and takes income away from artists. Downloads are for people who bought or were given the music.",
+      "- Don't bulk-collect content, or the personal data of artists, users or supporters. To list a catalog, use the catalog feeds described in the developer guide.",
+      "- Respect the rate limits. A `429` response means slow down, not retry from more addresses.",
+    ].join("\n"),
   },
   definitions: {
     TrackGroup: {

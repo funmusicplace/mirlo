@@ -117,6 +117,15 @@ You can terminate your account at any time through your account settings. We may
 - Don’t use any kind of software or device, whether it is manual or automated, to “crawl” or “spider” any part of the Site. Don’t take apart or reverse engineer any aspect of Mirlo in an effort to access things like source code, underlying ideas, or algorithms.
 - Due to our use of Stripe as a payment processor, Mirlo can not handle transactions used for pornography or other sexually explicit material. See a full list of [types of content that Stripe prohibits here](https://stripe.com/en-ca/legal/restricted-businesses#prohibited-businesses).
 
+### 6c. Apps, Automated Tools and AI Agents
+
+These rules apply whether you act yourself or through software working for you, such as scripts, bots, browser extensions or AI agents. You are responsible for what those tools do with your account and on the Services.
+
+- Use the documented [API](/docs) to build apps and integrations, identified with an API key or a sign-in token issued by Mirlo. Don’t ask other users for their passwords.
+- Don’t record, download or save audio streams, and don’t work around the free plays, previews, play limits or purchase requirements that Artists set. These are how Artists get paid.
+- Don’t bulk-collect content from the Services, or personal information about Artists, users or supporters.
+- Don’t work around rate limits or other measures that protect the Services, for example by spreading requests over many accounts or addresses.
+
 ## Section 7. The Legal Stuff
 
 **Warranty Disclaimer** YOU UNDERSTAND AND AGREE THAT THE MIRLO SERVICE IS PROVIDED “AS IS” AND “AS AVAILABLE,” WITHOUT EXPRESS OR IMPLIED WARRANTY OR CONDITION OF ANY KIND. MIRLO SPECIFICALLY DISCLAIMS ANY AND ALL WARRANTIES AND CONDITIONS OF MERCHANTABILITY, NON-INFRINGEMENT, AND FITNESS FOR A PARTICULAR PURPOSE, AND ANY WARRANTIES IMPLIED BY ANY COURSE OF DEALING, COURSE OF PERFORMANCE, OR USAGE OF TRADE. MIRLO DOES NOT WARRANT THAT THE SITE OR SERVICE IS FREE OF MALWARE OR OTHER HARMFUL COMPONENTS. IN ADDITION, MIRLO MAKES NO REPRESENTATION NOR DOES IT WARRANT, ENDORSE, GUARANTEE, OR ASSUME RESPONSIBILITY FOR ANY THIRD PARTY APPLICATIONS (OR THE CONTENT THEREOF), ARTIST CONTENT, DEVICES OR ANY OTHER PRODUCT OR SERVICE ADVERTISED, PROMOTED OR OFFERED BY A THIRD PARTY ON OR THROUGH THE SERVICE OR ANY HYPERLINKED WEBSITE. NO ADVICE OR INFORMATION (ORAL OR WRITTEN) OBTAINED BY YOU FROM MIRLO SHALL CREATE ANY WARRANTY.THIS SECTION APPLIES TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW. THIS SECTION DOES NOT AFFECT YOUR STATUTORY RIGHTS AS A CONSUMER.

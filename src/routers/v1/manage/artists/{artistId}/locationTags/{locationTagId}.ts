@@ -29,7 +29,6 @@ export default function () {
 
   DELETE.apiDoc = {
     summary: "Remove a location tag from an artist",
-    tags: ["Artists", "Location Tags"],
     parameters: [
       {
         in: "path",

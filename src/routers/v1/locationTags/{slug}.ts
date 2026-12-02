@@ -49,7 +49,6 @@ export default function () {
 
   GET.apiDoc = {
     summary: "Get a location tag by slug",
-    tags: ["Location Tags"],
     parameters: [
       {
         in: "path",
