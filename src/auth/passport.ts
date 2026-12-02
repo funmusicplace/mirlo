@@ -358,8 +358,8 @@ export const profileBelongsToLoggedInUser = async (
   res: Response,
   next: NextFunction
 ) => {
-  const { artistId: profileId } = req.params as unknown as {
-    artistId: string;
+  const { profileId = req.params.artistId } = req.params as {
+    profileId?: string;
   };
 
   const profileEditableByUserResult = await profileEditableByUser(
@@ -382,8 +382,8 @@ export const profileOwnedByLoggedInUser = async (
   res: Response,
   next: NextFunction
 ) => {
-  const { artistId: profileId } = req.params as unknown as {
-    artistId: string;
+  const { profileId = req.params.artistId } = req.params as {
+    profileId?: string;
   };
   const loggedInUser = req.user;
 
