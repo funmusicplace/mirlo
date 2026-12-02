@@ -17,7 +17,6 @@ const PENDING_LABEL: ArtistLabel = {
     ...SHOWCASE_LABEL.labelUser,
     id: 32,
     name: "Tidepool Collective",
-    email: "hi@tidepool.example",
   },
   isArtistApproved: false,
   canLabelManageArtist: false,
