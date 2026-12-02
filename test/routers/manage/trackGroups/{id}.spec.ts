@@ -798,7 +798,7 @@ describe("manage/trackGroups/{trackGroupId}", () => {
         .set("Accept", "application/json");
 
       assert.equal(response.status, 200);
-      assert.equal(response.body.result.urlSlug, "a-title-1");
+      assert.equal(response.body.result.urlSlug, "a-title-2");
     });
 
     it("should update coverImageAlt on a track group", async () => {

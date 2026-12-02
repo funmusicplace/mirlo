@@ -393,6 +393,22 @@ describe("manage/artists/{artistId}/trackGroups", () => {
       assert.equal(stored.length, 2);
     });
 
+    it("should fail to POST an album over the slug of a deleted one", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const artist = await createArtist(user.id);
+      const trackGroup = await createTrackGroup(artist.id, {
+        urlSlug: "a-title",
+      });
+      await prisma.trackGroup.delete({ where: { id: trackGroup.id } });
+
+      const response = await requestApp
+        .post(`manage/artists/${artist.id}/trackGroups`)
+        .send({ title: "A title", urlSlug: "a-title" })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+      assert.equal(response.status, 400);
+    });
+
     it("should POST an album with an empty string title", async () => {
       const { user, accessToken } = await createUser({ email: "test@testcom" });
       const artist = await createArtist(user.id);
