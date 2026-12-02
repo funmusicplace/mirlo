@@ -150,8 +150,10 @@ Verify all services are running:
 docker compose ps
 ```
 
-You should see 5 long-running services: api, background, pgsql, redis and
-mailhog. With the bundled store (`COMPOSE_PROFILES=garage`) there's also
+You should see 4 long-running services: api, background, pgsql and redis.
+The production compose file publishes only the API, on `127.0.0.1:3000` for
+nginx to proxy (set `APP_HOST_IP=0.0.0.0` in `.env` to serve it directly
+without nginx). With the bundled store (`COMPOSE_PROFILES=garage`) there's also
 garage (the object store) plus a `garage-init` container that provisions it and
 exits 0.
 
@@ -159,8 +161,10 @@ MailHog is a dev-only mail catcher. Until you configure a real email provider
 (Mailgun, Postmark, SendGrid, or plain SMTP with an existing mailbox from Gmail,
 Fastmail, your domain host, etc.) in the admin settings panel, password resets
 and other transactional emails go nowhere: with `NODE_ENV=production` they're
-silently dropped, and otherwise they land in MailHog's own inbox at
-`http://localhost:8025` (see
+silently dropped, and otherwise they go to MailHog, which production only
+runs if you add `mailhog` to `COMPOSE_PROFILES` in `.env` (e.g.
+`COMPOSE_PROFILES=garage,mailhog`). Its inbox is then at
+`http://localhost:8025` on the server (see
 [Hetzner Firewall](./hetzner.md#hetzner-firewall-and-backup) for how to reach it
 over SSH).
 
@@ -275,7 +279,7 @@ server {
     client_max_body_size 5G; # Allow large file uploads
 
     location / {
-        proxy_pass http://localhost:3000;
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection 'upgrade';

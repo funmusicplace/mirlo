@@ -134,7 +134,7 @@ main hosting guide — it warns if the server has no swap (add it first on
 servers with 4GB RAM or less, see
 [Out of memory errors](./troubleshooting.md#out-of-memory-errors)), generates `.env`,
 builds and starts everything with `docker-compose.prod.yml` (no exposed
-database/cache ports), creates the admin user, registers the instance's
+database/cache ports, API only on localhost behind nginx), creates the admin user, registers the instance's
 client, builds the frontend, and configures nginx + Let's Encrypt against
 the domain you point it at.
 
@@ -200,11 +200,13 @@ with no setup fee, and is often the cheapest way to get one.
 3. Attach firewall to server
 
 An external (cloud-level) firewall is not optional hardening here: Docker
-publishes ports by manipulating iptables directly, **bypassing `ufw`**, so
-MailHog (1025/8025) and the API (3000) — plus PostgreSQL
-(5432) and Redis (6379) if you're running the default `docker-compose.yml`
-instead of `docker-compose.prod.yml` — are reachable from the internet unless
-something outside the host blocks them. Verify from your own machine after attaching the firewall:
+publishes ports by manipulating iptables directly, **bypassing `ufw`**.
+`docker-compose.prod.yml` binds the API to localhost and publishes nothing
+else, but the default `docker-compose.yml` publishes MailHog (1025/8025), the
+API (3000), PostgreSQL (5432) and Redis (6379) on every interface, and an
+`APP_HOST_IP=0.0.0.0` line in `.env` (set by `install.sh` for plain-http
+instances without nginx) publishes the API. Anything published is reachable
+from the internet unless something outside the host blocks it. Verify from your own machine after attaching the firewall:
 
 ```bash
 nc -zv -w3 <server-ip> 8025   # should time out
@@ -213,7 +215,7 @@ nc -zv -w3 <server-ip> 8025   # should time out
 To use the blocked admin UIs, tunnel them over SSH instead of opening ports:
 
 ```bash
-ssh -L 8025:localhost:8025 root@<server-ip>   # MailHog → http://localhost:8025
+ssh -L 8025:localhost:8025 root@<server-ip>   # MailHog (COMPOSE_PROFILES=mailhog) → http://localhost:8025
 ssh -L 9000:localhost:9000 root@<server-ip>   # S3 API, for mc/rclone/aws-cli
 ```
 

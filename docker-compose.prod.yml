@@ -3,14 +3,21 @@ include:
 
 services:
   redis:
-    ports: []
+    ports: !reset []
 
   pgsql:
-    ports: []
+    ports: !reset []
+
+  mailhog:
+    profiles: [mailhog]
+    ports: !override
+      - "127.0.0.1:8025:8025"
 
   api:
     build:
       target: prod
+    ports: !override
+      - "${APP_HOST_IP:-127.0.0.1}:${APP_HOST_PORT:-3000}:3000"
 
   background:
     build:

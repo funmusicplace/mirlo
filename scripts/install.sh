@@ -207,6 +207,16 @@ if ! grep -q "^COMPOSE_FILE=" .env; then
   echo "✓ Set COMPOSE_FILE in .env"
 fi
 
+case "$DOMAIN_HOST" in
+  localhost* | 127.0.0.1*) ;;
+  *)
+    if [ "$SETUP_NGINX" = false ] && ! grep -q "^APP_HOST_IP=" .env; then
+      echo "APP_HOST_IP=0.0.0.0" >> .env
+      echo "✓ No nginx in front of the API: publishing port 3000 on all interfaces"
+    fi
+    ;;
+esac
+
 # ---------------------------------------------------------------------------
 # 3. Build and start services
 # ---------------------------------------------------------------------------
@@ -296,7 +306,7 @@ server {
     client_max_body_size 5G; # Allow large file uploads
 
     location / {
-        proxy_pass http://localhost:3000;
+        proxy_pass http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header Upgrade \$http_upgrade;
         proxy_set_header Connection 'upgrade';
