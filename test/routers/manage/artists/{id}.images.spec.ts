@@ -10,6 +10,7 @@ import {
   clearTables,
   createProfile,
   createTier,
+  createTrackGroup,
   createUser,
 } from "../../../utils";
 import { requestApp } from "../../utils";
@@ -74,6 +75,30 @@ describe("manage/artists/{artistId}/images", () => {
         where: { id: response.body.result.imageId },
       });
       assert.equal(image.profileId, profile.id);
+    });
+
+    it("doesn't upload into a release cover", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const profile = await createProfile(user.id);
+      const cover = await prisma.image.create({
+        data: { dimensions: "square", profileId: profile.id },
+      });
+      const trackGroup = await createTrackGroup(profile.id);
+      await prisma.trackGroup.update({
+        where: { id: trackGroup.id },
+        data: { coverImageId: cover.id },
+      });
+
+      const response = await requestApp
+        .put(`manage/artists/${profile.id}/images`)
+        .field("dimensions", "square")
+        .field("imageId", cover.id)
+        .attach("file", await createPng(), "tier.png")
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.status, 200);
+      assert.notEqual(response.body.result.imageId, cover.id);
     });
   });
 

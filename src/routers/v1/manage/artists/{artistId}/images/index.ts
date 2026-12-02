@@ -57,6 +57,11 @@ export default function () {
               where: {
                 id: details.imageId,
                 profileId: Number(profileId),
+                splashOf: null,
+                avatarOf: null,
+                backgroundOf: null,
+                coverOf: null,
+                imageOfTrack: null,
               },
             });
           }
