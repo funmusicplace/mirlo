@@ -175,14 +175,14 @@ describe("analyzePathAndGenerateHTML", () => {
   describe("getTrackGroupWidget", () => {
     it("should generate correct widget URL for track group", () => {
       const mockClient = { applicationUrl: "http://localhost:3000" };
-      const result = getTrackGroupWidget(mockClient as any, 123);
+      const result = getTrackGroupWidget(mockClient, 123);
       assert.equal(result, "http://localhost:3000/widget/trackGroup/123");
     });
 
     it("should work with different track group IDs", () => {
       const mockClient = { applicationUrl: "http://localhost:3000" };
-      const result1 = getTrackGroupWidget(mockClient as any, 1);
-      const result2 = getTrackGroupWidget(mockClient as any, 999);
+      const result1 = getTrackGroupWidget(mockClient, 1);
+      const result2 = getTrackGroupWidget(mockClient, 999);
       assert.equal(result1, "http://localhost:3000/widget/trackGroup/1");
       assert.equal(result2, "http://localhost:3000/widget/trackGroup/999");
     });
@@ -191,14 +191,14 @@ describe("analyzePathAndGenerateHTML", () => {
   describe("getTrackWidget", () => {
     it("should generate correct widget URL for track", () => {
       const mockClient = { applicationUrl: "http://localhost:3000" };
-      const result = getTrackWidget(mockClient as any, 456);
+      const result = getTrackWidget(mockClient, 456);
       assert.equal(result, "http://localhost:3000/widget/track/456");
     });
 
     it("should work with different track IDs", () => {
       const mockClient = { applicationUrl: "http://localhost:3000" };
-      const result1 = getTrackWidget(mockClient as any, 1);
-      const result2 = getTrackWidget(mockClient as any, 500);
+      const result1 = getTrackWidget(mockClient, 1);
+      const result2 = getTrackWidget(mockClient, 500);
       assert.equal(result1, "http://localhost:3000/widget/track/1");
       assert.equal(result2, "http://localhost:3000/widget/track/500");
     });
@@ -220,7 +220,7 @@ describe("analyzePathAndGenerateHTML", () => {
 
     it("should handle artist profile route with artist name", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
@@ -344,7 +344,7 @@ describe("analyzePathAndGenerateHTML", () => {
 
     it("should handle artist/releases route with correct title", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
@@ -358,7 +358,7 @@ describe("analyzePathAndGenerateHTML", () => {
 
     it("should handle artist/posts route listing all posts", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
@@ -378,7 +378,7 @@ describe("analyzePathAndGenerateHTML", () => {
         name: "My Artist",
         urlSlug: "test-artist",
       });
-      const post = await createPost(artist.id, {
+      await createPost(artist.id, {
         title: "My Post Title",
         urlSlug: "my-post-slug",
         isDraft: false,
@@ -393,7 +393,7 @@ describe("analyzePathAndGenerateHTML", () => {
 
     it("should handle artist/merch route listing merch", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
@@ -432,7 +432,7 @@ describe("analyzePathAndGenerateHTML", () => {
 
     it("should handle artist/support route", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
@@ -859,6 +859,65 @@ describe("analyzePathAndGenerateHTML", () => {
       assert.equal(hrefs.length, 1);
       assert.match(hrefs[0], new RegExp(`${mobileLogo.id}\\.png$`));
     });
+
+    it("previews pages without their own image with the splash image, else a PNG logo", async () => {
+      const row = await createSiteSettings();
+      const ogImage = async (path: string) => {
+        const $ = cheerio.load("<html><head></head></html>");
+        await analyzePathAndGenerateHTML(path, $);
+        return $('meta[property="og:image"]').attr("content") ?? "";
+      };
+
+      assert.match(await ogImage("/"), /\/default-meta-image\.webp$/);
+
+      const svgLogo = await prisma.instanceLogo.create({
+        data: {
+          mimeType: "image/svg+xml",
+          extension: "svg",
+          width: 100,
+          height: 100,
+        },
+      });
+      await prisma.settings.update({
+        where: { id: row.id },
+        data: { logoId: svgLogo.id },
+      });
+      assert.match(await ogImage("/"), /\/default-meta-image\.webp$/);
+
+      const pngLogo = await prisma.instanceLogo.create({
+        data: {
+          mimeType: "image/png",
+          extension: "png",
+          width: 100,
+          height: 100,
+        },
+      });
+      await prisma.settings.update({
+        where: { id: row.id },
+        data: { logoId: pngLogo.id },
+      });
+      assert.match(await ogImage("/"), new RegExp(`${pngLogo.id}\\.png$`));
+
+      const splash = await prisma.image.create({
+        data: { url: [], dimensions: "splash" },
+      });
+      await prisma.image.update({
+        where: { id: splash.id },
+        data: {
+          url: [1920, 1280, 750].map((width) => `${splash.id}-x${width}`),
+        },
+      });
+      await prisma.settings.update({
+        where: { id: row.id },
+        data: { splashImageId: splash.id },
+      });
+      for (const path of ["/", "/login", "/releases"]) {
+        assert(
+          (await ogImage(path)).includes(`${splash.id}-x1280`),
+          `${path} should preview with the splash image`
+        );
+      }
+    });
   });
 
   describe("percent-encoded paths", () => {
@@ -900,7 +959,7 @@ describe("analyzePathAndGenerateHTML", () => {
   describe("route handling", () => {
     it("should handle artist/posts route listing all posts", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
@@ -921,7 +980,7 @@ describe("analyzePathAndGenerateHTML", () => {
         name: "My Artist",
         urlSlug: "test-artist",
       });
-      const post = await createPost(artist.id, {
+      await createPost(artist.id, {
         title: "My Post Title",
         urlSlug: "my-post-slug",
         isDraft: false,
@@ -936,7 +995,7 @@ describe("analyzePathAndGenerateHTML", () => {
 
     it("should handle artist/merch route listing merch", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
@@ -1106,7 +1165,7 @@ describe("analyzePathAndGenerateHTML", () => {
   describe("hydration script injection", () => {
     it("should inject __MIRLO_ARTIST__ script on artist profile page", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
@@ -1287,7 +1346,7 @@ describe("analyzePathAndGenerateHTML", () => {
         name: "My Artist",
         urlSlug: "test-artist",
       });
-      const post = await createPost(artist.id, {
+      await createPost(artist.id, {
         title: "My Post",
         urlSlug: "my-post",
         isDraft: false,
@@ -1312,7 +1371,7 @@ describe("analyzePathAndGenerateHTML", () => {
 
     it("should not inject __MIRLO_POST__ on artist posts index page", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
-      const artist = await createProfile(user.id, {
+      await createProfile(user.id, {
         name: "My Artist",
         urlSlug: "test-artist",
       });
