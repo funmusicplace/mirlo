@@ -7,6 +7,7 @@ dotenv.config();
 import { describe, it } from "mocha";
 import request from "supertest";
 
+import { triggerTrackGroupPublishNotifications } from "../../../../src/jobs/trigger-trackgroup-publish-notifications";
 import { deleteProfile } from "../../../../src/utils/artist";
 import { statZip, uploadZip } from "../../../../src/utils/storage";
 import {
@@ -637,6 +638,142 @@ describe("manage/trackGroups/{trackGroupId}", () => {
         where: { trackGroupId: trackGroup.id, userId: follower.id },
       });
       assert.equal(notifications.length, 1);
+    });
+
+    const setupBackCatalogue = async (
+      email: string,
+      data: Parameters<typeof createTrackGroup>[1],
+      autoPurchaseAlbums = false
+    ) => {
+      const { user, accessToken } = await createUser({ email });
+      const profile = await createProfile(user.id);
+      const trackGroup = await createTrackGroup(profile.id, data);
+      await prisma.trackGroup.update({
+        where: { id: trackGroup.id },
+        data: { notifiedFollowersAt: data?.notifiedFollowersAt ?? null },
+      });
+      const tier = await prisma.profileSubscriptionTier.create({
+        data: { profileId: profile.id, name: "Tier", autoPurchaseAlbums },
+      });
+      const { user: follower } = await createUser({
+        email: `follower-${email}`,
+      });
+      await prisma.profileUserSubscription.create({
+        data: {
+          userId: follower.id,
+          profileSubscriptionTierId: tier.id,
+          amount: 10,
+          stripeSubscriptionKey: `sub-${email}`,
+        },
+      });
+      const put = (body: object, path = "") =>
+        requestApp
+          .put(`manage/trackGroups/${trackGroup.id}${path}`)
+          .send(body)
+          .set("Cookie", [`jwt=${accessToken}`])
+          .set("Accept", "application/json");
+      const notifications = () =>
+        prisma.notification.count({ where: { trackGroupId: trackGroup.id } });
+      const grants = () =>
+        prisma.userTrackGroupPurchase.count({
+          where: { trackGroupId: trackGroup.id },
+        });
+      return { trackGroup, accessToken, put, notifications, grants };
+    };
+
+    it("should never announce a release created as already released", async () => {
+      const { put, notifications, grants } = await setupBackCatalogue(
+        "artist-back@example.com",
+        {
+          publishedAt: null,
+          isPublic: true,
+          notifiedFollowersAt: new Date("2024-01-02"),
+        },
+        true
+      );
+
+      await put({ publishedAt: new Date("2024-01-01").toISOString() });
+      await triggerTrackGroupPublishNotifications();
+
+      assert.equal(await notifications(), 0);
+      assert.equal(await grants(), 0);
+    });
+
+    it("should never announce back catalogue made public later", async () => {
+      const { put, notifications, grants } = await setupBackCatalogue(
+        "artist-back-unlisted@example.com",
+        {
+          publishedAt: null,
+          isPublic: false,
+          notifiedFollowersAt: new Date("2024-01-02"),
+        },
+        true
+      );
+
+      await put({ publishedAt: new Date("2024-01-01").toISOString() });
+      await put({ isPublic: true });
+      await triggerTrackGroupPublishNotifications();
+
+      assert.equal(await notifications(), 0);
+      assert.equal(await grants(), 0);
+    });
+
+    it("should never announce back catalogue published with the publish button", async () => {
+      const { put, notifications } = await setupBackCatalogue(
+        "artist-back-button@example.com",
+        {
+          publishedAt: null,
+          isPublic: true,
+          notifiedFollowersAt: new Date("2024-01-02"),
+        }
+      );
+
+      assert.equal((await put({}, "/publish")).status, 200);
+
+      assert.equal(await notifications(), 0);
+    });
+
+    it("should grant back catalogue to auto-purchase tiers with grantToSubscribers", async () => {
+      const { put, notifications, grants } = await setupBackCatalogue(
+        "artist-back-grant@example.com",
+        {
+          publishedAt: null,
+          isPublic: true,
+          notifiedFollowersAt: new Date("2024-01-02"),
+        },
+        true
+      );
+
+      await put({
+        publishedAt: new Date("2024-01-01").toISOString(),
+        grantToSubscribers: true,
+      });
+
+      assert.equal(await grants(), 1);
+      assert.equal(await notifications(), 0);
+    });
+
+    it("should ignore grantToSubscribers on a release that wasn't announced", async () => {
+      const { put, grants } = await setupBackCatalogue(
+        "artist-back-new@example.com",
+        { publishedAt: new Date("2024-01-01"), isPublic: true },
+        true
+      );
+
+      assert.equal((await put({ grantToSubscribers: true })).status, 200);
+
+      assert.equal(await grants(), 0);
+    });
+
+    it("should reject a grantToSubscribers that isn't a boolean", async () => {
+      const { put } = await setupBackCatalogue(
+        "artist-back-string@example.com",
+        {
+          publishedAt: null,
+        }
+      );
+
+      assert.equal((await put({ grantToSubscribers: "true" })).status, 400);
     });
 
     it("should find a new slug for a trackGroup", async () => {

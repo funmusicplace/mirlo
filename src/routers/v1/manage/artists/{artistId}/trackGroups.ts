@@ -14,6 +14,7 @@ import {
   whereForAllProfilesUserCanAddReleasesFor,
 } from "../../../../../utils/artist";
 import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
+import { alreadyReleasedData } from "../../../../../utils/trackGroup";
 
 export default function () {
   const operations = {
@@ -119,6 +120,7 @@ export default function () {
       minPrice,
       suggestedPrice,
       urlSlug,
+      alreadyReleased,
     } = req.body;
     const artistId = Number(req.params.artistId);
     assertLoggedIn(req);
@@ -131,6 +133,7 @@ export default function () {
     }
 
     try {
+      const announcement = alreadyReleasedData(alreadyReleased);
       const existingSlug = await prisma.trackGroup.findFirst({
         where: {
           profileId: Number(artistId),
@@ -190,6 +193,7 @@ export default function () {
           releaseDate: releaseDate ? new Date(releaseDate) : undefined,
           adminEnabled: true,
           urlSlug,
+          ...announcement,
         },
         include: { trackGroupArtists: trackGroupArtistsInclude, profile: true },
       });
@@ -215,6 +219,8 @@ export default function () {
       {
         in: "body",
         name: "trackGroup",
+        description:
+          "Also accepts alreadyReleased: true for back catalogue, which marks the release as already announced so publishing it never notifies followers, never goes to ActivityPub and never grants it to auto-purchase subscription tiers on its own.",
         schema: {
           $ref: "#/definitions/TrackGroup",
         },

@@ -94,6 +94,17 @@ describe("auto-purchase-new-albums", () => {
     assert.equal(locals0.artist.id, artist.id);
   });
 
+  it("should grant without e-mailing when asked to", async () => {
+    const { artist, followerUser } = await setupArtistWithSubscriber();
+    const tg = await createTrackGroup(artist.id);
+
+    await grantReleaseToAutoPurchaseTiers(tg.id, { emailSubscribers: false });
+
+    const purchase = await findPurchase(followerUser.id, tg.id);
+    assert.equal(purchase?.proGratis, true);
+    assert.equal(mailStub.called, false);
+  });
+
   it("should not send the e-mail twice", async () => {
     const { artist } = await setupArtistWithSubscriber();
     const tg = await createTrackGroup(artist.id);

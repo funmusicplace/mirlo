@@ -56,7 +56,10 @@ export type AutomaticallyReceivedAlbumEmailType = {
   client: string;
 };
 
-export const grantReleaseToAutoPurchaseTiers = async (trackGroupId: number) => {
+export const grantReleaseToAutoPurchaseTiers = async (
+  trackGroupId: number,
+  { emailSubscribers = true }: { emailSubscribers?: boolean } = {}
+) => {
   const trackGroup = await prisma.trackGroup.findFirst({
     where: {
       id: trackGroupId,
@@ -97,14 +100,17 @@ export const grantReleaseToAutoPurchaseTiers = async (trackGroupId: number) => {
       tierId: tier.id,
       trackGroupId,
     });
+    logger.info(
+      `grantReleaseToAutoPurchaseTiers: granted trackGroup ${trackGroupId} to ${granted.length} subscribers of tier ${tier.id}`
+    );
+    if (!emailSubscribers) {
+      continue;
+    }
+
     const users = await prisma.user.findMany({
       where: { id: { in: granted.map((purchase) => purchase.userId) } },
       select: { email: true },
     });
-
-    logger.info(
-      `grantReleaseToAutoPurchaseTiers: granted trackGroup ${trackGroupId} to ${users.length} subscribers of tier ${tier.id}`
-    );
 
     for (const user of users) {
       await sendMailQueue.add(
@@ -342,6 +348,16 @@ export const deleteTrackGroup = async (
 
     await Promise.all(tracks.map(async (track) => await deleteTrack(track.id)));
   }
+};
+
+export const alreadyReleasedData = (alreadyReleased: unknown) => {
+  if (alreadyReleased !== undefined && typeof alreadyReleased !== "boolean") {
+    throw new AppError({
+      httpCode: 400,
+      description: "alreadyReleased must be a boolean",
+    });
+  }
+  return alreadyReleased ? { notifiedFollowersAt: new Date() } : {};
 };
 
 export const findTrackGroupIdForSlug = async (
