@@ -2,7 +2,7 @@ import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
 import { userLoggedInWithoutRedirect } from "../../../auth/passport";
-import { postIncludeForUser, serializePost } from "../../../serializers/post";
+import { postInclude, serializePost } from "../../../serializers/post";
 import { whereForVisibleProfile } from "../../../utils/artist";
 import { AppError } from "../../../utils/error";
 import {
@@ -67,7 +67,7 @@ export default function () {
                 ],
               }),
         },
-        include: postIncludeForUser(user?.id),
+        include: postInclude(),
       });
 
       if (!post) {
