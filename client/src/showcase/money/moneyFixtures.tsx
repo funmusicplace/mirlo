@@ -88,7 +88,6 @@ export const SHOWCASE_LABEL: ArtistLabel = {
   labelUser: {
     id: 31,
     name: "Driftwood Records",
-    email: "hello@driftwood.example",
     artists: [
       {
         ...SHOWCASE_ARTIST,
