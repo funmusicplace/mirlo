@@ -35,7 +35,6 @@ const AlbumPaymentReceiver = () => {
         label.isArtistApproved &&
         label.isLabelApproved &&
         (label.labelUser?.name?.toLowerCase().includes(trimmedSearch) ||
-          label.labelUser?.email?.toLowerCase().includes(trimmedSearch) ||
           label.labelUser?.artists?.some((a) =>
             a.name.toLowerCase().includes(trimmedSearch)
           ))

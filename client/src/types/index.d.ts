@@ -422,7 +422,6 @@ interface ArtistLabel {
   labelUserId: number;
   labelUser: {
     name: string;
-    email?: string;
     id: number;
     artists?: Artist[];
   };

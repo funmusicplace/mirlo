@@ -672,7 +672,6 @@ export const trackGroupSingleInclude = (options: {
                 id: true,
                 name: true,
                 urlSlug: true,
-                ...(options.ownerId ? { email: true } : {}),
                 profiles: {
                   where: { isLabelProfile: true },
                   select: { name: true, urlSlug: true, id: true },

@@ -70,4 +70,10 @@ describe("serveClientFile", () => {
       assert.equal(res.cacheControl, "no-store");
     }
   });
+
+  it("doesn't cache errors other than a missing file", async () => {
+    const res = await rawGet(port, "/assets/app.js%E0");
+    assert.equal(res.status, 400);
+    assert.equal(res.cacheControl, "no-store");
+  });
 });

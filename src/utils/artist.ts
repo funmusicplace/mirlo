@@ -785,7 +785,6 @@ export const singleInclude = (queryOptions?: {
             id: true,
             name: true,
             urlSlug: true,
-            ...(includePrivate ? { email: true } : {}),
             profiles: {
               where: {
                 isLabelProfile: true,

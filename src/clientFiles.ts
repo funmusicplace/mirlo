@@ -49,6 +49,12 @@ export const serveClientFile =
         return;
       }
 
+      if (!res.headersSent) {
+        // Override the Cache-Control set above — an error must never be
+        // cached, otherwise Cloudflare will serve it for a year.
+        res.setHeader("Cache-Control", "no-store");
+      }
+
       if (
         fileErr.code === "ENOENT" ||
         fileErr.status === 404 ||
@@ -61,9 +67,6 @@ export const serveClientFile =
           logger.info(`probe path not found: ${req.path}`);
         }
         if (!res.headersSent) {
-          // Override the Cache-Control set above — a missing file must never be
-          // cached, otherwise Cloudflare will serve the 404 for a year.
-          res.setHeader("Cache-Control", "no-store");
           res.sendStatus(404);
         }
         return;
