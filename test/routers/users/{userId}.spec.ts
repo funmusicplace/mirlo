@@ -313,6 +313,11 @@ describe("users/{userId}", () => {
     it("should delete the logged in user", async () => {
       const { user, accessToken } = await createUser({
         email: "user@testcom",
+        accountingEmail: "accounts@example.com",
+        pendingEmail: "new@example.com",
+        pendingEmailToken: "0b7c9d1e-6a3f-4b8e-9c2d-1f0e5a4b3c2d",
+        pendingEmailExpiration: new Date(),
+        emailBounceReason: "bounced at user@testcom",
       });
 
       const response = await requestApp
@@ -323,6 +328,16 @@ describe("users/{userId}", () => {
       assert.equal(response.statusCode, 200);
       const deleted = await prisma.user.findUnique({ where: { id: user.id } });
       assert.notEqual(deleted?.deletedAt, null);
+      assert.match(deleted?.email ?? "", /@deleted$/);
+      assert.equal(deleted?.accountingEmail, null);
+      assert.equal(deleted?.pendingEmail, null);
+      const { pendingEmailToken } = await prisma.user.findFirstOrThrow({
+        where: { id: user.id, deletedAt: { not: null } },
+        select: { pendingEmailToken: true },
+      });
+      assert.equal(pendingEmailToken, null);
+      assert.equal(deleted?.pendingEmailExpiration, null);
+      assert.equal(deleted?.emailBounceReason, null);
     });
 
     it("should not let a user delete someone else", async () => {
