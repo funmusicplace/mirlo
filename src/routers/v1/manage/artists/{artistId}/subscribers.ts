@@ -10,7 +10,7 @@ import {
 } from "../../../../../auth/passport";
 import logger from "../../../../../logger";
 import { serializeProfileUserSubscription } from "../../../../../serializers/profileUserSubscription";
-import { findArtistIdForURLSlug } from "../../../../../utils/artist";
+import { findProfileIdForURLSlug } from "../../../../../utils/artist";
 import { downloadCSVFile } from "../../../../../utils/download";
 import { AppError } from "../../../../../utils/error";
 import { grantSubscriptionTierReleases } from "../../../../../utils/subscriptionTier";
@@ -120,7 +120,7 @@ export default function () {
     let { artistId }: { artistId?: string } = req.params;
 
     try {
-      const parsedId = await findArtistIdForURLSlug(artistId);
+      const parsedId = await findProfileIdForURLSlug(artistId);
 
       if (!parsedId) {
         throw new AppError({
@@ -257,7 +257,7 @@ export default function () {
       : undefined;
 
     try {
-      const parsedArtistId = await findArtistIdForURLSlug(artistId);
+      const parsedArtistId = await findProfileIdForURLSlug(artistId);
 
       if (!parsedArtistId) {
         throw new AppError({

@@ -231,9 +231,3 @@ export const serializeSingleDeletedArtistIntoCanimus = (
     uid: String(artist.id),
   };
 };
-
-/**
- * Artist-named alias kept so callers can migrate to the profile naming a
- * domain at a time. Removed once nothing imports it.
- */
-export const processSingleArtist = serializeProfile;

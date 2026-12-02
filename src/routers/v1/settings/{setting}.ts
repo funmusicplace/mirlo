@@ -1,7 +1,7 @@
 import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
-import { processSingleArtist } from "../../../serializers/artist";
+import { serializeProfile } from "../../../serializers/artist";
 import { AppError } from "../../../utils/error";
 import { getSiteSettings } from "../../../utils/settings";
 import { resolveTrustLevelNames } from "../../../utils/trustLevel";
@@ -77,7 +77,7 @@ export default function () {
           },
         });
         return res.status(200).json({
-          result: artists.map((a) => processSingleArtist(a)),
+          result: artists.map((a) => serializeProfile(a)),
         });
       } else if (
         setting === "instanceArtist" &&
@@ -93,7 +93,7 @@ export default function () {
           include: { avatar: true },
         });
         return res.status(200).json({
-          result: artist ? processSingleArtist(artist) : artist,
+          result: artist ? serializeProfile(artist) : artist,
         });
       } else if (setting === "terms") {
         if (!settings.terms) {

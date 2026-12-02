@@ -907,16 +907,3 @@ export const resolveProfileImageUrl = (artist: {
   storedImageVariantUrl(artist.avatar, 600) ??
   storedImageVariantUrl(artist.background, 625) ??
   storedImageVariantUrl(artist.trackGroups?.[0]?.cover, 600);
-
-/**
- * Artist-named aliases kept so callers can migrate to the profile naming a
- * domain at a time. Removed once nothing imports them.
- */
-export const confirmArtistIdExists = confirmProfileIdExists;
-export const getPlatformFeeForArtist = getPlatformFeeForProfile;
-export const federatedArtist = federatedProfile;
-export const federatedArtistAtSomePoint = federatedProfileAtSomePoint;
-export const findArtistIdForURLSlug = findProfileIdForURLSlug;
-export const subscribeUserToArtist = subscribeUserToProfile;
-export const deleteArtist = deleteProfile;
-export { processSingleArtist } from "../serializers/artist";

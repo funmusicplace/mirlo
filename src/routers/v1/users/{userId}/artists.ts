@@ -5,7 +5,7 @@ import {
   userAuthenticated,
   userHasPermission,
 } from "../../../../auth/passport";
-import { processSingleArtist } from "../../../../serializers/artist";
+import { serializeProfile } from "../../../../serializers/artist";
 import { trackGroupArtistsInclude } from "../../../../utils/releaseArtists";
 
 type Params = {
@@ -38,7 +38,7 @@ export default function () {
     });
 
     res.json({
-      results: artists.map((a) => processSingleArtist(a)),
+      results: artists.map((a) => serializeProfile(a)),
     });
   }
 

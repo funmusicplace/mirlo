@@ -3,7 +3,7 @@ import { NextFunction, Request, Response } from "express";
 import { omit } from "lodash";
 
 import logger from "../../logger";
-import { subscribeUserToArtist } from "../../utils/artist";
+import { subscribeUserToProfile } from "../../utils/artist";
 import { hasTranslation } from "../../utils/emailTranslation";
 import { AppError } from "../../utils/error";
 import { getSiteSettings } from "../../utils/settings";
@@ -171,7 +171,7 @@ const signup = async (req: Request, res: Response, next: NextFunction) => {
             },
           });
           if (artist) {
-            await subscribeUserToArtist(artist, result);
+            await subscribeUserToProfile(artist, result);
           }
         }
       }

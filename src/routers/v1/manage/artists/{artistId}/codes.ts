@@ -4,7 +4,7 @@ import { NextFunction, Request, Response } from "express";
 
 import {
   userAuthenticated,
-  artistBelongsToLoggedInUser,
+  profileBelongsToLoggedInUser,
 } from "../../../../../auth/passport";
 import { processSingleTrackGroup } from "../../../../../serializers/trackGroup";
 import { downloadCSVFile } from "../../../../../utils/download";
@@ -48,7 +48,7 @@ const csvColumns = [
 
 export default function () {
   const operations = {
-    GET: [userAuthenticated, artistBelongsToLoggedInUser, GET],
+    GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {

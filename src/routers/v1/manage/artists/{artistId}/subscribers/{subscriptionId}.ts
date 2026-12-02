@@ -5,7 +5,7 @@ import {
   profileBelongsToLoggedInUser,
   userOrAppAuthenticated,
 } from "../../../../../../auth/passport";
-import { findArtistIdForURLSlug } from "../../../../../../utils/artist";
+import { findProfileIdForURLSlug } from "../../../../../../utils/artist";
 import { AppError } from "../../../../../../utils/error";
 import { cancelUserSubscription } from "../../../../../../utils/payments/subscription";
 
@@ -23,7 +23,7 @@ export default function () {
     const { artistId, subscriptionId } = req.params as unknown as Params;
 
     try {
-      const parsedId = await findArtistIdForURLSlug(artistId);
+      const parsedId = await findProfileIdForURLSlug(artistId);
 
       if (!parsedId) {
         throw new AppError({ httpCode: 400, description: "Invalid artist id" });

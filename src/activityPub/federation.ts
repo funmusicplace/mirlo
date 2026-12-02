@@ -46,7 +46,7 @@ import {
   getFeedPageForProfile,
 } from "../routers/v1/artists/{id}/feed";
 import {
-  findArtistIdForURLSlug,
+  findProfileIdForURLSlug,
   whereForVisibleProfile,
 } from "../utils/artist";
 import { getClient } from "../utils/getClient";
@@ -99,7 +99,7 @@ federation
   .setActorDispatcher(
     "/v1/ap/artists/{identifier}",
     async (ctx, identifier) => {
-      const parsedId = await findArtistIdForURLSlug(identifier);
+      const parsedId = await findProfileIdForURLSlug(identifier);
       if (!parsedId) return null;
 
       const artist = await prisma.profile.findFirst({
@@ -154,7 +154,7 @@ federation
     }
   )
   .setKeyPairsDispatcher(async (_ctx, identifier) => {
-    const parsedId = await findArtistIdForURLSlug(identifier);
+    const parsedId = await findProfileIdForURLSlug(identifier);
     if (!parsedId) return [];
 
     let artist;
@@ -182,7 +182,7 @@ federation
   .setOutboxDispatcher(
     "/v1/ap/artists/{identifier}/outbox",
     async (ctx, identifier, cursor) => {
-      const parsedId = await findArtistIdForURLSlug(identifier);
+      const parsedId = await findProfileIdForURLSlug(identifier);
       if (!parsedId) return null;
 
       const artist = await prisma.profile.findFirst({
@@ -233,7 +233,7 @@ federation
   )
   .setFirstCursor(async () => "0")
   .setCounter(async (_ctx, identifier) => {
-    const parsedId = await findArtistIdForURLSlug(identifier);
+    const parsedId = await findProfileIdForURLSlug(identifier);
     if (!parsedId) return 0n;
     const artist = await prisma.profile.findFirst({
       where: { id: parsedId, activityPub: true },
@@ -394,7 +394,7 @@ federation.setObjectDispatcher(
   Article,
   "/v1/ap/artists/{identifier}/posts/{postId}",
   async (ctx, { identifier, postId }) => {
-    const parsedId = await findArtistIdForURLSlug(identifier);
+    const parsedId = await findProfileIdForURLSlug(identifier);
     if (!parsedId) return null;
 
     const post = await findAPPostById(Number(postId));
@@ -417,7 +417,7 @@ federation.setObjectDispatcher(
   Audio,
   "/v1/ap/artists/{identifier}/releases/{releaseId}",
   async (ctx, { identifier, releaseId }) => {
-    const parsedId = await findArtistIdForURLSlug(identifier);
+    const parsedId = await findProfileIdForURLSlug(identifier);
     if (!parsedId) return null;
 
     const trackGroup = await findAPReleaseById(Number(releaseId));
@@ -438,7 +438,7 @@ federation.setObjectDispatcher(
   Create,
   "/v1/ap/artists/{identifier}/activities/{activityId}",
   async (ctx, { identifier, activityId }) => {
-    const parsedId = await findArtistIdForURLSlug(identifier);
+    const parsedId = await findProfileIdForURLSlug(identifier);
     if (!parsedId) return null;
 
     const artist = await prisma.profile.findFirst({
@@ -488,7 +488,7 @@ federation
   .setFollowersDispatcher(
     "/v1/ap/artists/{identifier}/followers",
     async (_ctx, identifier) => {
-      const parsedId = await findArtistIdForURLSlug(identifier);
+      const parsedId = await findProfileIdForURLSlug(identifier);
       if (!parsedId) return null;
 
       const artist = await prisma.profile.findFirst({
@@ -511,7 +511,7 @@ federation
     }
   )
   .setCounter(async (_ctx, identifier) => {
-    const parsedId = await findArtistIdForURLSlug(identifier);
+    const parsedId = await findProfileIdForURLSlug(identifier);
     if (!parsedId) return 0n;
     const artist = await prisma.profile.findFirst({
       where: { id: parsedId, activityPub: true },
@@ -529,7 +529,7 @@ federation
     const identifier = ctx.recipient;
     if (!identifier || !follow.actorId) return;
 
-    const parsedId = await findArtistIdForURLSlug(identifier);
+    const parsedId = await findProfileIdForURLSlug(identifier);
     if (!parsedId) return;
 
     const artist = await prisma.profile.findFirst({ where: { id: parsedId } });
@@ -634,7 +634,7 @@ federation
     const profileIds = (
       await Promise.all(
         [...mentionedIdentifiers].map((identifier) =>
-          findArtistIdForURLSlug(identifier)
+          findProfileIdForURLSlug(identifier)
         )
       )
     ).filter((id): id is number => id !== undefined);
@@ -742,7 +742,7 @@ federation
     const object = await undo.getObject(ctx);
     if (!(object instanceof Follow)) return;
 
-    const parsedId = await findArtistIdForURLSlug(identifier);
+    const parsedId = await findProfileIdForURLSlug(identifier);
     if (!parsedId || !undo.actorId) return;
 
     await prisma.activityPubProfileFollowers.deleteMany({
@@ -762,7 +762,7 @@ federation
       objectId.href.length > MAX_AP_URL_LENGTH;
 
     if (objectId.href === actorId.href) {
-      const parsedId = await findArtistIdForURLSlug(identifier);
+      const parsedId = await findProfileIdForURLSlug(identifier);
       if (parsedId) {
         await prisma.activityPubProfileFollowers.deleteMany({
           where: { profileId: parsedId, actor: actorId.href },

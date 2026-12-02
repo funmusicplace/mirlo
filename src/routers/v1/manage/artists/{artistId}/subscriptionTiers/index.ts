@@ -3,13 +3,13 @@ import { NextFunction, Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../../../../auth/getLoggedInUser";
 import {
-  artistBelongsToLoggedInUser,
+  profileBelongsToLoggedInUser,
   canUserCreateArtistContent,
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../../auth/passport";
 import { serializeProfileSubscriptionTier } from "../../../../../../serializers/profileSubscriptionTier";
-import { getPlatformFeeForArtist } from "../../../../../../utils/artist";
+import { getPlatformFeeForProfile } from "../../../../../../utils/artist";
 import { AppError } from "../../../../../../utils/error";
 import { normalizeDiscountPercent } from "../../../../../../utils/purchasing";
 import {
@@ -28,13 +28,13 @@ export default function () {
     GET: [
       userAuthenticated,
       canUserCreateArtistContent,
-      artistBelongsToLoggedInUser,
+      profileBelongsToLoggedInUser,
       GET,
     ],
     POST: [
       userOrAppAuthenticated,
       canUserCreateArtistContent,
-      artistBelongsToLoggedInUser,
+      profileBelongsToLoggedInUser,
       POST,
     ],
   };
@@ -134,7 +134,7 @@ export default function () {
           maxAmount,
           interval,
           autoPurchaseAlbums,
-          platformPercent: await getPlatformFeeForArtist(artistId),
+          platformPercent: await getPlatformFeeForProfile(artistId),
           allowVariable,
           defaultAmount,
           digitalDiscountPercent: normalizeDiscountPercent(

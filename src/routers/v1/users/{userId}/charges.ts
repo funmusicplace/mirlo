@@ -3,8 +3,8 @@ import { Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../../auth/getLoggedInUser";
 import { userAuthenticated } from "../../../../auth/passport";
+import { serializeProfile } from "../../../../serializers/artist";
 import { serializeProfileUserSubscriptionCharge } from "../../../../serializers/profileUserSubscription";
-import { processSingleArtist } from "../../../../utils/artist";
 
 type Params = {
   userId: string;
@@ -57,7 +57,7 @@ export default function () {
               ...sub,
               artistSubscriptionTier: {
                 ...tier,
-                artist: processSingleArtist(profile),
+                artist: serializeProfile(profile),
               },
             },
           };
