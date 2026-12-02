@@ -25,7 +25,10 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import SnackbarContext, { useSnackbar } from "state/SnackbarContext";
-import { applyInstanceStyles } from "utils/instanceSettings";
+import {
+  applyInstanceStyles,
+  instanceShareImage,
+} from "utils/instanceSettings";
 import { useGlobalPlayerSyncIntegration } from "utils/playerSync";
 import useRouteTitle from "utils/useRouteTitle";
 
@@ -69,7 +72,7 @@ function App() {
         });
       }
     }
-  }, [search]);
+  }, [search, setSearch, snackbar]);
 
   if (isWidget) {
     return <Outlet />;
@@ -87,7 +90,7 @@ function App() {
       <MetaCard
         title={routeTitle ?? instanceSettings.name}
         description="A music distribution and patronage site"
-        image="/default-meta-image.webp"
+        image={instanceShareImage(instanceSettings)}
       />
       <ArtistColorsProvider>
         <>

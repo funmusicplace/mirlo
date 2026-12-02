@@ -42,3 +42,8 @@ export const applyInstanceStyles = (settings: InstanceSettings) => {
   );
   applyFontVariable("--mi-instance-font-body", settings.fonts?.body ?? null);
 };
+
+export const instanceShareImage = (settings: InstanceSettings) =>
+  settings.splashImage?.sizes[1280] ??
+  (settings.logo?.url.endsWith(".png") ? settings.logo.url : undefined) ??
+  "/default-meta-image.webp";

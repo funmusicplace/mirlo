@@ -7,6 +7,7 @@ import * as cheerio from "cheerio";
 import { Request } from "express";
 
 import { findActivityPubAlternate } from "./activityPub/pageAlternate";
+import logger from "./logger";
 import {
   appendInstanceFontFaces,
   instanceFontVariables,
@@ -45,6 +46,7 @@ import {
   getTrackWidget,
 } from "./parseIndex/widgetUrls";
 import { serializeProfile } from "./serializers/artist";
+import { serializeInstanceLogo } from "./serializers/instanceLogo";
 import { serializeInstanceSettings } from "./serializers/instanceSettings";
 import { postIncludeForUser } from "./serializers/post";
 import { resolveProfileImageUrl, whereForVisibleProfile } from "./utils/artist";
@@ -63,7 +65,11 @@ import {
   trackArtistText,
   trackGroupArtistsInclude,
 } from "./utils/releaseArtists";
-import { getSiteSettings, resolveInstanceName } from "./utils/settings";
+import {
+  SettingsType,
+  getSiteSettings,
+  resolveInstanceName,
+} from "./utils/settings";
 import {
   trackGroupPublishedObject,
   whereForPublishedTrackGroups,
@@ -79,6 +85,7 @@ type RouteContext<T extends RouteParams = RouteParams> = {
   $: cheerio.CheerioAPI;
   client: Client;
   instanceName: string;
+  defaultImageUrl: string;
   avatarUrl?: string;
   params: T;
   req?: Request;
@@ -128,10 +135,19 @@ const determineType = (metadata: PageMetadata) => {
 const mirloDefaultDescription = "Buy and sell music directly from musicians.";
 const mirloDefaultImagePath = "default-meta-image.webp";
 
+const instanceShareImageUrl = (settings: SettingsType, client: Client) => {
+  const logo = settings.logo?.extension === "png" ? settings.logo : null;
+  return (
+    storedImageVariantUrl(settings.splashImage, 1280) ??
+    serializeInstanceLogo(logo)?.url ??
+    `${client.applicationUrl}/${mirloDefaultImagePath}`
+  );
+};
+
 const buildOpenGraphTags = (
   $: cheerio.CheerioAPI,
   instanceName: string,
-  metadata: PageMetadata
+  metadata: PageMetadata & { defaultImageUrl: string }
 ) => {
   const {
     title,
@@ -143,16 +159,17 @@ const buildOpenGraphTags = (
     ogVideo,
     twitterPlayer,
     profileName,
+    defaultImageUrl,
     schemas = [],
   } = metadata;
 
   // Truncate description to 160 chars for meta description (SERP snippet)
   const metaDescription =
     description.length > 160
-      ? description.substring(0, 160) + "..."
+      ? `${description.substring(0, 160)}...`
       : description;
 
-  const image = imageUrl ? imageUrl : "/" + mirloDefaultImagePath;
+  const image = imageUrl || defaultImageUrl;
   const tags: [string, Record<string, string | null>][] = [
     ["link", { rel: "canonical", href: url }],
     ["meta", { property: "og:type", content: determineType(metadata) }],
@@ -235,17 +252,18 @@ const buildOpenGraphTags = (
   });
 };
 
-const handleReleasesPage: RouteHandler<{}> = async ({
+const handleReleasesPage: RouteHandler = async ({
   $,
   client,
   instanceName,
+  defaultImageUrl,
 }) => {
   buildOpenGraphTags($, instanceName, {
     title: `${instanceName} Releases`,
     description: `The latest releases on ${instanceName}`,
     url: `${client.applicationUrl}/releases`,
-    imageUrl: `${client.applicationUrl}/images/mirlo-typeface.png`,
     rss: `${process.env.API_DOMAIN}/v1/trackGroups?format=rss`,
+    defaultImageUrl,
   });
 };
 
@@ -254,6 +272,7 @@ const handleProfile: RouteHandler<ProfileParams> = async ({
   $,
   client,
   instanceName,
+  defaultImageUrl,
   avatarUrl,
   params: { profileSlug },
   hydrations,
@@ -270,7 +289,7 @@ const handleProfile: RouteHandler<ProfileParams> = async ({
     description,
     url: profileUrl,
     imageUrl: avatarUrl,
-    profileUrl: profileUrl,
+    profileUrl,
   });
 
   registerProfileHydration(hydrations, profile);
@@ -282,14 +301,64 @@ const handleProfile: RouteHandler<ProfileParams> = async ({
     imageUrl: avatarUrl,
     profileName: profile.name,
     schemas: [schema],
+    defaultImageUrl,
   });
 };
 
 type PostParams = { profileSlug: string; postId?: number; postSlug?: string };
+
+const findPost = (profileSlug: string, postId?: number, postSlug?: string) => {
+  if (postId) {
+    return fetchPostMetadata(profileSlug, { id: postId });
+  }
+  if (postSlug) {
+    return fetchPostMetadata(profileSlug, { slug: postSlug });
+  }
+  return null;
+};
+
+// Hydrate the public Post page so the client renders without a load
+// flash on direct page load (mirrors the `__MIRLO_AUTH__` user-hydration
+// pattern). Refetched as a single full post with user-scoped purchase
+// info so `serializePost` produces the same shape as `/v1/posts/{id}`.
+const hydratePost = async (
+  hydrations: HydrationData[],
+  postId: number,
+  user: User | undefined
+) => {
+  const fullPost = await prisma.post.findFirst({
+    where: {
+      id: postId,
+      publishedAt: { lte: new Date() },
+      isDraft: false,
+      OR: [{ profileId: null }, { profile: whereForVisibleProfile() }],
+    },
+    include: postIncludeForUser(user?.id),
+  });
+  if (!fullPost) {
+    return;
+  }
+  try {
+    const canSeeContent = await getCanUserSeePostContent(user, fullPost);
+    const { userTrackGroupPurchases, userTrackPurchases } =
+      await loadPurchasesForPostTracks(user, fullPost);
+    registerPostHydration(
+      hydrations,
+      fullPost,
+      userTrackGroupPurchases,
+      userTrackPurchases,
+      canSeeContent
+    );
+  } catch (err) {
+    logger.error("Error appending __MIRLO_POST__:", err);
+  }
+};
+
 const handlePost: RouteHandler<PostParams> = async ({
   $,
   client,
   instanceName,
+  defaultImageUrl,
   avatarUrl,
   req,
   hydrations,
@@ -305,100 +374,58 @@ const handlePost: RouteHandler<PostParams> = async ({
   const profileName = profile.name || `A ${instanceName} Profile`;
   const rss = `${process.env.API_DOMAIN}/v1/artists/${profile.urlSlug}/feed?format=rss`;
 
-  // Try to find specific post
-  const post = postId
-    ? await fetchPostMetadata(profileSlug, { id: postId })
-    : postSlug
-      ? await fetchPostMetadata(profileSlug, { slug: postSlug })
-      : null;
+  const post = await findPost(profileSlug, postId, postSlug);
 
-  if (post) {
-    const hasTracks = post.tracks.length > 0;
-    const postUrl = `${client.applicationUrl}/${post.profile?.urlSlug}/posts/${post.id}`;
-    const postDescription = `A post by ${profileName}`;
-    const postCreatedDate = post.createdAt
-      ? post.createdAt.toISOString().split("T")[0]
-      : new Date().toISOString().split("T")[0];
-
-    const schema = buildArticleSchema({
-      title: post.title,
-      description: postDescription,
-      url: postUrl,
-      imageUrl: post.featuredImage
-        ? storedImageFileUrl(post.featuredImage)
-        : avatarUrl,
-      profileName,
-      releaseDate: postCreatedDate,
-    });
-
-    buildOpenGraphTags($, instanceName, {
-      title: post.title,
-      rss,
-      description: postDescription,
-      url: postUrl,
-      imageUrl: post.featuredImage
-        ? storedImageFileUrl(post.featuredImage)
-        : avatarUrl,
-      ogVideo: hasTracks
-        ? {
-            url: getPostWidget(client, post.id),
-            width: 560,
-            height: 315,
-          }
-        : undefined,
-      twitterPlayer: hasTracks
-        ? {
-            url: getPostWidget(client, post.id),
-            width: 560,
-            height: 315,
-          }
-        : undefined,
-      profileName,
-      releaseDate: postCreatedDate,
-      schemas: [schema],
-    });
-
-    // Hydrate the public Post page so the client renders without a load
-    // flash on direct page load (mirrors the `__MIRLO_AUTH__` user-hydration
-    // pattern). Refetched as a single full post with user-scoped purchase
-    // info so `serializePost` produces the same shape as `/v1/posts/{id}`.
-    const user = req?.user as User | undefined;
-    const userId = user?.id;
-    const fullPost = await prisma.post.findFirst({
-      where: {
-        id: post.id,
-        publishedAt: { lte: new Date() },
-        isDraft: false,
-        OR: [{ profileId: null }, { profile: whereForVisibleProfile() }],
-      },
-      include: postIncludeForUser(userId),
-    });
-    if (fullPost) {
-      try {
-        const canSeeContent = await getCanUserSeePostContent(user, fullPost);
-        const { userTrackGroupPurchases, userTrackPurchases } =
-          await loadPurchasesForPostTracks(user, fullPost);
-        registerPostHydration(
-          hydrations,
-          fullPost,
-          userTrackGroupPurchases,
-          userTrackPurchases,
-          canSeeContent
-        );
-      } catch (err) {
-        console.error("Error appending __MIRLO_POST__:", err);
-      }
-    }
-  } else {
+  if (!post) {
     // Index of all posts
     buildOpenGraphTags($, instanceName, {
       title: profileName,
       rss,
       description: `All posts by ${profileName} on ${instanceName}`,
-      url: `${client.applicationUrl}/${profile?.urlSlug}/posts`,
+      url: `${client.applicationUrl}/${profile.urlSlug}/posts`,
       imageUrl: avatarUrl,
+      defaultImageUrl,
     });
+    return;
   }
+
+  const postUrl = `${client.applicationUrl}/${post.profile?.urlSlug}/posts/${post.id}`;
+  const postDescription = `A post by ${profileName}`;
+  const postCreatedDate = (post.createdAt ?? new Date())
+    .toISOString()
+    .split("T")[0];
+  const imageUrl = post.featuredImage
+    ? storedImageFileUrl(post.featuredImage)
+    : avatarUrl;
+  const player =
+    post.tracks.length > 0
+      ? { url: getPostWidget(client, post.id), width: 560, height: 315 }
+      : undefined;
+
+  const schema = buildArticleSchema({
+    title: post.title,
+    description: postDescription,
+    url: postUrl,
+    imageUrl,
+    profileName,
+    releaseDate: postCreatedDate,
+  });
+
+  buildOpenGraphTags($, instanceName, {
+    title: post.title,
+    rss,
+    description: postDescription,
+    url: postUrl,
+    imageUrl,
+    ogVideo: player,
+    twitterPlayer: player,
+    profileName,
+    releaseDate: postCreatedDate,
+    schemas: [schema],
+    defaultImageUrl,
+  });
+
+  await hydratePost(hydrations, post.id, req?.user as User | undefined);
 };
 
 type MerchParams = { profileSlug: string; merchId?: string };
@@ -406,6 +433,7 @@ const handleMerch: RouteHandler<MerchParams> = async ({
   $,
   client,
   instanceName,
+  defaultImageUrl,
   avatarUrl,
   params: { profileSlug, merchId },
   hydrations,
@@ -450,6 +478,7 @@ const handleMerch: RouteHandler<MerchParams> = async ({
       rss,
       profileName,
       schemas: [schema],
+      defaultImageUrl,
     });
   } else {
     // Index of all merch
@@ -459,6 +488,7 @@ const handleMerch: RouteHandler<MerchParams> = async ({
       url: `${client.applicationUrl}/${profile?.urlSlug}/merch`,
       imageUrl: avatarUrl,
       rss,
+      defaultImageUrl,
     });
   }
 };
@@ -468,13 +498,131 @@ type AlbumParams = {
   albumSlug?: string;
   trackId?: number;
 };
-const handleAlbum: RouteHandler<AlbumParams> = async ({
-  $,
-  client,
-  instanceName,
-  params: { profileSlug, albumSlug, trackId },
-  hydrations,
-}) => {
+type AlbumMetadata = NonNullable<
+  Awaited<ReturnType<typeof fetchAlbumMetadata>>
+>;
+type ReleaseArtists = ReturnType<
+  typeof resolveReleaseArtists
+>["releaseArtists"];
+
+const describeTrack = (
+  { $, client, instanceName, defaultImageUrl, hydrations }: RouteContext,
+  tg: AlbumMetadata,
+  track: AlbumMetadata["tracks"][number],
+  releaseArtists: ReleaseArtists
+) => {
+  const trackArtistName = trackArtistText(
+    resolveTrackArtists(track.trackArtists, releaseArtists)
+  );
+
+  registerTrackHydration(hydrations, {
+    ...track,
+    trackGroup: { ...tg, tracks: undefined },
+  });
+
+  const coverUrl = storedImageVariantUrl(track.image ?? tg.cover, 600);
+  const trackUrl = `${client.applicationUrl}/${tg.profile?.urlSlug}/release/${tg.urlSlug}/tracks/${track.id}`;
+  const releaseDate = tg.releaseDate?.toISOString().split("T")[0] || "";
+  const title = track.title ?? `A track on ${instanceName}`;
+  const description = `A track by ${trackArtistName}\nReleased ${releaseDate}`;
+
+  const schema = buildMusicRecordingSchema({
+    title,
+    description,
+    url: trackUrl,
+    imageUrl: coverUrl,
+    profileName: trackArtistName,
+    profileUrl: `${client.applicationUrl}/${tg.profile?.urlSlug}`,
+    releaseDate,
+    duration: track.audio?.duration || undefined,
+  });
+
+  buildOpenGraphTags($, instanceName, {
+    title,
+    description,
+    url: trackUrl,
+    imageUrl: coverUrl,
+    isSong: true,
+    ogVideo: {
+      url: getTrackWidget(client, track.id),
+      width: 400,
+      height: 140,
+    },
+    twitterPlayer: {
+      url: getTrackWidget(client, track.id, "card"),
+      width: 560,
+      height: 315,
+    },
+    profileName: trackArtistName,
+    releaseDate,
+    schemas: [schema],
+    defaultImageUrl,
+  });
+};
+
+const describeAlbum = (
+  { $, client, instanceName, defaultImageUrl }: RouteContext,
+  tg: AlbumMetadata,
+  releaseArtists: ReleaseArtists
+) => {
+  const releaseArtistName = joinArtistNames(releaseArtists);
+  const coverUrl = storedImageVariantUrl(tg.cover, 600);
+  const releaseDate = tg.releaseDate?.toISOString().split("T")[0] || "";
+  const albumUrl = `${client.applicationUrl}/${tg.profile?.urlSlug}/release/${tg.urlSlug}`;
+  const title = tg.title ?? `${instanceName} Album`;
+
+  const tracksList = tg.tracks.map((track) => ({
+    title: track.title ?? "Untitled Track",
+    duration: track.audio?.duration || undefined,
+    url: `${albumUrl}/tracks/${track.id}`,
+  }));
+
+  let description = `An album by ${releaseArtistName}\nReleased ${releaseDate}`;
+
+  if (tg.about) {
+    description += `\n${tg.about}`;
+  }
+
+  const schema = buildMusicAlbumSchema({
+    title,
+    description,
+    url: albumUrl,
+    imageUrl: coverUrl,
+    profileName: releaseArtistName,
+    profileUrl: `${client.applicationUrl}/${tg.profile?.urlSlug}`,
+    releaseDate,
+    trackCount: tg.tracks.length,
+    tracks: tracksList,
+  });
+
+  buildOpenGraphTags($, instanceName, {
+    title,
+    description,
+    url: albumUrl,
+    imageUrl: coverUrl,
+    isAlbum: true,
+    ogVideo: {
+      url: getTrackGroupWidget(client, tg.id),
+      width: 400,
+      height: 140,
+    },
+    twitterPlayer: {
+      url: getTrackGroupWidget(client, tg.id, "card"),
+      width: 560,
+      height: 315,
+    },
+    profileName: releaseArtistName,
+    releaseDate,
+    schemas: [schema],
+    defaultImageUrl,
+  });
+};
+
+const handleAlbum: RouteHandler<AlbumParams> = async (context) => {
+  const {
+    params: { profileSlug, albumSlug, trackId },
+    hydrations,
+  } = context;
   if (!albumSlug) {
     // /artist/releases index - handled by artist profile
     return;
@@ -492,106 +640,14 @@ const handleAlbum: RouteHandler<AlbumParams> = async ({
     tg.trackGroupArtists,
     tg.profile
   );
-  const releaseArtistName = joinArtistNames(releaseArtists);
 
-  // Check if it's a specific track
-  if (trackId) {
-    const track = tg.tracks.find((t) => t.id === trackId);
-    if (!track) return;
-    const trackArtistName = trackArtistText(
-      resolveTrackArtists(track.trackArtists, releaseArtists)
-    );
-
-    registerTrackHydration(hydrations, {
-      ...track,
-      trackGroup: { ...tg, tracks: undefined },
-    });
-
-    const coverUrl = storedImageVariantUrl(track.image ?? tg.cover, 600);
-    const trackUrl = `${client.applicationUrl}/${tg.profile?.urlSlug}/release/${tg.urlSlug}/tracks/${track.id}`;
-    const releaseDate = tg.releaseDate?.toISOString().split("T")[0] || "";
-
-    const schema = buildMusicRecordingSchema({
-      title: track.title ?? `A track on ${instanceName}`,
-      description: `A track by ${trackArtistName}\nReleased ${releaseDate}`,
-      url: trackUrl,
-      imageUrl: coverUrl,
-      profileName: trackArtistName,
-      profileUrl: `${client.applicationUrl}/${tg.profile?.urlSlug}`,
-      releaseDate: releaseDate,
-      duration: track.audio?.duration || undefined,
-    });
-
-    buildOpenGraphTags($, instanceName, {
-      title: track.title ?? `A track on ${instanceName}`,
-      description: `A track by ${trackArtistName}\nReleased ${releaseDate}`,
-      url: trackUrl,
-      imageUrl: coverUrl,
-      isSong: true,
-      ogVideo: {
-        url: getTrackWidget(client, track.id),
-        width: 400,
-        height: 140,
-      },
-      twitterPlayer: {
-        url: getTrackWidget(client, track.id, "card"),
-        width: 560,
-        height: 315,
-      },
-      profileName: trackArtistName,
-      releaseDate: releaseDate,
-      schemas: [schema],
-    });
-  } else {
-    // Album page
-    const coverUrl = storedImageVariantUrl(tg.cover, 600);
-    const releaseDate = tg.releaseDate?.toISOString().split("T")[0] || "";
-    const albumUrl = `${client.applicationUrl}/${tg.profile?.urlSlug}/release/${tg.urlSlug}`;
-
-    const tracksList = tg.tracks.map((track) => ({
-      title: track.title ?? "Untitled Track",
-      duration: track.audio?.duration || undefined,
-      url: `${albumUrl}/tracks/${track.id}`,
-    }));
-
-    let description = `An album by ${releaseArtistName}\nReleased ${releaseDate}`;
-
-    if (tg.about) {
-      description += `\n${tg.about}`;
-    }
-
-    const schema = buildMusicAlbumSchema({
-      title: tg.title ?? `${instanceName} Album`,
-      description: description,
-      url: albumUrl,
-      imageUrl: coverUrl,
-      profileName: releaseArtistName,
-      profileUrl: `${client.applicationUrl}/${tg.profile?.urlSlug}`,
-      releaseDate: releaseDate,
-      trackCount: tg.tracks.length,
-      tracks: tracksList,
-    });
-
-    buildOpenGraphTags($, instanceName, {
-      title: tg.title ?? `${instanceName} Album`,
-      description: description,
-      url: albumUrl,
-      imageUrl: coverUrl,
-      isAlbum: true,
-      ogVideo: {
-        url: getTrackGroupWidget(client, tg.id),
-        width: 400,
-        height: 140,
-      },
-      twitterPlayer: {
-        url: getTrackGroupWidget(client, tg.id, "card"),
-        width: 560,
-        height: 315,
-      },
-      profileName: releaseArtistName,
-      releaseDate: releaseDate,
-      schemas: [schema],
-    });
+  if (!trackId) {
+    describeAlbum(context, tg, releaseArtists);
+    return;
+  }
+  const track = tg.tracks.find((t) => t.id === trackId);
+  if (track) {
+    describeTrack(context, tg, track, releaseArtists);
   }
 };
 
@@ -600,6 +656,7 @@ const handleSupport: RouteHandler<SupportParams> = async ({
   $,
   client,
   instanceName,
+  defaultImageUrl,
   avatarUrl,
   params: { profileSlug, tierId },
   hydrations,
@@ -643,6 +700,7 @@ const handleSupport: RouteHandler<SupportParams> = async ({
       rss,
       profileName,
       schemas: [schema],
+      defaultImageUrl,
     });
     return;
   }
@@ -653,6 +711,7 @@ const handleSupport: RouteHandler<SupportParams> = async ({
     url: supportUrl,
     imageUrl: avatarUrl,
     rss,
+    defaultImageUrl,
   });
 };
 
@@ -661,6 +720,7 @@ const handleFundraiser: RouteHandler<FundraiserParams> = async ({
   $,
   client,
   instanceName,
+  defaultImageUrl,
   avatarUrl,
   params: { profileSlug, fundraiserSlug },
   hydrations,
@@ -681,6 +741,7 @@ const handleFundraiser: RouteHandler<FundraiserParams> = async ({
       url: `${client.applicationUrl}/${profile.urlSlug}`,
       imageUrl: avatarUrl,
       rss,
+      defaultImageUrl,
     });
     return;
   }
@@ -713,6 +774,7 @@ const handleFundraiser: RouteHandler<FundraiserParams> = async ({
     rss,
     profileName,
     schemas: [schema],
+    defaultImageUrl,
   });
 };
 
@@ -721,6 +783,7 @@ const handleProfileReleases: RouteHandler<ProfileReleasesParams> = async ({
   $,
   client,
   instanceName,
+  defaultImageUrl,
   avatarUrl,
   params: { profileSlug },
   hydrations,
@@ -739,6 +802,7 @@ const handleProfileReleases: RouteHandler<ProfileReleasesParams> = async ({
     url: `${client.applicationUrl}/${profile?.urlSlug}/releases`,
     imageUrl: avatarUrl,
     rss,
+    defaultImageUrl,
   });
 };
 
@@ -748,6 +812,7 @@ const handleAuthPage: RouteHandler<AuthParams> = async ({
   $,
   client,
   instanceName,
+  defaultImageUrl,
   params: { pageType },
 }) => {
   const title =
@@ -758,22 +823,26 @@ const handleAuthPage: RouteHandler<AuthParams> = async ({
     title,
     description: mirloDefaultDescription,
     url: `${client.applicationUrl}/${pageType}`,
-    imageUrl: `${client.applicationUrl}/${mirloDefaultImagePath}`,
+    defaultImageUrl,
   });
 };
 
-const handleDefault: RouteHandler<{}> = async ({ $, client, instanceName }) => {
+const handleDefault: RouteHandler = async ({
+  $,
+  client,
+  instanceName,
+  defaultImageUrl,
+}) => {
   buildOpenGraphTags($, instanceName, {
     title: instanceName,
     description: mirloDefaultDescription,
     url: client.applicationUrl,
-    imageUrl: `${client.applicationUrl}/${mirloDefaultImagePath}`,
+    defaultImageUrl,
   });
 };
 
 type TrackWidgetParams = { trackId: number };
 const handleTrackWidget: RouteHandler<TrackWidgetParams> = async ({
-  $,
   params: { trackId },
   hydrations,
 }) => {
@@ -1001,6 +1070,7 @@ export const analyzePathAndGenerateHTML = async (
   const instanceName = resolveInstanceName(settings);
   try {
     const client = await getClient();
+    const defaultImageUrl = instanceShareImageUrl(settings, client);
     // Inject logged-in user state so the client doesn't need to wait for /auth/profile
     if (req?.user) {
       const user = await prisma.user.findFirst({
@@ -1040,6 +1110,7 @@ export const analyzePathAndGenerateHTML = async (
         $,
         client,
         instanceName,
+        defaultImageUrl,
         avatarUrl,
         req,
       });
@@ -1049,6 +1120,7 @@ export const analyzePathAndGenerateHTML = async (
         $,
         client,
         instanceName,
+        defaultImageUrl,
         hydrations: [],
         params: {},
       });
@@ -1067,7 +1139,7 @@ export const analyzePathAndGenerateHTML = async (
       );
     }
   } catch (error) {
-    console.error("Error in analyzePathAndGenerateHTML:", error);
+    logger.error("Error in analyzePathAndGenerateHTML:", error);
     // Silently fail - don't crash page rendering
   }
 
@@ -1120,7 +1192,7 @@ export const readIndexHtml = () => {
 
   try {
     cachedIndexHtml = fs.readFileSync(fileLocation, "utf-8");
-  } catch (e) {
+  } catch {
     return undefined;
   }
   return cachedIndexHtml;

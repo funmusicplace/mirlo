@@ -1,7 +1,7 @@
 import { Client } from "@mirlo/prisma/client";
 
 export const getTrackGroupWidget = (
-  client: Client,
+  client: Pick<Client, "applicationUrl">,
   trackGroupId: number,
   variant?: string
 ) => {
@@ -10,7 +10,7 @@ export const getTrackGroupWidget = (
 };
 
 export const getTrackWidget = (
-  client: Client,
+  client: Pick<Client, "applicationUrl">,
   trackId: number,
   variant?: string
 ) => {
@@ -18,5 +18,7 @@ export const getTrackWidget = (
   return variant ? `${base}?variant=${variant}` : base;
 };
 
-export const getPostWidget = (client: Client, postId: number) =>
-  `${client.applicationUrl}/widget/post/${postId}`;
+export const getPostWidget = (
+  client: Pick<Client, "applicationUrl">,
+  postId: number
+) => `${client.applicationUrl}/widget/post/${postId}`;
