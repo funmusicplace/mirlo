@@ -58,6 +58,37 @@ describe("manage/artists/{artistId}/codes", () => {
       );
     });
 
+    it("should only return the redeemer's id, name and email", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const { user: fan } = await createUser({
+        email: "fan@example.com",
+        name: "Fan",
+        password: "hashed",
+        passwordResetConfirmationToken: "reset-token",
+      });
+      const artist = await createArtist(user.id);
+      const trackGroup = await createTrackGroup(artist.id);
+      await prisma.trackGroupDownloadCodes.create({
+        data: {
+          downloadCode: "random",
+          trackGroupId: trackGroup.id,
+          group: "code",
+          redeemedByUserId: fan.id,
+        },
+      });
+
+      const response = await requestApp
+        .get(`manage/artists/${artist.id}/codes`)
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+      assert.equal(response.statusCode, 200);
+      assert.deepEqual(response.body.results[0].redeemedByUser, {
+        id: fan.id,
+        name: "Fan",
+        email: "fan@example.com",
+      });
+    });
+
     it("should get csv", async () => {
       const { user, accessToken } = await createUser({ email: "test@testcom" });
       const artist = await createArtist(user.id);

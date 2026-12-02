@@ -77,7 +77,7 @@ export default function () {
               trackGroupArtists: trackGroupArtistsInclude,
             },
           },
-          redeemedByUser: true,
+          redeemedByUser: { select: { id: true, name: true, email: true } },
         },
       });
       if (req.query?.format === "csv") {
