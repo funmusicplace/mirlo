@@ -29,10 +29,7 @@ export default function () {
         include: {
           artist: {
             include: {
-              ...singleInclude({
-                includePrivate: true,
-                includeHiddenTiers: true,
-              }),
+              ...singleInclude(),
               _count: {
                 select: { trackGroups: { where: { deletedAt: null } } },
               },
