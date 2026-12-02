@@ -62,7 +62,7 @@ export const serializeSingleTrackIntoCanimus = (
     type: "track",
     name: track.title,
     url: `${releaseUrl}/tracks/${trackId}`,
-    id: trackId,
+    uid: trackId,
     duration: track.audio?.duration ?? metadata?.format?.duration,
     track: track.order,
     updated_date: track.updatedAt?.toISOString().split("T")[0],
@@ -86,6 +86,6 @@ export const serializeSingleDeletedTrackIntoCanimus = (
     type: "track",
     name: track.title,
     url: `${releaseUrl}/tracks/${trackId}`,
-    id: trackId,
+    uid: trackId,
   };
 };
