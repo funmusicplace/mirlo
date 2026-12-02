@@ -9,6 +9,7 @@ import {
   createProfile,
   createTrackGroup,
   createUser,
+  createUserTrackGroupPurchase,
 } from "../../utils";
 
 import prisma from "@mirlo/prisma";
@@ -196,6 +197,53 @@ describe("artists/{id}/redeemCode", () => {
 
       assert.equal(response.statusCode, 404);
       assert.equal(response.body.error, "Code not found or already used.");
+    });
+
+    it("should POST / not return the email owner's existing purchase details", async () => {
+      const { user } = await createUser({ email: "artist@artist.com" });
+      const profile = await createProfile(user.id);
+      const trackGroup = await createTrackGroup(profile.id);
+
+      const { user: owner } = await createUser({
+        email: "owner@fan.com",
+      });
+      const existing = await createUserTrackGroupPurchase(
+        owner.id,
+        trackGroup.id
+      );
+      await prisma.userTrackGroupPurchase.update({
+        where: {
+          userId_trackGroupId: {
+            userId: owner.id,
+            trackGroupId: trackGroup.id,
+          },
+        },
+        data: { message: "private note" },
+      });
+
+      await prisma.trackGroupDownloadCodes.create({
+        data: {
+          trackGroupId: trackGroup.id,
+          downloadCode: "asdf",
+          group: "press",
+        },
+      });
+
+      const response = await requestApp
+        .post(`artists/${profile.id}/redeemCode`)
+        .send({ code: "asdf", email: owner.email })
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      assert(response.body.singleDownloadToken);
+      assert.equal(response.body.user.email, owner.email);
+      assert.equal(response.body.transaction, undefined);
+      assert.equal(response.body.userTransactionId, undefined);
+      assert.equal(response.body.message, undefined);
+      assert.equal(response.body.userId, undefined);
+      assert(
+        !JSON.stringify(response.body).includes(existing.userTransactionId!)
+      );
     });
   });
 });

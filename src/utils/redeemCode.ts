@@ -1,4 +1,5 @@
 import prisma from "@mirlo/prisma";
+import { pick } from "lodash";
 
 import { serializeTrackGroupPurchase } from "../serializers/trackGroup";
 
@@ -112,6 +113,13 @@ export const redeemDownloadCode = async ({
 
   return {
     trackGroup: downloadCode.trackGroup,
-    purchase: purchase ? serializeTrackGroupPurchase(purchase) : purchase,
+    purchase: purchase
+      ? pick(serializeTrackGroupPurchase(purchase), [
+          "trackGroupId",
+          "singleDownloadToken",
+          "trackGroup",
+          "user.email",
+        ])
+      : purchase,
   };
 };
