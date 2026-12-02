@@ -10,7 +10,6 @@ import { Trans, useTranslation } from "react-i18next";
 import { useUpload } from "state/UploadContext";
 import { isTrackGroupPublished } from "utils/artist";
 import { useMatchMedia } from "utils/useMatchMedia";
-import useShow from "utils/useShow";
 
 import { bp } from "../../../../constants";
 import UploadArtistImage from "../../UploadArtistImage";
@@ -33,7 +32,6 @@ const AlbumFormContent: React.FC<{
 }> = ({ existingObject, reload, onSaveSuccess }) => {
   const { register, watch } = useFormContext<TrackGroupFormData>();
   const { t } = useTranslation("translation", { keyPrefix: "manageAlbum" });
-  const headerShow = useShow();
   const { imageQueue } = useUpload();
 
   const isCoverImageProcessing = imageQueue.some(
@@ -58,16 +56,10 @@ const AlbumFormContent: React.FC<{
 
   return (
     <>
-      {/* TODO: replace the z-1001 with a shared z-index design.
-          1001 is just one above AutoComplete (z-1000) so the tags dropdown
-          doesn't render over the sticky save bar when it opens. */}
       <AlbumFormActions
         existingObject={existingObject}
         reload={reload}
         onSaveSuccess={onSaveSuccess}
-        className={`sticky z-[1001] border-b border-(--mi-tint-x-color) transition-[top] duration-300 ${
-          headerShow === "down" ? "top-0" : "top-(--header-cover-sticky-height)"
-        }`}
       />
       <VisibilityRadio existingObject={existingObject} />
       <PreOrderSection
