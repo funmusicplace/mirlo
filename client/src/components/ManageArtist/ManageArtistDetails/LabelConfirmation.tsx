@@ -1,9 +1,9 @@
 import { css } from "@emotion/css";
 import { useQuery } from "@tanstack/react-query";
 import LoadingBlocks from "components/Artist/LoadingBlocks";
-import Box from "components/common/Box";
 import Button from "components/common/Button";
 import Table from "components/common/Table";
+import { ArtistFormSection } from "pages/manage/artists/{artistId}/customize/Index";
 import { queryArtistLabels, queryManagedArtist } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -38,9 +38,9 @@ const LabelConfirmation: React.FC = () => {
 
   if (isArtistLoading) {
     return (
-      <Box variant="info">
+      <ArtistFormSection>
         <LoadingBlocks />
-      </Box>
+      </ArtistFormSection>
     );
   }
 
@@ -49,9 +49,9 @@ const LabelConfirmation: React.FC = () => {
   }
 
   return (
-    <Box
+    <ArtistFormSection
       className={css`
-        margin-top: 1rem;
+        flex-direction: column;
 
         p {
           margin-bottom: 1rem;
@@ -130,7 +130,7 @@ const LabelConfirmation: React.FC = () => {
         </>
       )}
       <ArtistLabels refetch={refetch} />
-    </Box>
+    </ArtistFormSection>
   );
 };
 
