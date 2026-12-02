@@ -51,7 +51,6 @@ export default function () {
 
   GET.apiDoc = {
     summary: "Get list of fundraisers for admin filtering",
-    tags: ["Admin"],
     parameters: [
       {
         name: "limit",

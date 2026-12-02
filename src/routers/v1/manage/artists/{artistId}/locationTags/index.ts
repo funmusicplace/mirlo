@@ -20,7 +20,7 @@ export default function () {
       const profileId = parseInt(profileIdParam, 10);
 
       const locationTags = await prisma.profileLocationTag.findMany({
-        where: { profileId: profileId },
+        where: { profileId },
         include: { locationTag: true },
       });
 
@@ -33,7 +33,6 @@ export default function () {
 
   GET.apiDoc = {
     summary: "Get location tags for an artist",
-    tags: ["Artists", "Location Tags"],
     parameters: [
       {
         in: "path",
@@ -83,9 +82,9 @@ export default function () {
       // Create or ignore if already exists
       const result = await prisma.profileLocationTag.upsert({
         where: {
-          profileId_locationTagId: { profileId: profileId, locationTagId },
+          profileId_locationTagId: { profileId, locationTagId },
         },
-        create: { profileId: profileId, locationTagId },
+        create: { profileId, locationTagId },
         update: {},
         include: { locationTag: true },
       });
@@ -98,7 +97,6 @@ export default function () {
 
   POST.apiDoc = {
     summary: "Add a location tag to an artist",
-    tags: ["Artists", "Location Tags"],
     parameters: [
       {
         in: "path",

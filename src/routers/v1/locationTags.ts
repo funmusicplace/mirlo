@@ -55,7 +55,6 @@ export default function () {
 
   GET.apiDoc = {
     summary: "Get available location tags",
-    tags: ["Location Tags"],
     parameters: [
       {
         in: "query",

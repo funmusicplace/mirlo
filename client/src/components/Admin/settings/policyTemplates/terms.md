@@ -118,6 +118,15 @@ You can terminate your account at any time through your account settings. We may
 - Don't use any kind of software or device, whether manual or automated, to "crawl" or "spider" any part of the Site. Don't take apart or reverse engineer any aspect of {{instanceName}} in an effort to access things like source code, underlying ideas, or algorithms.
 - Our payment provider does not allow transactions for pornography or other sexually explicit material, nor for the other types of content its own terms prohibit.
 
+### 5c. Apps, Automated Tools and AI Agents
+
+These rules apply whether you act yourself or through software working for you, such as scripts, bots, browser extensions or AI agents. You are responsible for what those tools do with your account and on the Services.
+
+- Use the documented [API](/docs) to build apps and integrations, identified with an API key or a sign-in token issued by {{instanceName}}. Don't ask other users for their passwords.
+- Don't record, download or save audio streams, and don't work around the free plays, previews, play limits or purchase requirements that Artists set. These are how Artists get paid.
+- Don't bulk-collect content from the Services, or personal information about Artists, users or supporters.
+- Don't work around rate limits or other measures that protect the Services, for example by spreading requests over many accounts or addresses.
+
 ## 6. The Legal Stuff
 
 **Warranty Disclaimer.** YOU UNDERSTAND AND AGREE THAT THE {{instanceName}} SERVICE IS PROVIDED "AS IS" AND "AS AVAILABLE," WITHOUT EXPRESS OR IMPLIED WARRANTY OR CONDITION OF ANY KIND. {{instanceName}} SPECIFICALLY DISCLAIMS ANY AND ALL WARRANTIES AND CONDITIONS OF MERCHANTABILITY, NON-INFRINGEMENT, AND FITNESS FOR A PARTICULAR PURPOSE, AND ANY WARRANTIES IMPLIED BY ANY COURSE OF DEALING, COURSE OF PERFORMANCE, OR USAGE OF TRADE. {{instanceName}} DOES NOT WARRANT THAT THE SITE OR SERVICE IS FREE OF MALWARE OR OTHER HARMFUL COMPONENTS. IN ADDITION, {{instanceName}} MAKES NO REPRESENTATION NOR DOES IT WARRANT, ENDORSE, GUARANTEE, OR ASSUME RESPONSIBILITY FOR ANY THIRD PARTY APPLICATIONS (OR THE CONTENT THEREOF), ARTIST CONTENT, DEVICES OR ANY OTHER PRODUCT OR SERVICE ADVERTISED, PROMOTED OR OFFERED BY A THIRD PARTY ON OR THROUGH THE SERVICE OR ANY HYPERLINKED WEBSITE. NO ADVICE OR INFORMATION (ORAL OR WRITTEN) OBTAINED BY YOU FROM {{instanceName}} SHALL CREATE ANY WARRANTY. THIS SECTION APPLIES TO THE FULLEST EXTENT PERMITTED BY APPLICABLE LAW. THIS SECTION DOES NOT AFFECT YOUR STATUTORY RIGHTS AS A CONSUMER.

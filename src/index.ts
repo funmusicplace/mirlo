@@ -243,26 +243,30 @@ const sendClientFile = serveClientFile(
   path.join(__dirname, "..", "client", "dist")
 );
 
+const NON_HTML_PATH_PARTS = [
+  ".css",
+  ".js",
+  ".svg",
+  ".png",
+  ".jpg",
+  ".ico",
+  ".webp",
+  ".md",
+  ".pdf",
+  ".woff",
+  ".woff2",
+  ".ttf",
+  ".otf",
+  "robots.txt",
+  "llms.txt",
+];
+
+const NON_HTML_PATH_PREFIXES = ["/static/", "/v1"];
+
 const isHtmlPageRequest = (reqPath: string): boolean =>
   (reqPath.includes("index.html") || reqPath.startsWith("/")) &&
-  !(
-    reqPath.includes(".css") ||
-    reqPath.includes(".js") ||
-    reqPath.includes(".svg") ||
-    reqPath.includes(".png") ||
-    reqPath.includes(".jpg") ||
-    reqPath.includes(".ico") ||
-    reqPath.includes(".webp") ||
-    reqPath.includes(".md") ||
-    reqPath.includes(".pdf") ||
-    reqPath.includes(".woff") ||
-    reqPath.includes(".woff2") ||
-    reqPath.includes(".ttf") ||
-    reqPath.includes(".otf") ||
-    reqPath.includes("robots.txt") ||
-    reqPath.startsWith("/static/") ||
-    reqPath.startsWith("/v1")
-  );
+  !NON_HTML_PATH_PARTS.some((part) => reqPath.includes(part)) &&
+  !NON_HTML_PATH_PREFIXES.some((prefix) => reqPath.startsWith(prefix));
 
 const htmlRateLimiter = isDev
   ? undefined
