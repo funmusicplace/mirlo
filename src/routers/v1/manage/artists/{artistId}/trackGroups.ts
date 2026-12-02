@@ -3,14 +3,14 @@ import { NextFunction, Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
 import {
-  artistBelongsToLoggedInUser,
+  profileBelongsToLoggedInUser,
   canUserCreateArtistContent,
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
 import { processSingleTrackGroup } from "../../../../../serializers/trackGroup";
 import {
-  getPlatformFeeForArtist,
+  getPlatformFeeForProfile,
   whereForAllProfilesUserCanAddReleasesFor,
 } from "../../../../../utils/artist";
 import { AppError } from "../../../../../utils/error";
@@ -35,10 +35,10 @@ const slugForNewRelease = async (
 
 export default function () {
   const operations = {
-    GET: [userAuthenticated, artistBelongsToLoggedInUser, GET],
+    GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
     POST: [
       userOrAppAuthenticated,
-      artistBelongsToLoggedInUser,
+      profileBelongsToLoggedInUser,
       canUserCreateArtistContent,
       POST,
     ],
@@ -203,7 +203,7 @@ export default function () {
           paymentToUser: paymentToUserId
             ? { connect: { id: paymentToUserId } }
             : undefined,
-          platformPercent: await getPlatformFeeForArtist(artist.id),
+          platformPercent: await getPlatformFeeForProfile(artist.id),
           releaseDate: releaseDate ? new Date(releaseDate) : undefined,
           adminEnabled: true,
           urlSlug: freeSlug,

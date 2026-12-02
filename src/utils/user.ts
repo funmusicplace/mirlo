@@ -7,7 +7,7 @@ import logger from "../logger";
 import { serializeUser } from "../serializers/user";
 
 import {
-  deleteArtist,
+  deleteProfile,
   deleteStripeSubscriptions,
   getEditableProfileIds,
 } from "./artist";
@@ -141,7 +141,7 @@ export const deleteUser = async (userId: number) => {
   });
 
   await Promise.all(
-    userArtists.map((artist) => deleteArtist(Number(userId), artist.id))
+    userArtists.map((artist) => deleteProfile(Number(userId), artist.id))
   );
 
   await deleteStripeSubscriptions({ userId });

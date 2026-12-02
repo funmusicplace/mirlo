@@ -6,7 +6,7 @@ import {
   userAuthenticated,
   userHasPermission,
 } from "../../../../auth/passport";
-import { processSingleArtist } from "../../../../serializers/artist";
+import { serializeProfile } from "../../../../serializers/artist";
 
 export default function () {
   const operations = {
@@ -56,7 +56,7 @@ export default function () {
         },
       });
       res.json({
-        results: artists.map((artist) => processSingleArtist(artist)),
+        results: artists.map((artist) => serializeProfile(artist)),
         total: itemCount,
       });
     } catch (e) {

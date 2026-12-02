@@ -6,7 +6,7 @@ import {
   userHasPermission,
 } from "../../../../auth/passport";
 import { sendMailQueue } from "../../../../queues/send-mail-queue";
-import { deleteArtist } from "../../../../utils/artist";
+import { deleteProfile } from "../../../../utils/artist";
 
 export default function () {
   const operations = {
@@ -115,7 +115,7 @@ export default function () {
       if (!artist) {
         return res.status(404).json({ message: "Artist not found" });
       }
-      await deleteArtist(artist.userId, Number(id));
+      await deleteProfile(artist.userId, Number(id));
       res.json({ message: "Success" });
     } catch (e) {
       next(e);

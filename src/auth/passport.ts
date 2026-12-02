@@ -632,11 +632,3 @@ export const trackBelongsToLoggedInUser = async (
 };
 
 export default passport;
-
-/**
- * Artist-named aliases kept so callers can migrate to the profile naming a
- * domain at a time. Removed once nothing imports them.
- */
-export const canUserCreateArtists = canUserCreateProfiles;
-export const artistEditableByUser = profileEditableByUser;
-export const artistBelongsToLoggedInUser = profileBelongsToLoggedInUser;

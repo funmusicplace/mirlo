@@ -4,7 +4,7 @@ import { NextFunction, Request, Response } from "express";
 import { userLoggedInWithoutRedirect } from "../../../../auth/passport";
 import { processSingleTrackGroup } from "../../../../serializers/trackGroup";
 import {
-  findArtistIdForURLSlug,
+  findProfileIdForURLSlug,
   whereForAllProfilesUserCanEdit,
 } from "../../../../utils/artist";
 import { trackGroupArtistsInclude } from "../../../../utils/releaseArtists";
@@ -24,7 +24,7 @@ export default function () {
     const loggedInUser = req.user;
 
     try {
-      const artistId = await findArtistIdForURLSlug(id);
+      const artistId = await findProfileIdForURLSlug(id);
       const labelProfile = await prisma.profile.findFirst({
         where: {
           id: artistId,

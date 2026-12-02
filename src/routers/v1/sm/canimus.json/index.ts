@@ -12,7 +12,7 @@ import {
   canimusReleaseUrl,
   serializeSingleDeletedTrackGroupIntoCanimus,
 } from "../../../../serializers/trackGroup";
-import { federatedArtistAtSomePoint } from "../../../../utils/artist";
+import { federatedProfileAtSomePoint } from "../../../../utils/artist";
 import {
   listedProfileInclude,
   whereForListedProfile,
@@ -63,7 +63,7 @@ export default function () {
           description: `skip must be 0 or more, and take must be between 1 and ${MAX_FULL_CATALOG_TAKE} for the full catalogue`,
         });
       }
-      const listedAtSomePoint = fullCatalog ? {} : federatedArtistAtSomePoint;
+      const listedAtSomePoint = fullCatalog ? {} : federatedProfileAtSomePoint;
 
       const listedArtist = whereForListedProfile(fullCatalog);
 
