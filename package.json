@@ -11,8 +11,9 @@
     "api:build": "yarn workspace @mirlo/prisma build && tsc -p tsconfig.build.json",
     "api:start:prod": "node --conditions=mirlo-dist --enable-source-maps dist/index.js",
     "prepare": "husky",
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix",
+    "lint": "node scripts/lint-changed.mjs --base origin/main",
+    "lint:fix": "node scripts/lint-changed.mjs --base origin/main --fix",
+    "lint:all": "eslint .",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
@@ -153,7 +154,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
+      "node scripts/lint-changed.mjs --fix",
       "prettier --write"
     ],
     "*.{json,md,yml,yaml,css}": "prettier --write"
