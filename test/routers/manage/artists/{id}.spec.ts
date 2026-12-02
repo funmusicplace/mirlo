@@ -57,6 +57,27 @@ describe("manage/artists/{artistId}", () => {
       assert.equal(await canImport(), true);
     });
 
+    it("should not return label users' emails", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const { user: labelUser } = await createUser({ email: "label@test.com" });
+      const profile = await createProfile(user.id);
+      await createArtistLabel({
+        artistId: profile.id,
+        labelUserId: labelUser.id,
+        isArtistApproved: true,
+        isLabelApproved: true,
+      });
+
+      const response = await requestApp
+        .get(`manage/artists/${profile.id}`)
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.statusCode, 200);
+      const [label] = response.body.result.artistLabels;
+      assert.equal(label.labelUserId, labelUser.id);
+      assert.equal(label.labelUser.email, undefined);
+    });
+
     it("should not return artist for logged in user if not owned", async () => {
       const { user } = await createUser({ email: "test@testcom" });
       const { accessToken: otherAccessToken } = await createUser({
