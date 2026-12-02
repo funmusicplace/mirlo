@@ -16,10 +16,7 @@ import routes from "./routes";
 import { dedupeQueryParams } from "./utils/dedupeQueryParams";
 import errorHandler from "./utils/error";
 import { parseTextQuery } from "./utils/plainInput";
-import {
-  sanitizeHeadersForLogs,
-  sanitizeBodyForLogs,
-} from "./utils/requestLogging";
+import { formatApiRequestForLogs } from "./utils/requestLogging";
 import { stripNullBytesFromObject } from "./utils/sanitize";
 const isDev = process.env.NODE_ENV === "development";
 
@@ -72,11 +69,7 @@ apiApp.use((req, res, next) => {
   // @ts-ignore - Create child logger with request ID
   const log = req.logger || logger;
   // Basic logging for API requests
-  const sanitizedHeaders = sanitizeHeadersForLogs(req.headers);
-  const sanitizedBody = sanitizeBodyForLogs(req.body);
-  log.info(
-    `API: ${req.method} ${req.path} - query: ${JSON.stringify(req.query)} - body: ${JSON.stringify(sanitizedBody)} - headers: ${JSON.stringify(sanitizedHeaders)}`
-  );
+  log.info(formatApiRequestForLogs(req));
   next();
 });
 
