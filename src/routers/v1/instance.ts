@@ -101,6 +101,11 @@ export default function () {
                   type: "string",
                   enum: [...SPLASH_TEXT_POSITIONS],
                 },
+                supportMessage: {
+                  type: "string",
+                  description:
+                    "Null when the admin left it empty, so the client shows its translated default.",
+                },
                 fonts: {
                   type: "object",
                   description:

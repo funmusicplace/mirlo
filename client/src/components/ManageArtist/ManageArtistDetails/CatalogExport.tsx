@@ -10,14 +10,17 @@ import {
   queryCatalogExport,
   usePrepareCatalogExportMutation,
 } from "queries/catalogExport";
+import { queryInstanceArtist } from "queries/settings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { RiDownloadLine } from "react-icons/ri";
 import api from "services/api";
 import useErrorHandler from "services/useErrorHandler";
+import { getArtistUrl } from "utils/artist";
 import { formatFileSize } from "utils/formatFileSize";
 
 import CatalogExportReleaseRow from "./CatalogExportReleaseRow";
+import CatalogExportSupportModal from "./CatalogExportSupportModal";
 
 const NEEDS_ATTENTION = ["FAILED", "OUTDATED", "QUEUED"];
 const PREVIEW_RELEASE_COUNT = 10;
@@ -35,6 +38,8 @@ const CatalogExport: React.FC<{ artistId: number }> = ({ artistId }) => {
     queryCatalogExport(artistId, format)
   );
   const { mutateAsync: prepare, isPending } = usePrepareCatalogExportMutation();
+  const { data: instanceArtist } = useQuery(queryInstanceArtist());
+  const [isSupportOpen, setIsSupportOpen] = React.useState(false);
 
   const releasesWithAudio =
     catalogExport?.releases.filter(
@@ -87,18 +92,25 @@ const CatalogExport: React.FC<{ artistId: number }> = ({ artistId }) => {
 
   const wasPending = React.useRef(false);
   React.useEffect(() => {
-    if (wasPending.current && !isPending) {
+    if (wasPending.current && !isPending && !isSupportOpen) {
       controlsRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
     }
     wasPending.current = isPending;
-  }, [isPending]);
+  }, [isPending, isSupportOpen]);
 
   const onPrepare = async () => {
+    setIsSupportOpen(!!instanceArtist);
     try {
       await prepare({ artistId, format });
     } catch (e) {
+      setIsSupportOpen(false);
       errorHandler(e);
     }
+  };
+
+  const onCloseSupport = () => {
+    setIsSupportOpen(false);
+    controlsRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
   };
 
   const onDownload = async () => {
@@ -209,6 +221,13 @@ const CatalogExport: React.FC<{ artistId: number }> = ({ artistId }) => {
             </div>
           )}
         </>
+      )}
+      {instanceArtist && (
+        <CatalogExportSupportModal
+          open={isSupportOpen}
+          supportUrl={`${getArtistUrl(instanceArtist)}/support`}
+          onClose={onCloseSupport}
+        />
       )}
     </section>
   );

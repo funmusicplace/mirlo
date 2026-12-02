@@ -44,6 +44,7 @@ export type InstanceSettings = {
   splashTitle: string | null;
   splashSubtitle: string | null;
   splashTextPosition: SplashTextPosition;
+  supportMessage: string | null;
   fonts: { heading: SerializedFont | null; body: SerializedFont | null };
 };
 
@@ -104,6 +105,7 @@ export const serializeInstanceSettings = (
     splashTextPosition: isSplashTextPosition(splashTextPosition)
       ? splashTextPosition
       : "center",
+    supportMessage: customization?.supportMessage?.trim() || null,
     fonts: {
       heading: serializeOptionalFont(settings.headingFont),
       body: serializeOptionalFont(settings.bodyFont),

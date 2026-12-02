@@ -58,6 +58,7 @@ declare global {
         splashTitle?: string;
         splashSubtitle?: string;
         splashTextPosition?: "left" | "center" | "right";
+        supportMessage?: string;
         colors?: {
           button?: string;
           buttonText?: string;

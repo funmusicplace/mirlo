@@ -12,6 +12,7 @@ import { clearPageCache } from "../../../utils/pageCache";
 import { sendSecurityAlert } from "../../../utils/securityAlerts";
 import {
   getSiteSettings,
+  MAX_SUPPORT_MESSAGE_LENGTH,
   resolveFromEmail,
   SettingsType,
 } from "../../../utils/settings";
@@ -166,6 +167,18 @@ export default function () {
       const incomingSplashTitle = settings?.instanceCustomization?.splashTitle;
       const incomingSplashSubtitle =
         settings?.instanceCustomization?.splashSubtitle;
+      const incomingSupportMessage =
+        settings?.instanceCustomization?.supportMessage;
+      if (
+        incomingSupportMessage !== undefined &&
+        (typeof incomingSupportMessage !== "string" ||
+          incomingSupportMessage.trim().length > MAX_SUPPORT_MESSAGE_LENGTH)
+      ) {
+        throw new AppError({
+          httpCode: 400,
+          description: `The support message must be text of ${MAX_SUPPORT_MESSAGE_LENGTH} characters or fewer`,
+        });
+      }
       if (
         hasStoredContactEmail &&
         settings &&
@@ -208,6 +221,9 @@ export default function () {
             }),
             ...(typeof incomingSplashSubtitle === "string" && {
               splashSubtitle: incomingSplashSubtitle.trim(),
+            }),
+            ...(typeof incomingSupportMessage === "string" && {
+              supportMessage: incomingSupportMessage.trim(),
             }),
           },
         }),

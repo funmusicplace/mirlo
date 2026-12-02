@@ -4,11 +4,14 @@ import userEvent from "@testing-library/user-event";
 import React from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const { get, post, downloadFile } = vi.hoisted(() => ({
-  get: vi.fn(),
-  post: vi.fn(),
-  downloadFile: vi.fn(),
-}));
+const { get, post, downloadFile, fetchInstanceArtist, useInstanceSettings } =
+  vi.hoisted(() => ({
+    get: vi.fn(),
+    post: vi.fn(),
+    downloadFile: vi.fn(),
+    fetchInstanceArtist: vi.fn(),
+    useInstanceSettings: vi.fn(),
+  }));
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -18,6 +21,13 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 vi.mock("queries/fetch/fetchWrapper", () => ({ get, post }));
+vi.mock("queries/settings", () => ({
+  queryInstanceArtist: () => ({
+    queryKey: ["fetchInstanceArtist"],
+    queryFn: fetchInstanceArtist,
+  }),
+}));
+vi.mock("queries/instanceSettings", () => ({ useInstanceSettings }));
 vi.mock("services/api", () => ({ default: { downloadFile } }));
 vi.mock("services/useErrorHandler", () => ({ default: () => vi.fn() }));
 vi.mock("components/Artist/ArtistButtons", () => ({
@@ -25,6 +35,11 @@ vi.mock("components/Artist/ArtistButtons", () => ({
     <button type={type} onClick={onClick}>
       {children}
     </button>
+  ),
+  ArtistButtonAnchor: ({ children, href, target }: any) => (
+    <a href={href} target={target}>
+      {children}
+    </a>
   ),
 }));
 
@@ -57,6 +72,8 @@ const renderBlock = () =>
 describe("CatalogExport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fetchInstanceArtist.mockResolvedValue(null);
+    useInstanceSettings.mockReturnValue({ supportMessage: null });
   });
 
   test("shows only the prepare button before any export", async () => {
@@ -165,5 +182,56 @@ describe("CatalogExport", () => {
     });
     expect(await screen.findByText("statusQueued")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "prepare" })).toHaveFocus();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("asks for support while preparing, then gives focus back to the button", async () => {
+    fetchInstanceArtist.mockResolvedValue({ id: 1, urlSlug: "mirlo" });
+    get.mockResolvedValue({ result: null });
+    post.mockResolvedValue({ result: exportWith("PREPARING", ["QUEUED"]) });
+    renderBlock();
+
+    await waitFor(() => expect(fetchInstanceArtist).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "prepare" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("supportMessage");
+    const support = screen.getByRole("link", { name: "supportButton" });
+    expect(support).toHaveAttribute("href", "/mirlo/support");
+    expect(support).toHaveAttribute("target", "_blank");
+
+    await userEvent.click(screen.getByRole("button", { name: "supportClose" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "prepare" })).toHaveFocus();
+  });
+
+  test("shows the support message the admin wrote instead of the default", async () => {
+    fetchInstanceArtist.mockResolvedValue({ id: 1, urlSlug: "mirlo" });
+    useInstanceSettings.mockReturnValue({ supportMessage: "Please help us." });
+    get.mockResolvedValue({ result: null });
+    post.mockResolvedValue({ result: exportWith("PREPARING", ["QUEUED"]) });
+    renderBlock();
+
+    await waitFor(() => expect(fetchInstanceArtist).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "prepare" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Please help us.");
+    expect(dialog).not.toHaveTextContent("supportMessage");
+  });
+
+  test("closes the support message when preparing fails", async () => {
+    fetchInstanceArtist.mockResolvedValue({ id: 1, urlSlug: "mirlo" });
+    get.mockResolvedValue({ result: null });
+    post.mockRejectedValue(new Error("nope"));
+    renderBlock();
+
+    await waitFor(() => expect(fetchInstanceArtist).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole("button", { name: "prepare" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    );
   });
 });

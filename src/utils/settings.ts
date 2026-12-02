@@ -33,6 +33,8 @@ const defaultSettings = {
 
 export const DEFAULT_INSTANCE_NAME = "Mirlo";
 
+export const MAX_SUPPORT_MESSAGE_LENGTH = 1000;
+
 export const resolveInstanceName = (settings: SettingsType): string =>
   settings.settings?.instanceCustomization?.title?.trim() ||
   DEFAULT_INSTANCE_NAME;

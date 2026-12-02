@@ -58,6 +58,7 @@ interface InstanceSettings {
   splashTitle?: string | null;
   splashSubtitle?: string | null;
   splashTextPosition?: SplashTextPosition;
+  supportMessage?: string | null;
   fonts: { heading: Font | null; body: Font | null };
 }
 
@@ -89,6 +90,7 @@ interface SettingsFromAPI {
       splashTitle?: string;
       splashSubtitle?: string;
       splashTextPosition?: SplashTextPosition;
+      supportMessage?: string;
     };
     stripe?: {
       key?: string;

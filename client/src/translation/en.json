@@ -2026,6 +2026,8 @@
     "chooseInstanceArtist": "Choose the instance artist",
     "removeInstanceArtist": "Remove",
     "instanceArtistMissing": "The saved artist (#{{id}}) no longer exists.",
+    "supportMessage": "Support message",
+    "supportMessageHint": "Shown when an artist prepares a download of their whole catalogue. Leave empty to use the default message, which is translated into every language.",
     "colors": "Colors",
     "colorButton": "Button color",
     "colorButtonText": "Button text color",
@@ -2622,7 +2624,11 @@
     "archiveExpired": "Your archive has expired. Prepare it again to download your music.",
     "releasesChanged": "Some releases changed since this archive was built. You need to prepare it again to include the changes.",
     "seeAllReleases": "See all {{count}} releases",
-    "showFewerReleases": "Show fewer releases"
+    "showFewerReleases": "Show fewer releases",
+    "supportTitle": "Your files are being prepared",
+    "supportMessage": "While we put your files together, a quick reminder: {{instanceName}} is a free service, but storing music and serving large downloads like this one has a real cost. If you have the capacity, a one-time tip or a monthly contribution goes a long way toward keeping {{instanceName}} running.",
+    "supportButton": "Support {{instanceName}}",
+    "supportClose": "Close"
   },
   "manageArtistTools": {
     "downloadCodes": "Promo codes",

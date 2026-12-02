@@ -23,6 +23,7 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettings = {
   splashTitle: null,
   splashSubtitle: null,
   splashTextPosition: "center",
+  supportMessage: null,
   fonts: { heading: null, body: null },
 };
 
