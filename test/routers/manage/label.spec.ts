@@ -5,7 +5,13 @@ dotenv.config();
 import { describe, it, beforeEach } from "mocha";
 
 import prisma from "@mirlo/prisma";
-import { clearTables, createProfile, createUser } from "../../utils";
+import {
+  clearTables,
+  createProfile,
+  createTier,
+  createTrackGroup,
+  createUser,
+} from "../../utils";
 import { requestApp } from "../utils";
 
 describe("manage/label", () => {
@@ -72,6 +78,48 @@ describe("manage/label", () => {
       );
       assert.equal(ids.length, 1);
       assert.equal(ids[0], liveArtist.id);
+    });
+
+    it("should not return an artist's unlisted releases or hidden tiers", async () => {
+      const { user: labelUser, accessToken } = await createUser({
+        email: "nosy-label@example.com",
+      });
+      const { user: artistUser } = await createUser({
+        email: "private-artist@example.com",
+      });
+      const artist = await createProfile(artistUser.id, {
+        name: "Private Artist",
+        urlSlug: "private-artist",
+      });
+      await createTrackGroup(artist.id, {
+        title: "Unlisted",
+        isPublic: false,
+      });
+      await createTier(artist.id, {
+        name: "Hidden tier",
+        hiddenAt: new Date(),
+      });
+
+      await prisma.artistLabel.create({
+        data: {
+          labelUserId: labelUser.id,
+          artistId: artist.id,
+          isLabelApproved: true,
+          isArtistApproved: false,
+        },
+      });
+
+      const response = await requestApp
+        .get("manage/label")
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.status, 200);
+      assert.equal(response.body.results.length, 1);
+      const result = response.body.results[0].artist;
+      assert.equal(result.id, artist.id);
+      assert.deepEqual(result.trackGroups, []);
+      assert.deepEqual(result.subscriptionTiers, []);
     });
 
     it("returns roster artists in orderIndex order, NULLs last", async () => {
