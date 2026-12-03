@@ -31,7 +31,9 @@ const lines = (output) => output.split("\n").filter(Boolean);
 
 const listFiles = () => {
   if (positionals.length) {
-    return positionals.map((file) => path.relative(root, path.resolve(file)));
+    return positionals.map((file) =>
+      path.relative(root, path.resolve(file)).split(path.sep).join("/")
+    );
   }
   return [
     ...lines(git("diff", "--name-only", "--diff-filter=ACMR", mergeBase)),
