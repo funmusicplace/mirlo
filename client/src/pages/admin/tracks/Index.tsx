@@ -67,7 +67,7 @@ export const Index: React.FC = () => {
   return (
     <WidthContainer variant="big" justify="center" className="grow p-4">
       <div className="flex justify-between align-center">
-        <h3>Tracks</h3>
+        <h2>Tracks</h2>
         <ButtonLink to="/manage/bulk-track-upload">
           {t("bulkTrackUpload")}
         </ButtonLink>

@@ -78,9 +78,9 @@ export const Index: React.FC = () => {
         flex-grow: 1;
       `}
     >
-      <h3>Subscriptions</h3>
+      <h2>Subscriptions</h2>
       <Filters />
-      <h4>Totals</h4>
+      <h3>Totals</h3>
       <Table
         className={css`
           margin-bottom: 2rem;

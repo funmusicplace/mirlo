@@ -140,7 +140,7 @@ const Index: React.FC = () => {
 
   return (
     <WidthContainer variant="big" justify="center" className="p-4">
-      <h3>{t("clients")}</h3>
+      <h2>{t("clients")}</h2>
       <p>{t("clientsDescription")}</p>
 
       <form onSubmit={handleSubmit(onCreate)}>

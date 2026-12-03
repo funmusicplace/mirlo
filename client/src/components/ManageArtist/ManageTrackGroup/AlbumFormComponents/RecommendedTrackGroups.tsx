@@ -119,12 +119,12 @@ const RecommendedTrackGroups: React.FC<{
       <h2>{t("recommendedAlbums")}</h2>
 
       {(results?.length ?? 0) > 0 && (
-        <div className="mb-8">
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4 mt-4">
+        <div className="mb-6">
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-5">
             {results?.map((rec: TrackGroup) => (
               <li
                 key={rec.id}
-                className="relative border border-(--mi-tint-x-color) rounded p-2 flex flex-col gap-2"
+                className="relative border border-(--mi-tint-x-color) rounded p-3 flex flex-col gap-3"
               >
                 {rec.cover?.sizes?.[300] && (
                   <img
@@ -141,6 +141,7 @@ const RecommendedTrackGroups: React.FC<{
                 </div>
                 <ArtistButton
                   type="button"
+                  size="compact"
                   onClick={() => handleRemoveRecommendation(rec.id)}
                   isLoading={removeMutation.isPending}
                   startIcon={<FaTrash />}
@@ -157,6 +158,7 @@ const RecommendedTrackGroups: React.FC<{
       <div>
         <ArtistButton
           wrap
+          size="compact"
           type="button"
           onClick={() => setOpen(true)}
           isLoading={addMutation.isPending}

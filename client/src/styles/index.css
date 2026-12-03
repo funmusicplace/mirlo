@@ -88,8 +88,8 @@ h1:focus {
 h1,
 .h1 {
   word-break: break-word;
-  font-size: 2.5rem;
-  line-height: 3rem;
+  font-size: 2rem;
+  line-height: 2.5rem;
   font-weight: normal;
   margin-bottom: unset;
 
@@ -100,16 +100,16 @@ h1,
 
 h2,
 .h2 {
-  font-size: 1.6rem;
-  line-height: 1.8rem;
+  font-size: 1.375rem;
+  line-height: 1.75rem;
   font-weight: normal;
-  margin-bottom: 0.7rem;
+  margin-bottom: 1.25rem;
 }
 
 h3,
 .h3 {
-  font-size: 1.4rem;
-  line-height: unset;
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
   font-weight: normal;
   margin-bottom: unset;
 }
@@ -141,18 +141,18 @@ h6,
 @media (max-width: 768px) {
   h1,
   .h1 {
-    font-size: 2rem;
-    line-height: 2.5rem;
+    font-size: 1.625rem;
+    line-height: 2rem;
   }
 
   h2,
   .h2 {
-    font-size: 1.3rem;
-    margin-bottom: 0.5rem;
+    font-size: 1.25rem;
+    line-height: 1.625rem;
+    margin-bottom: 1rem;
   }
   h3,
   .h3 {
-    font-size: 1.2rem;
     padding-bottom: 1rem;
   }
   h4,
@@ -269,14 +269,14 @@ button {
   font-weight: 500;
   color: var(--mi-secondary-text-color);
   border-bottom: 1px solid var(--mi-tint-x-color);
-  padding: 0.5rem 0.85rem 0.85rem;
-  font-size: var(--mi-font-size-small);
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
 }
 .mi-table td {
-  padding: 0.1rem 0.4rem;
+  padding: 0.625rem 0.75rem;
   margin: 0;
-  line-height: 1.5;
-  font-size: var(--mi-font-size-small);
+  line-height: 1.4;
+  font-size: 0.9375rem;
 }
 .mi-table tbody tr:nth-child(odd) {
   background-color: var(--mi-button-tint-color);
@@ -291,10 +291,8 @@ button {
 }
 
 @media screen and (max-width: 768px) {
-  .mi-table th {
-    padding: 0.4rem 0.7rem 0.65rem;
-  }
+  .mi-table th,
   .mi-table td {
-    padding: 0.55rem 0.7rem;
+    padding: 0.5rem;
   }
 }

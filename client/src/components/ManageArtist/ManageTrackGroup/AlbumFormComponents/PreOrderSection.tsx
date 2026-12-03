@@ -1,9 +1,9 @@
 import Button from "components/common/Button";
 import { CheckBoxLabel } from "components/common/FormCheckbox";
+import FormSection from "components/common/FormSection";
 import { InputEl } from "components/common/Input";
 import { Modal } from "components/common/Modal";
 import { Toggle } from "components/common/Toggle";
-import { FormSection } from "pages/manage/artists/{artistId}/release/{trackGroupId}/Index";
 import { useBulkSetTracksIsPreviewMutation } from "queries/trackGroups";
 import React from "react";
 import { useFormContext } from "react-hook-form";

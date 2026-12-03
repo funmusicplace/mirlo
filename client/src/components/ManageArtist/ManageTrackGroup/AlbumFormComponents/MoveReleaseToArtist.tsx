@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import FormComponent from "components/common/FormComponent";
+import FormSection from "components/common/FormSection";
 import { SelectEl } from "components/common/Select";
-import { FormSection } from "pages/manage/artists/{artistId}/release/{trackGroupId}/Index";
 import { queryManagedArtists } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -72,7 +72,7 @@ const MoveReleaseToArtist: React.FC<{
       <FormComponent>
         <label htmlFor="select-move-release">{t("moveReleaseToArtist")}</label>
         <small className="block mb-2">{t("moveReleaseToArtistHint")}</small>
-        <div className="flex flex-wrap gap-2 items-center">
+        <div className="flex flex-wrap gap-3 items-center">
           <SelectEl
             id="select-move-release"
             className="w-auto!"
@@ -88,6 +88,7 @@ const MoveReleaseToArtist: React.FC<{
           </SelectEl>
           <ArtistButton
             type="button"
+            size="compact"
             variant="outlined"
             disabled={!chosenArtistId}
             isLoading={isMoving}

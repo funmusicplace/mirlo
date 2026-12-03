@@ -50,7 +50,7 @@ export default function Index() {
     >
       <Filters />
 
-      <h4>Total Pledges: {total}</h4>
+      <h3>Total Pledges: {total}</h3>
 
       {pledgesLoading ? (
         <p>Loading pledges...</p>

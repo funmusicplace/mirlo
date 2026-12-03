@@ -26,7 +26,7 @@ export const Index: React.FC = () => {
         flex-grow: 1;
       `}
     >
-      <h3>Licenses</h3>
+      <h2>Licenses</h2>
       <LicenseForm callback={callback} />
       {results.length > 0 && (
         <Table>

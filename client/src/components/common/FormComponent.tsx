@@ -3,8 +3,7 @@ import { bp } from "../../constants";
 
 const FormComponent = styled.div<{ direction?: "row" | "column" }>`
   margin-bottom: 1.5rem;
-  margin-top: 0.45rem;
-  gap: 0.5rem;
+  gap: 0.375rem;
 
   display: flex;
   flex-direction: column;
@@ -26,7 +25,6 @@ const FormComponent = styled.div<{ direction?: "row" | "column" }>`
 
   input {
     border: var(--mi-border);
-    margin-bottom: 0.25rem;
   }
 
   .inline-button {
@@ -43,13 +41,12 @@ const FormComponent = styled.div<{ direction?: "row" | "column" }>`
     border: var(--mi-border);
   }
 
-  input + small,
-  textarea + small {
-    margin-top: -0.5rem;
+  small {
+    max-width: 65ch;
   }
 
   label {
-    font-size: 1rem;
+    font-size: 0.9375rem;
     margin-bottom: 0rem;
 
     font-weight: 600;

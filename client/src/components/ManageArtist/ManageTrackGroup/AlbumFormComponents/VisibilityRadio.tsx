@@ -1,5 +1,5 @@
+import FormSection from "components/common/FormSection";
 import { InputEl } from "components/common/Input";
-import { FormSection } from "pages/manage/artists/{artistId}/release/{trackGroupId}/Index";
 import React from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -19,7 +19,7 @@ const VisibilityRadio: React.FC<{
 
   return (
     <FormSection>
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex flex-col gap-4">
         <legend>
           <h2>{t(isPublished ? "visibilityPublished" : "visibility")}</h2>
         </legend>
@@ -38,7 +38,7 @@ const VisibilityRadio: React.FC<{
           />
           <div>
             <span className="font-medium">{t("visibilityPublicLabel")}</span>
-            <small id="hint-visibility-public" className="block mt-1">
+            <small id="hint-visibility-public" className="block mt-0.5">
               {t(
                 !isPublished
                   ? "visibilityPublicHint"
@@ -65,7 +65,7 @@ const VisibilityRadio: React.FC<{
           />
           <div>
             <span className="font-medium">{t("visibilityPrivateLabel")}</span>
-            <small id="hint-visibility-private" className="block mt-1">
+            <small id="hint-visibility-private" className="block mt-0.5">
               {t(
                 isPublished
                   ? "visibilityPrivateHintPublished"

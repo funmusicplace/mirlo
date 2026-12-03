@@ -48,7 +48,7 @@ export const Index: React.FC = () => {
   return (
     <WidthContainer variant="big" justify="center" className="p-4 grow">
       <div className="flex items-center justify-between gap-2 mb-4">
-        <h3>{t("users")}</h3>
+        <h2>{t("users")}</h2>
         <Button startIcon={<FaPlus />} onClick={() => setShowAddUsers(true)}>
           {t("addUsers")}
         </Button>

@@ -48,9 +48,9 @@ export const Index: React.FC = () => {
 
   return (
     <WidthContainer variant="big" justify="center" className="p-4 grow">
-      <h3>Artists</h3>
+      <h2>Artists</h2>
       <Filters />
-      <h4>Total results: {total}</h4>
+      <h3>Total results: {total}</h3>
       {results.length > 0 && (
         <Table>
           <thead>

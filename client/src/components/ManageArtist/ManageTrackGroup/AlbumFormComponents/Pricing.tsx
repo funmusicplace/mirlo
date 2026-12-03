@@ -2,10 +2,10 @@ import { css } from "@emotion/css";
 import ArtistRouterLink from "components/Artist/ArtistButtons";
 import FormComponent from "components/common/FormComponent";
 import FormError from "components/common/FormError";
+import FormSection from "components/common/FormSection";
 import { InputEl } from "components/common/Input";
 import { getCurrencySymbol } from "components/common/Money";
 import SegmentedRadioGroup from "components/common/SegmentedRadioGroup";
-import { FormSection } from "pages/manage/artists/{artistId}/release/{trackGroupId}/Index";
 import { TrackGroupFormData } from "pages/manage/artists/{artistId}/release/{trackGroupId}/Index";
 import React from "react";
 import { useController, useFormContext } from "react-hook-form";
@@ -191,13 +191,13 @@ const Pricing: React.FC<{
                 {...register("minPrice", { min: 0 })}
               />
             </div>
-            <small id="hint-minimum-price-access" className="max-w-[72ch]">
+            <small id="hint-minimum-price-access">
               {artist.maxFreePlays
                 ? t("pricingHelpWithLimit", { count: artist.maxFreePlays })
                 : t("pricingHelp")}
             </small>
             {errors.minPrice && <FormError>{t("priceZeroOrMore")}</FormError>}
-            <small id="hint-minimum-price-currency" className="max-w-[72ch]">
+            <small id="hint-minimum-price-currency">
               {t("currencyIsSetOnManageArtist")}
             </small>
           </FormComponent>
@@ -234,10 +234,10 @@ const Pricing: React.FC<{
                 {...register("suggestedPrice", { min: minPrice })}
               />
             </div>
-            <small id="hint-suggested-price" className="max-w-[72ch]">
+            <small id="hint-suggested-price">
               {t("suggestedPriceDescription")}
             </small>
-            <small id="hint-suggested-price-clarifier" className="max-w-[72ch]">
+            <small id="hint-suggested-price-clarifier">
               {t("suggestedPriceDescriptionClarifier")}
             </small>
           </FormComponent>
@@ -259,7 +259,7 @@ const Pricing: React.FC<{
           )}
         <AlbumPaymentReceiver />
       </div>
-      <div className="w-full flex flex-col gap-2 border-1 border-(--mi-tint-x-color) px-4 py-3">
+      <div className="w-full flex flex-col gap-2 border-1 border-(--mi-tint-x-color) px-6 py-5 mt-6">
         {!isAlbumGettable && <p>{t("albumNotAvailableForPurchase")}</p>}
         {artistHasTiersThatGrantThisAlbum.length > 0 && (
           <p>

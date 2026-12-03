@@ -61,10 +61,10 @@ export const Index: React.FC = () => {
         flex-grow: 1;
       `}
     >
-      <h3>Purchases</h3>
+      <h2>Purchases</h2>
       <Filters />
 
-      <h4>Totals</h4>
+      <h3>Totals</h3>
       <Table
         className={css`
           margin-bottom: 2rem;
@@ -87,7 +87,7 @@ export const Index: React.FC = () => {
           ))}
         </tbody>
       </Table>
-      <h4>All</h4>
+      <h3>All</h3>
       {results.length > 0 && (
         <Table>
           <thead>

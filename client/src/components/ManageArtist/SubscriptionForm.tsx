@@ -1,8 +1,8 @@
-import styled from "@emotion/styled";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import FormCheckbox from "components/common/FormCheckbox";
 import FormComponent from "components/common/FormComponent";
 import FormError from "components/common/FormError";
+import FormSection from "components/common/FormSection";
 import { SelectEl } from "components/common/Select";
 import { pick } from "lodash";
 import React from "react";
@@ -19,16 +19,6 @@ import TextArea from "../common/TextArea";
 import ManageSubscriptionTierReleases from "./ManageSubscriptionTierReleases";
 import PaymentSlider from "./ManageTrackGroup/AlbumFormComponents/PaymentSlider";
 import UploadGeneralImage from "./UploadGeneralImage";
-
-export const FormSection = styled.div`
-  margin: 2rem 0;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--mi-tint-x-color);
-
-  h2 {
-    font-size: 1.3rem;
-  }
-`;
 
 const generateDefaultValues = (existing?: ArtistSubscriptionTier) => {
   const vals = {

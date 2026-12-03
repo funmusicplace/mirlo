@@ -50,7 +50,7 @@ const Index = () => {
 
   return (
     <WidthContainer variant="medium" className="p-4">
-      <h3>Send Email</h3>
+      <h2>Send Email</h2>
       <FormProvider {...methods}>
         <FormComponent>
           <label>Send to</label>
