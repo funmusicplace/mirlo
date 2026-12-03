@@ -1615,7 +1615,6 @@
     "updatedArtist": "Updated artist",
     "dimensionsTip": "For the best effect, upload a {{maxDimensions}} size image. File size is limited to {{ maxSize }}.",
     "posts": "Posts",
-    "banner": "Background",
     "avatar": "Avatar",
     "edit": "Edit",
     "delete": "Delete",
