@@ -5,17 +5,16 @@ import { InputEl } from "./Input";
 
 export const CheckBoxLabel = styled.label`
   display: flex;
-  padding: 0.25rem;
-  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  align-items: flex-start;
   font-size: 1rem;
-  input {
+  line-height: 1.5rem;
+  input[type="checkbox"] {
     flex-shrink: 0;
-    width: 2rem !important;
-    margin-right: 0.45rem;
-  }
-
-  > div {
-    width: 2rem !important;
+    width: 1rem;
+    height: 1rem;
+    margin: 0.25rem 0 0;
   }
 `;
 
@@ -46,7 +45,7 @@ const FormCheckbox: React.FC<{
       {hint && (
         <small
           id={hintId}
-          className="block text-(--mi-secondary-text-color) mt-1 ml-9"
+          className="block text-(--mi-secondary-text-color) mt-1 ml-6"
         >
           {hint}
         </small>
