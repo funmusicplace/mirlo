@@ -1,0 +1,223 @@
+import prisma from "@mirlo/prisma";
+import { Prisma } from "@mirlo/prisma/client";
+import { compact, flatMap, max, uniq } from "lodash";
+
+export type SupportSource =
+  | "purchase"
+  | "free"
+  | "merch"
+  | "tip"
+  | "subscription"
+  | "pledge"
+  | "favorite"
+  | "play";
+
+export type Support = {
+  profileIds: number[];
+  trackGroupId?: number;
+  source: SupportSource;
+  paid: boolean;
+  at: Date;
+};
+
+const releaseOwnersSelect = {
+  id: true,
+  profileId: true,
+  trackGroupArtists: { select: { profileId: true } },
+} satisfies Prisma.TrackGroupSelect;
+
+type ReleaseOwners = Prisma.TrackGroupGetPayload<{
+  select: typeof releaseOwnersSelect;
+}>;
+
+const isPaid = (transaction?: { amount: number } | null) =>
+  (transaction?.amount ?? 0) > 0;
+
+const releaseSupport = (
+  trackGroup: ReleaseOwners,
+  source: SupportSource,
+  paid: boolean,
+  at: Date
+): Support => ({
+  profileIds: compact(
+    uniq([
+      trackGroup.profileId,
+      ...trackGroup.trackGroupArtists.map((a) => a.profileId),
+    ])
+  ),
+  trackGroupId: trackGroup.id,
+  source,
+  paid,
+  at,
+});
+
+const yearRange = (year?: number) =>
+  year === undefined
+    ? undefined
+    : {
+        gte: new Date(Date.UTC(year, 0, 1)),
+        lt: new Date(Date.UTC(year + 1, 0, 1)),
+      };
+
+const amountSelect = { select: { amount: true } };
+
+export const findSupport = async (
+  userId: number,
+  year?: number
+): Promise<Support[]> => {
+  const during = yearRange(year);
+  const [
+    releasePurchases,
+    trackPurchases,
+    merchPurchases,
+    tips,
+    subscriptions,
+    pledges,
+    favorites,
+    plays,
+  ] = await Promise.all([
+    prisma.userTrackGroupPurchase.findMany({
+      where: { userId, createdAt: during },
+      select: {
+        createdAt: true,
+        transaction: amountSelect,
+        trackGroup: { select: releaseOwnersSelect },
+      },
+    }),
+    prisma.userTrackPurchase.findMany({
+      where: { userId, datePurchased: during },
+      select: {
+        datePurchased: true,
+        transaction: amountSelect,
+        track: { select: { trackGroup: { select: releaseOwnersSelect } } },
+      },
+    }),
+    prisma.merchPurchase.findMany({
+      where: { userId, createdAt: during },
+      select: {
+        createdAt: true,
+        transaction: amountSelect,
+        merch: { select: { profileId: true } },
+      },
+    }),
+    prisma.userProfileTip.findMany({
+      where: { userId, datePurchased: during },
+      select: {
+        profileId: true,
+        datePurchased: true,
+        transaction: amountSelect,
+      },
+    }),
+    prisma.profileUserSubscription.findMany({
+      where: { userId, createdAt: during && { lt: during.lt } },
+      select: {
+        amount: true,
+        createdAt: true,
+        profileSubscriptionTier: { select: { profileId: true } },
+      },
+    }),
+    prisma.fundraiserPledge.findMany({
+      where: { userId, createdAt: during, cancelledAt: null },
+      select: {
+        createdAt: true,
+        paidAt: true,
+        fundraiser: {
+          select: {
+            profileId: true,
+            trackGroups: { select: releaseOwnersSelect },
+          },
+        },
+      },
+    }),
+    prisma.userTrackFavorite.findMany({
+      where: { userId, createdAt: during },
+      select: {
+        createdAt: true,
+        track: { select: { trackGroup: { select: releaseOwnersSelect } } },
+      },
+    }),
+    prisma.trackPlay.groupBy({
+      by: ["trackId"],
+      where: { userId, createdAt: during },
+      _max: { createdAt: true },
+    }),
+  ]);
+
+  const playedTracks = await prisma.track.findMany({
+    where: { id: { in: plays.map((p) => p.trackId) } },
+    select: { id: true, trackGroup: { select: releaseOwnersSelect } },
+  });
+
+  return [
+    ...releasePurchases.map((p) => {
+      const paid = isPaid(p.transaction);
+      return releaseSupport(
+        p.trackGroup,
+        paid ? "purchase" : "free",
+        paid,
+        p.createdAt
+      );
+    }),
+    ...trackPurchases.map((p) => {
+      const paid = isPaid(p.transaction);
+      return releaseSupport(
+        p.track.trackGroup,
+        paid ? "purchase" : "free",
+        paid,
+        p.datePurchased
+      );
+    }),
+    ...merchPurchases.map(
+      (p): Support => ({
+        profileIds: [p.merch.profileId],
+        source: "merch",
+        paid: isPaid(p.transaction),
+        at: p.createdAt,
+      })
+    ),
+    ...tips.map(
+      (t): Support => ({
+        profileIds: [t.profileId],
+        source: "tip",
+        paid: isPaid(t.transaction),
+        at: t.datePurchased,
+      })
+    ),
+    ...subscriptions.map(
+      (s): Support => ({
+        profileIds: [s.profileSubscriptionTier.profileId],
+        source: "subscription",
+        paid: s.amount > 0,
+        at: s.createdAt,
+      })
+    ),
+    ...flatMap(pledges, (p): Support[] => [
+      {
+        profileIds: [p.fundraiser.profileId],
+        source: "pledge",
+        paid: !!p.paidAt,
+        at: p.createdAt,
+      },
+      ...p.fundraiser.trackGroups.map((tg) =>
+        releaseSupport(tg, "pledge", !!p.paidAt, p.createdAt)
+      ),
+    ]),
+    ...favorites.map((f) =>
+      releaseSupport(f.track.trackGroup, "favorite", false, f.createdAt)
+    ),
+    ...playedTracks.map((track) =>
+      releaseSupport(
+        track.trackGroup,
+        "play",
+        false,
+        plays.find((p) => p.trackId === track.id)?._max.createdAt ?? new Date(0)
+      )
+    ),
+  ];
+};
+
+export const summarizeSupport = (rows: Support[]) => ({
+  paid: rows.some((r) => r.paid),
+  sources: uniq(rows.map((r) => r.source)),
+  lastAt: max(rows.map((r) => r.at.getTime())) ?? 0,
+});
