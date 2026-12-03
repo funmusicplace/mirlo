@@ -80,6 +80,7 @@ const routes = [
   "users/{userId}/purchases",
   "users/{userId}/wishlist",
   "users/{userId}/collection",
+  "users/{userId}/supportedProfiles",
   "users/{userId}/charges",
   "users/{userId}/connectedApps",
   "users/{userId}/connectedApps/{grantId}",
