@@ -193,7 +193,7 @@ export const NoImages: Story = {
 
 /** One image: it's the primary one and there's nothing to drag. */
 export const SingleImage: Story = {
-  ...withStore([merchImageFixture("merch-vinyl.svg", 0)]),
+  ...withStore([merchImageFixture("merch-vinyl.png", 0)]),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText("Primary");
@@ -238,7 +238,7 @@ export const DragSecondImageToFront: Story = {
     );
     await expect(imageTiles(canvasElement)[1]).toHaveAttribute(
       "src",
-      "/showcase/merch-vinyl.svg"
+      "/showcase/merch-vinyl.png"
     );
   },
 };
@@ -264,7 +264,7 @@ export const DeleteImage: Story = {
  * spinner until the optimize-image job poll (every 5s) reports them done.
  */
 export const UploadSeveral: Story = {
-  ...withStore([merchImageFixture("merch-vinyl.svg", 0)]),
+  ...withStore([merchImageFixture("merch-vinyl.png", 0)]),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText("Primary");
@@ -287,7 +287,7 @@ export const UploadSeveral: Story = {
  * processed, and the artist is told something went wrong.
  */
 export const UploadPartlyFails: Story = {
-  ...withStore([merchImageFixture("merch-vinyl.svg", 0)], {
+  ...withStore([merchImageFixture("merch-vinyl.png", 0)], {
     failUploadsAfter: 1,
   }),
   play: async ({ canvasElement }) => {
@@ -318,7 +318,7 @@ export const UploadPartlyFails: Story = {
  * done, or the job would write resized files after the image is gone.
  */
 export const NoDeleteWhileProcessing: Story = {
-  ...withStore([merchImageFixture("merch-vinyl.svg", 0)]),
+  ...withStore([merchImageFixture("merch-vinyl.png", 0)]),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText("Primary");
@@ -343,7 +343,7 @@ export const NoDeleteWhileProcessing: Story = {
 /** An upload whose optimize-image job hasn't finished yet. */
 export const StillProcessing: Story = {
   ...withStore([
-    merchImageFixture("merch-vinyl.svg", 0),
+    merchImageFixture("merch-vinyl.png", 0),
     {
       ...merchImageFixture("fees-merch-vinyl.svg", 1),
       url: [],
@@ -372,7 +372,7 @@ export const ReorderFails: Story = {
     );
     await expect(imageTiles(canvasElement)[0]).toHaveAttribute(
       "src",
-      "/showcase/merch-vinyl.svg"
+      "/showcase/merch-vinyl.png"
     );
   },
 };

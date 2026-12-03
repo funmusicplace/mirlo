@@ -79,7 +79,7 @@ export const fundraiserImageFixture = (
 };
 
 export const VINYL_IMAGES = [
-  fundraiserImageFixture("merch-vinyl.svg", 0),
+  fundraiserImageFixture("merch-vinyl.png", 0),
   fundraiserImageFixture("cover-tidal.svg", 1),
   fundraiserImageFixture("fees-merch-vinyl.svg", 2),
 ];

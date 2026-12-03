@@ -959,3 +959,12 @@ interface PreScanResult {
   invalidFiles: { name: string; reason: string }[];
   albumMeta: AlbumMeta;
 }
+
+type YearGrid = {
+  year: number;
+  headline: string | null;
+  rows: number[];
+} & (
+  | { kind: "ARTISTS"; items: Artist[] }
+  | { kind: "RELEASES"; items: TrackGroup[] }
+);

@@ -38,6 +38,7 @@
     "downloadTrack": "Download track",
     "redeemDownloadCode": "Redeem a download code",
     "artistLinks": "Artist links",
+    "profileYearGrid": "Year in music",
     "artistConnect": "Follow and support",
     "artistPosts": "Posts",
     "artistPost": "Post",
@@ -3393,5 +3394,11 @@
     "recoveryCodesRemaining_other": "{{count}} recovery codes left.",
     "regenerateRecoveryCodes": "Generate new codes",
     "confirmRegenerate": "Your old recovery codes will stop working. Continue?"
+  },
+  "yearGrid": {
+    "defaultHeadline": "My {{year}} in music",
+    "releaseAlt": "{{title}} by {{artist}}",
+    "makeYourOwn": "Make your own",
+    "shareTitle": "Share {{name}}'s {{year}}"
   }
 }

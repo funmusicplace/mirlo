@@ -32,10 +32,10 @@ const image = (file: string) => {
 };
 
 export const COVERS = {
-  tidal: image("cover-tidal.svg"),
-  moss: image("cover-moss.svg"),
-  ember: image("cover-ember.svg"),
-  dusk: image("cover-dusk.svg"),
+  tidal: image("cover-tidal.jpg"),
+  moss: image("cover-moss.jpg"),
+  ember: image("cover-ember.jpg"),
+  dusk: image("cover-dusk.jpg"),
 };
 
 export const SHOWCASE_ARTIST: Artist = {
@@ -49,7 +49,7 @@ export const SHOWCASE_ARTIST: Artist = {
   location: "Halifax, NS",
   activityPub: true,
   defaultPlatformFee: 7,
-  avatar: { ...image("avatar.svg"), url: "/showcase/avatar.svg" },
+  avatar: { ...image("avatar.jpg"), url: "/showcase/avatar.jpg" },
   background: { ...image("banner.svg"), url: "/showcase/banner.svg" },
   properties: {
     colors: {

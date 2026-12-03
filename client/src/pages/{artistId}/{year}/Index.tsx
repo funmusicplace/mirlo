@@ -1,0 +1,52 @@
+import { useQuery } from "@tanstack/react-query";
+import NotFound from "components/404";
+import { ArtistButtonLink } from "components/Artist/ArtistButtons";
+import ShareButton from "components/common/ShareButton";
+import YearGridCard from "components/YearGrid/YearGridCard";
+import { queryArtist } from "queries";
+import { queryProfileYearGrid } from "queries/yearGrids";
+import { useTranslation } from "react-i18next";
+import { useParams } from "react-router-dom";
+
+import { CLIENT_ROOT } from "../../../constants";
+
+const ProfileYearGrid: React.FC = () => {
+  const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
+  const { artistId: profileSlug = "", year = "" } = useParams();
+
+  const { data: profile } = useQuery(queryArtist({ artistSlug: profileSlug }));
+  const { data: grid, isError } = useQuery(
+    queryProfileYearGrid({ profileSlug, year })
+  );
+
+  if (isError) {
+    return <NotFound />;
+  }
+
+  if (!grid || !profile) {
+    return null;
+  }
+
+  return (
+    <div className="flex w-full flex-col items-center gap-4 px-4 py-8">
+      <YearGridCard
+        grid={grid}
+        profile={profile}
+        className="w-[min(100%,calc((100dvh-12rem)*9/16))] shadow-lg"
+      />
+      <div className="flex flex-wrap justify-center gap-2">
+        <ShareButton
+          showLabel
+          title={grid.headline || t("defaultHeadline", { year: grid.year })}
+          url={`${CLIENT_ROOT}/${profileSlug}/${year}`}
+          modalTitle={t("shareTitle", { name: profile.name, year: grid.year })}
+        />
+        <ArtistButtonLink to={`/profile/year/${year}`} variant="outlined">
+          {t("makeYourOwn")}
+        </ArtistButtonLink>
+      </div>
+    </div>
+  );
+};
+
+export default ProfileYearGrid;
