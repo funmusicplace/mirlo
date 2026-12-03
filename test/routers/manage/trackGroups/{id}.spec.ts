@@ -1066,6 +1066,34 @@ describe("manage/trackGroups/{trackGroupId}", () => {
       );
     });
 
+    it("clears the zips of every release of a profile when its name changes, and only then", async () => {
+      const { profile, trackGroup, accessToken } = await setup();
+      const renameTo = (name: string) =>
+        requestApp
+          .put(`manage/artists/${profile.id}`)
+          .send({ name })
+          .set("Cookie", [`jwt=${accessToken}`])
+          .set("Accept", "application/json");
+      const cacheZip = async () =>
+        uploadZip(
+          await currentZipTarget("trackGroup", trackGroup.id),
+          "320.mp3",
+          Readable.from([Buffer.from("zip")])
+        );
+      const cached = async () =>
+        zipExists(
+          await currentZipTarget("trackGroup", trackGroup.id),
+          "320.mp3"
+        );
+
+      await cacheZip();
+      assert.equal((await renameTo(profile.name)).status, 200);
+      assert.equal(await cached(), true);
+
+      assert.equal((await renameTo("Renamed")).status, 200);
+      assert.equal(await cached(), false);
+    });
+
     it("rejects a null list and a string artistId", async () => {
       const { put } = await setup();
       assert.equal((await put({ trackGroupArtists: null })).status, 400);
