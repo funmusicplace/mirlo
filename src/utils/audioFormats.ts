@@ -91,6 +91,10 @@ export const LOSSLESS_DOWNLOAD_FORMATS = ["flac", "alac", "wav"] as const;
 
 export type LosslessDownloadFormat = (typeof LOSSLESS_DOWNLOAD_FORMATS)[number];
 
+export const FAIRCAMP_EXPORT_FORMATS: readonly LosslessDownloadFormat[] = [
+  "flac",
+];
+
 export const isLosslessDownloadFormat = (
   format: unknown
 ): format is LosslessDownloadFormat =>
