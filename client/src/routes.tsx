@@ -959,6 +959,21 @@ const routes: RouteObject[] = [
         },
       },
       {
+        path: ":artistId/:year",
+        handle: { title: "profileYearGrid" },
+        loader: ({ params }) => {
+          if (!/^\d{4}$/.test(params.year ?? "")) {
+            throw new Response("Not Found", { status: 404 });
+          }
+          return null;
+        },
+        async lazy() {
+          const { default: Component } =
+            await import("pages/{artistId}/{year}/Index");
+          return { Component };
+        },
+      },
+      {
         path: ":artistId",
         async lazy() {
           const { default: Component } =

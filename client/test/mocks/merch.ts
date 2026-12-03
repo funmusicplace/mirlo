@@ -67,7 +67,7 @@ export const VINYL_MERCH_EXAMPLE: Merch = {
   catalogNumber: "MIR-003-LP",
   urlSlug: "tidal-hours-vinyl",
   images: [
-    merchImageFixture("merch-vinyl.svg", 0),
+    merchImageFixture("merch-vinyl.png", 0),
     merchImageFixture("fees-merch-vinyl.svg", 1),
     merchImageFixture("merch-poster.svg", 2),
     merchImageFixture("merch-tote.svg", 3),

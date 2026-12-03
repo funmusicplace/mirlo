@@ -46,13 +46,13 @@ export const NoImages: Story = {
 /** One image: no thumbnail row. */
 export const SingleImage: Story = {
   args: {
-    images: [merchImageFixture("merch-vinyl.svg", 0)],
+    images: [merchImageFixture("merch-vinyl.png", 0)],
     alt: VINYL_MERCH_EXAMPLE.title,
   },
   play: async ({ canvasElement, args }) => {
     await expect(mainImage(canvasElement, args.alt)).toHaveAttribute(
       "src",
-      "/showcase/merch-vinyl.svg"
+      "/showcase/merch-vinyl.png"
     );
     await expect(within(canvasElement).queryAllByRole("button")).toHaveLength(
       0
@@ -87,7 +87,7 @@ export const ManyImages: Story = {
   args: {
     alt: VINYL_MERCH_EXAMPLE.title,
     images: [
-      "merch-vinyl.svg",
+      "merch-vinyl.png",
       "fees-merch-vinyl.svg",
       "merch-poster.svg",
       "merch-tote.svg",
@@ -117,7 +117,7 @@ export const WithVideo: Story = {
       title: "Fundraiser video",
     },
     images: [
-      merchImageFixture("merch-vinyl.svg", 0),
+      merchImageFixture("merch-vinyl.png", 0),
       merchImageFixture("merch-poster.svg", 1),
     ],
   },

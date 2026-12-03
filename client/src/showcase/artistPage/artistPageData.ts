@@ -197,7 +197,7 @@ export const MERCH_VINYL: Merch = {
   minPrice: 3200,
   urlSlug: "tidal-hours-vinyl",
   quantityRemaining: 163,
-  images: [merchImage("merch-vinyl.svg")],
+  images: [merchImage("merch-vinyl.png")],
   itemType: { id: 2, name: "Vinyl" },
   itemTypeId: 2,
   includePurchaseTrackGroupId: RELEASES.tidal.id,
