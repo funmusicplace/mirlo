@@ -12,6 +12,8 @@ export const CATALOG_EXPORT_FORMATS = ["flac", "alac", "wav"] as const;
 
 export type CatalogExportFormat = (typeof CATALOG_EXPORT_FORMATS)[number];
 
+export const FAIRCAMP_EXPORT_FORMATS: readonly CatalogExportFormat[] = ["flac"];
+
 export type CatalogExportReleaseStatus =
   | "QUEUED"
   | "READY"
@@ -35,6 +37,8 @@ export type CatalogExportState =
 export type CatalogExport = {
   state: CatalogExportState;
   format: CatalogExportFormat;
+  asFaircampSite: boolean;
+  linkPaymentsToInstance: boolean;
   archiveSize: number | null;
   archiveExpiresAt: string | null;
   releases: CatalogExportRelease[];
@@ -84,15 +88,27 @@ export function usePrepareCatalogExportMutation() {
     mutationFn: ({
       artistId,
       format,
+      asFaircampSite,
+      linkPaymentsToInstance,
     }: {
       artistId: number;
       format: CatalogExportFormat;
+      asFaircampSite: boolean;
+      linkPaymentsToInstance: boolean;
     }) =>
       api
         .post<
-          { format: CatalogExportFormat },
+          {
+            format: CatalogExportFormat;
+            asFaircampSite: boolean;
+            linkPaymentsToInstance: boolean;
+          },
           { result: CatalogExport | null }
-        >(`v1/manage/artists/${artistId}/catalogExport`, { format })
+        >(`v1/manage/artists/${artistId}/catalogExport`, {
+          format,
+          asFaircampSite,
+          linkPaymentsToInstance,
+        })
         .then((r) => r.result),
     onSuccess: (catalogExport, { artistId, format }) => {
       client.setQueryData(

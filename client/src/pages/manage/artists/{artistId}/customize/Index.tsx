@@ -16,6 +16,7 @@ import CustomNamesForTabs from "components/ManageArtist/ManageArtistDetails/Cust
 import FederatedStreamingToggle from "components/ManageArtist/ManageArtistDetails/FederatedStreamingToggle";
 import LabelConfirmation from "components/ManageArtist/ManageArtistDetails/LabelConfirmation";
 import LayoutSettings from "components/ManageArtist/ManageArtistDetails/LayoutSettings";
+import ProfileExport from "components/ManageArtist/ManageArtistDetails/ProfileExport";
 import ThankYouMessageEditors from "components/ManageArtist/ManageArtistDetails/ThankYouMessageEditors";
 import PaymentSlider from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/PaymentSlider";
 import SavingInput from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/SavingInput";
@@ -427,7 +428,17 @@ export const Index: React.FC = () => {
       )}
 
       <ArtistFormSection>
-        <CatalogExport artistId={artist.id} />
+        <ProfileExport
+          artistId={artist.id}
+          isLabelProfile={artist.isLabelProfile}
+        />
+      </ArtistFormSection>
+
+      <ArtistFormSection>
+        <CatalogExport
+          artistId={artist.id}
+          isLabelProfile={artist.isLabelProfile}
+        />
       </ArtistFormSection>
 
       {hasOwnerRights && !artist.isLabelProfile && <DeleteArtist />}

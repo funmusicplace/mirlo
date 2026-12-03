@@ -19,6 +19,7 @@ vi.mock("react-i18next", () => ({
       values ? `${key} ${JSON.stringify(values)}` : key,
     i18n: { language: "en", resolvedLanguage: "en" },
   }),
+  Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey,
 }));
 vi.mock("queries/fetch/fetchWrapper", () => ({ get, post }));
 vi.mock("queries/settings", () => ({
@@ -52,6 +53,8 @@ const exportWith = (
 ) => ({
   state,
   format: "flac",
+  asFaircampSite: false,
+  linkPaymentsToInstance: false,
   archiveSize,
   archiveExpiresAt: archiveSize ? "2026-11-30T10:00:00.000Z" : null,
   releases: statuses.map((status, index) => ({
@@ -73,7 +76,10 @@ describe("CatalogExport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchInstanceArtist.mockResolvedValue(null);
-    useInstanceSettings.mockReturnValue({ supportMessage: null });
+    useInstanceSettings.mockReturnValue({
+      name: "Mirlo",
+      supportMessage: null,
+    });
   });
 
   test("shows only the prepare button before any export", async () => {
@@ -179,6 +185,8 @@ describe("CatalogExport", () => {
 
     expect(post).toHaveBeenCalledWith("v1/manage/artists/10/catalogExport", {
       format: "wav",
+      asFaircampSite: false,
+      linkPaymentsToInstance: false,
     });
     expect(await screen.findByText("statusQueued")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "prepare" })).toHaveFocus();
@@ -208,7 +216,10 @@ describe("CatalogExport", () => {
 
   test("shows the support message the admin wrote instead of the default", async () => {
     fetchInstanceArtist.mockResolvedValue({ id: 1, urlSlug: "mirlo" });
-    useInstanceSettings.mockReturnValue({ supportMessage: "Please help us." });
+    useInstanceSettings.mockReturnValue({
+      name: "Mirlo",
+      supportMessage: "Please help us.",
+    });
     get.mockResolvedValue({ result: null });
     post.mockResolvedValue({ result: exportWith("PREPARING", ["QUEUED"]) });
     renderBlock();
@@ -233,5 +244,82 @@ describe("CatalogExport", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     );
+  });
+
+  test("doesn't mention Faircamp to label profiles", async () => {
+    get.mockResolvedValue({ result: null });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CatalogExport artistId={10} isLabelProfile />
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    expect(screen.queryByLabelText("asFaircampSite")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^linkPayments/)).not.toBeInTheDocument();
+  });
+
+  test("only offers FLAC for a Faircamp site and asks about payments", async () => {
+    get.mockResolvedValue({ result: null });
+    post.mockResolvedValue({ result: exportWith("PREPARING", ["QUEUED"]) });
+    renderBlock();
+
+    await userEvent.selectOptions(
+      screen.getByLabelText("format"),
+      screen.getByRole("option", { name: "WAV" })
+    );
+    expect(screen.queryByLabelText(/^linkPayments/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText("asFaircampSite"));
+
+    expect(
+      screen.queryByRole("option", { name: /ALAC/ })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "WAV" })
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText("format")).toHaveValue("flac");
+    await userEvent.click(screen.getByLabelText(/^linkPayments/));
+    await userEvent.click(screen.getByRole("button", { name: "prepare" }));
+
+    expect(post).toHaveBeenCalledWith("v1/manage/artists/10/catalogExport", {
+      format: "flac",
+      asFaircampSite: true,
+      linkPaymentsToInstance: true,
+    });
+  });
+
+  test("keeps Faircamp ticked when it switches back to an existing plain export", async () => {
+    get.mockImplementation((url: string) =>
+      Promise.resolve({
+        result: url.includes("flac") ? exportWith("READY", ["READY"]) : null,
+      })
+    );
+    renderBlock();
+
+    await waitFor(() => expect(get).toHaveBeenCalled());
+    await userEvent.selectOptions(
+      screen.getByLabelText("format"),
+      screen.getByRole("option", { name: "WAV" })
+    );
+    await userEvent.click(screen.getByLabelText("asFaircampSite"));
+
+    await screen.findByText("archiveExpired");
+    expect(screen.getByLabelText("asFaircampSite")).toBeChecked();
+  });
+
+  test("shows the stored Faircamp choices of an export", async () => {
+    get.mockResolvedValue({
+      result: {
+        ...exportWith("READY", ["READY"]),
+        asFaircampSite: true,
+        linkPaymentsToInstance: true,
+      },
+    });
+    renderBlock();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("asFaircampSite")).toBeChecked()
+    );
+    expect(screen.getByLabelText(/^linkPayments/)).toBeChecked();
   });
 });

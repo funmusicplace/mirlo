@@ -1,18 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import { formatsDisplay } from "components/common/DownloadAlbumButton";
+import { CheckBoxLabel } from "components/common/FormCheckbox";
+import { InputEl } from "components/common/Input";
 import LoadingSpinner from "components/common/LoadingSpinner";
 import { SelectEl } from "components/common/Select";
+import { openOutsideLinkAfter } from "components/Merch/IncludesDigitalDownload";
 import { toLanguageTag } from "i18n";
 import {
   CATALOG_EXPORT_FORMATS,
   CatalogExportFormat,
+  FAIRCAMP_EXPORT_FORMATS,
   queryCatalogExport,
   usePrepareCatalogExportMutation,
 } from "queries/catalogExport";
+import { useInstanceSettings } from "queries/instanceSettings";
 import { queryInstanceArtist } from "queries/settings";
 import React from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import { RiDownloadLine } from "react-icons/ri";
 import api from "services/api";
 import useErrorHandler from "services/useErrorHandler";
@@ -25,7 +30,10 @@ import CatalogExportSupportModal from "./CatalogExportSupportModal";
 const NEEDS_ATTENTION = ["FAILED", "OUTDATED", "QUEUED"];
 const PREVIEW_RELEASE_COUNT = 10;
 
-const CatalogExport: React.FC<{ artistId: number }> = ({ artistId }) => {
+const CatalogExport: React.FC<{
+  artistId: number;
+  isLabelProfile?: boolean;
+}> = ({ artistId, isLabelProfile }) => {
   const { t, i18n } = useTranslation("translation", {
     keyPrefix: "catalogExport",
   });
@@ -40,6 +48,25 @@ const CatalogExport: React.FC<{ artistId: number }> = ({ artistId }) => {
   const { mutateAsync: prepare, isPending } = usePrepareCatalogExportMutation();
   const { data: instanceArtist } = useQuery(queryInstanceArtist());
   const [isSupportOpen, setIsSupportOpen] = React.useState(false);
+  const { name: instanceName } = useInstanceSettings();
+  const [faircampChoice, setFaircampChoice] = React.useState<boolean>();
+  const [linkPaymentsChoice, setLinkPaymentsChoice] = React.useState<boolean>();
+  const asFaircampSite =
+    faircampChoice ?? catalogExport?.asFaircampSite ?? false;
+  const linkPaymentsToInstance =
+    linkPaymentsChoice ?? catalogExport?.linkPaymentsToInstance ?? false;
+  const formats = asFaircampSite
+    ? CATALOG_EXPORT_FORMATS.filter((option) =>
+        FAIRCAMP_EXPORT_FORMATS.includes(option)
+      )
+    : CATALOG_EXPORT_FORMATS;
+
+  const onFaircampChange = (checked: boolean) => {
+    setFaircampChoice(checked);
+    if (checked && !FAIRCAMP_EXPORT_FORMATS.includes(format)) {
+      setFormat(FAIRCAMP_EXPORT_FORMATS[0]);
+    }
+  };
 
   const releasesWithAudio =
     catalogExport?.releases.filter(
@@ -101,7 +128,12 @@ const CatalogExport: React.FC<{ artistId: number }> = ({ artistId }) => {
   const onPrepare = async () => {
     setIsSupportOpen(!!instanceArtist);
     try {
-      await prepare({ artistId, format });
+      await prepare({
+        artistId,
+        format,
+        asFaircampSite,
+        linkPaymentsToInstance: asFaircampSite && linkPaymentsToInstance,
+      });
     } catch (e) {
       setIsSupportOpen(false);
       errorHandler(e);
@@ -139,6 +171,50 @@ const CatalogExport: React.FC<{ artistId: number }> = ({ artistId }) => {
     >
       <h2 id="catalog-export-title">{t("title")}</h2>
       <p className="mb-2">{t("explain")}</p>
+      {!isLabelProfile && (
+        <div className="mb-4">
+          <CheckBoxLabel htmlFor="input-as-faircamp-site">
+            <InputEl
+              id="input-as-faircamp-site"
+              type="checkbox"
+              checked={asFaircampSite}
+              onChange={(e) => onFaircampChange(e.target.checked)}
+              aria-describedby="hint-as-faircamp-site"
+            />
+            {t("asFaircampSite")}
+          </CheckBoxLabel>
+          <small
+            id="hint-as-faircamp-site"
+            className="block text-(--mi-secondary-text-color) mb-1 ml-6"
+          >
+            <Trans
+              t={t}
+              i18nKey="asFaircampSiteHint"
+              components={{
+                faircamp: (
+                  <a
+                    href="https://faircamp.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={openOutsideLinkAfter}
+                  />
+                ),
+              }}
+            />
+          </small>
+          {asFaircampSite && (
+            <CheckBoxLabel htmlFor="input-link-payments-to-instance">
+              <InputEl
+                id="input-link-payments-to-instance"
+                type="checkbox"
+                checked={linkPaymentsToInstance}
+                onChange={(e) => setLinkPaymentsChoice(e.target.checked)}
+              />
+              {t("linkPayments", { instanceName })}
+            </CheckBoxLabel>
+          )}
+        </div>
+      )}
       <div ref={controlsRef} className="flex flex-wrap items-center gap-2">
         <label htmlFor="input-catalog-export-format">{t("format")}</label>
         <SelectEl
@@ -147,7 +223,7 @@ const CatalogExport: React.FC<{ artistId: number }> = ({ artistId }) => {
           value={format}
           onChange={(e) => setFormat(e.target.value as CatalogExportFormat)}
         >
-          {CATALOG_EXPORT_FORMATS.map((option) => (
+          {formats.map((option) => (
             <option key={option} value={option}>
               {formatsDisplay[option]}
             </option>
