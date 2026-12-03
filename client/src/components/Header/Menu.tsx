@@ -5,7 +5,11 @@ import LoadingBlocks from "components/Artist/LoadingBlocks";
 import CanCreateArtists from "components/CanCreateArtists";
 import Button from "components/common/Button";
 import MenuLink from "components/Header/MenuLink";
-import { queryManagedArtists, useLogoutMutation } from "queries";
+import {
+  queryListenerProfile,
+  queryManagedArtists,
+  useLogoutMutation,
+} from "queries";
 import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { FaArrowRight, FaTimes } from "react-icons/fa";
@@ -34,6 +38,7 @@ const Menu = forwardRef<
       isLoading,
       refetch,
     } = useQuery(queryManagedArtists());
+    const { data: listenerProfile } = useQuery(queryListenerProfile());
 
     const seeOrderPages = isLabelAccount || !!artists?.length;
 
@@ -102,6 +107,16 @@ const Menu = forwardRef<
                   {t("collection")}
                 </MenuLink>
               </li>
+              {listenerProfile?.urlSlug && (
+                <li>
+                  <MenuLink
+                    onClick={onClose}
+                    to={`/${listenerProfile.urlSlug}`}
+                  >
+                    {t("yourProfile")}
+                  </MenuLink>
+                </li>
+              )}
               <li
                 aria-hidden
                 className="border-t border-(--mi-tint-x-color) my-2"

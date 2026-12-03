@@ -40,6 +40,7 @@ export default function () {
           name: true,
           urlSlug: true,
           isLabelProfile: true,
+          isListenerProfile: true,
           avatar: true,
           userId: true,
           managers: {

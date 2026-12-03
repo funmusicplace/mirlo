@@ -283,7 +283,17 @@ export const generateUniqueProfileSlug = async (name: string) => {
 
 export const createProfileForUser = async (
   user: Pick<Express.User, "id" | "isLabelAccount">,
-  { name, bio, urlSlug }: { name: string; bio?: string; urlSlug: string }
+  {
+    name,
+    bio,
+    urlSlug,
+    isListenerProfile = false,
+  }: {
+    name: string;
+    bio?: string;
+    urlSlug: string;
+    isListenerProfile?: boolean;
+  }
 ) => {
   const settings = await getSiteSettings();
   return prisma.profile.create({
@@ -291,6 +301,7 @@ export const createProfileForUser = async (
       name,
       bio,
       urlSlug,
+      isListenerProfile,
       user: { connect: { id: user.id } },
       properties: {
         colors: settings.settings?.instanceCustomization?.colors ?? {
@@ -300,26 +311,29 @@ export const createProfileForUser = async (
           text: "#111",
         },
       },
-      subscriptionTiers: {
-        create: {
-          name: "follow",
-          description: "follow an artist",
-          minAmount: 0,
-          isDefaultTier: true,
-        },
-      },
-      ...(user.isLabelAccount && {
-        artistLabels: {
+      ...(!isListenerProfile && {
+        subscriptionTiers: {
           create: {
-            labelUserId: user.id,
-            isLabelApproved: true,
-            canLabelManageArtist: true,
-            canLabelAddReleases: true,
-            isArtistApproved: true,
-            isDisplayedOnArtistPage: true,
+            name: "follow",
+            description: "follow an artist",
+            minAmount: 0,
+            isDefaultTier: true,
           },
         },
       }),
+      ...(user.isLabelAccount &&
+        !isListenerProfile && {
+          artistLabels: {
+            create: {
+              labelUserId: user.id,
+              isLabelApproved: true,
+              canLabelManageArtist: true,
+              canLabelAddReleases: true,
+              isArtistApproved: true,
+              isDisplayedOnArtistPage: true,
+            },
+          },
+        }),
     },
     include: { artistLabels: true },
   });

@@ -451,6 +451,7 @@ interface Artist {
   shortDescription?: string;
   bio: string;
   isLabelProfile: boolean;
+  isListenerProfile?: boolean;
   activityPub: boolean;
   federatedStreaming: boolean;
   allowDirectMessages?: boolean;

@@ -27,7 +27,7 @@ export default function () {
     } = req.query;
 
     try {
-      let where: Prisma.ProfileWhereInput = {};
+      const where: Prisma.ProfileWhereInput = { isListenerProfile: false };
       if (isLabel !== undefined) {
         where.isLabelProfile = isLabel === "true";
       }
