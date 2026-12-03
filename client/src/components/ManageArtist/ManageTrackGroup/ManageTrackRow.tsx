@@ -155,7 +155,6 @@ const ManageTrackRow: React.FC<{
       </td>
       <td
         className={css`
-          width: 40%;
           overflow: hidden;
           whitespace: nowrap;
           text-overflow: ellipsis;

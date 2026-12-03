@@ -30,6 +30,8 @@ const TrackTableComponent = styled(Table)`
     border-right: none;
   }
 
+  &.mi-table th:nth-child(3),
+  &.mi-table td:nth-child(3),
   &.mi-table th:nth-child(4),
   &.mi-table td:nth-child(4),
   &.mi-table th:nth-child(5) {
@@ -180,16 +182,14 @@ export const ManageTrackTable: React.FC<{
   }
 
   return (
-    <TrackTableComponent scrollOnMobileOnly>
+    <TrackTableComponent noScroll>
       <thead>
         <tr>
           <th />
           <th>{t("titleColumn")}</th>
-          <th>{t("status")}</th>
-          <th>{t("durationColumn")}</th>
-          <th className="alignRight" style={{ minWidth: "8rem" }}>
-            {t("manageColumn")}
-          </th>
+          <th className="w-36">{t("status")}</th>
+          <th className="w-20">{t("durationColumn")}</th>
+          <th className="alignRight w-48">{t("manageColumn")}</th>
         </tr>
       </thead>
       <tbody>

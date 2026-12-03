@@ -1,19 +1,23 @@
-import { css } from "@emotion/css";
 import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
-import FormComponent from "components/common/FormComponent";
 import LicenseForm from "components/common/LicenseForm";
 import Modal from "components/common/Modal";
 import { SelectEl } from "components/common/Select";
+import { openOutsideLinkAfter } from "components/Merch/IncludesDigitalDownload";
 import { queryLicenses } from "queries/licenses";
 import React from "react";
 import { useFormContext } from "react-hook-form";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
-const ManageTrackLicense = () => {
+const ManageTrackLicense: React.FC<{ id: string; label: string }> = ({
+  id,
+  label,
+}) => {
   const [isModalOpen, setIsModalOpen] = React.useState(false);
   const { t } = useTranslation("translation", { keyPrefix: "manageAlbum" });
   const methods = useFormContext();
+  const hintId = `hint-${id.replace(/^input-/, "")}`;
 
   const { data: licenses, refetch } = useQuery(queryLicenses());
 
@@ -31,40 +35,49 @@ const ManageTrackLicense = () => {
       >
         <LicenseForm callback={callback} />
       </Modal>
-      <FormComponent>
-        <SelectEl {...methods.register("licenseId")}>
-          <option value="">{t("selectALicense")}</option>
-          {licenses?.results.map((license) => (
-            <option value={license.id}>{license.short}</option>
-          ))}
-        </SelectEl>
-        <div
-          className={css`
-            display: flex;
-          `}
+      <label htmlFor={id} className="sr-only">
+        {label}
+      </label>
+      <SelectEl
+        id={id}
+        aria-describedby={hintId}
+        className="w-full max-w-md"
+        {...methods.register("licenseId")}
+      >
+        <option value="">{t("selectALicense")}</option>
+        {licenses?.results.map((license) => (
+          <option key={license.id} value={license.id}>
+            {license.short}
+          </option>
+        ))}
+      </SelectEl>
+      <small id={hintId} className="mt-1 block max-w-prose">
+        <Trans
+          t={t}
+          i18nKey="whatMeanLicense"
+          components={{
+            a: (
+              <Link
+                className={openOutsideLinkAfter}
+                to="https://en.m.wikipedia.org/wiki/TRIPS_Agreement"
+                target="_blank"
+                rel="noopener noreferrer"
+              ></Link>
+            ),
+          }}
+        />
+      </small>
+      <small className="mt-3 flex flex-wrap items-center gap-2">
+        {t("dontSeeTheLicenseYouWant")}
+        <ArtistButton
+          variant="dashed"
+          onClick={() => setIsModalOpen(true)}
+          type="button"
+          size="compact"
         >
-          <small
-            className={css`
-              display: flex;
-              align-items: center;
-              flex-direction: row;
-            `}
-          >
-            {t("dontSeeTheLicenseYouWant")}
-            <ArtistButton
-              variant="dashed"
-              onClick={() => setIsModalOpen(true)}
-              type="button"
-              size="compact"
-              className={css`
-                margin-left: 0.25rem;
-              `}
-            >
-              {t("addIt")}
-            </ArtistButton>
-          </small>
-        </div>
-      </FormComponent>
+          {t("addIt")}
+        </ArtistButton>
+      </small>
     </>
   );
 };

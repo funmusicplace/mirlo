@@ -1,4 +1,5 @@
 import { css } from "@emotion/css";
+import { ArtistButton } from "components/Artist/ArtistButtons";
 import LoadingSpinner from "components/common/LoadingSpinner";
 import Tooltip from "components/common/Tooltip";
 import React from "react";
@@ -21,7 +22,8 @@ const ReplaceTrackAudioInput: React.FC<{
   trackId: number;
   isDisabled?: boolean;
   reload: () => void;
-}> = ({ trackId, isDisabled }) => {
+  showLabel?: boolean;
+}> = ({ trackId, isDisabled, showLabel }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageAlbum" });
   const snackbar = useSnackbar();
 
@@ -54,9 +56,45 @@ const ReplaceTrackAudioInput: React.FC<{
     }
   }, [setUploadJobs, snackbar, t, trackId]);
 
-  const tooltipText = `${t("replaceTrackAudio")} — ${t("acceptedFormats", {
+  const tooltipText = `${t("replaceTrackAudio")}. ${t("acceptedFormats", {
     formats: formatAcceptList(ACCEPTED_AUDIO),
   })}`;
+
+  const { ref: registerFileRef, ...fileField } = register("trackFile", {
+    onChange: onSave,
+  });
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  if (showLabel) {
+    return (
+      <Tooltip hoverText={tooltipText}>
+        <ArtistButton
+          type="button"
+          variant="dashed"
+          size="compact"
+          startIcon={<FaUpload />}
+          isLoading={isSaving}
+          disabled={isSaving || isDisabled}
+          onClick={() => fileInputRef.current?.click()}
+          className="h-8 max-md:h-(--mi-touch-target-min)"
+        >
+          {t("replaceTrackAudio")}
+        </ArtistButton>
+        <input
+          type="file"
+          hidden
+          tabIndex={-1}
+          disabled={isSaving || isDisabled}
+          accept={ACCEPTED_AUDIO}
+          {...fileField}
+          ref={(element) => {
+            registerFileRef(element);
+            fileInputRef.current = element;
+          }}
+        />
+      </Tooltip>
+    );
+  }
 
   return (
     <Tooltip hoverText={tooltipText}>
@@ -70,6 +108,11 @@ const ReplaceTrackAudioInput: React.FC<{
           justify-content: center;
           align-items: center;
           border-radius: var(--mi-border-radius);
+
+          &:focus-within {
+            outline: 2px solid currentColor;
+            outline-offset: 2px;
+          }
         `}
       >
         {isSaving && <LoadingSpinner />}
@@ -77,18 +120,11 @@ const ReplaceTrackAudioInput: React.FC<{
         <input
           disabled={isSaving || isDisabled}
           type="file"
-          className={css`
-            display: none;
-
-            &::file-selector-button {
-              display: none;
-            }
-          `}
-          placeholder="Replace"
+          className="sr-only"
+          aria-label={t("replaceTrackAudio")}
           id={`track.${trackId}`}
-          {...register("trackFile", {
-            onChange: onSave,
-          })}
+          {...fileField}
+          ref={registerFileRef}
           accept={ACCEPTED_AUDIO}
         />
       </label>

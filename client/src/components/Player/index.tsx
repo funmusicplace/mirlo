@@ -27,6 +27,7 @@ import PlayerActions from "./PlayerActions";
 import PlayingTrackDetails from "./PlayingTrackDetails";
 import { PlayLimit, PlayLimitText } from "./PlayLimitNotice";
 import useCurrentTrackHook from "./useCurrentTrackHook";
+import usePlayerHeightVariable from "./usePlayerHeightVariable";
 import { VolumeControl } from "./VolumeControl";
 
 const ControlWrapper = styled.span`
@@ -54,6 +55,7 @@ const Player = () => {
   const [currentSeconds, setCurrentSeconds] = React.useState(0);
   const [playLimit, setPlayLimit] = React.useState<PlayLimit | null>(null);
   const mountId = React.useId();
+  const playerBarRef = usePlayerHeightVariable();
   const isArtistPageLight = useIsArtistPageLight();
   const instanceSettings = useInstanceSettings();
   const pageLight =
@@ -107,6 +109,7 @@ const Player = () => {
     >
       <PlayerActions />
       <div
+        ref={playerBarRef}
         className={cx(
           "web-scrobbler-player",
           css`

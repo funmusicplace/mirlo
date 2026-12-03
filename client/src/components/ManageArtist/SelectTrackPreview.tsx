@@ -5,13 +5,19 @@ import { useTranslation } from "react-i18next";
 
 const SelectTrackPreview: React.FC<{
   statusKey: string;
+  id?: string;
   disabled?: boolean;
-}> = ({ statusKey, disabled }) => {
+}> = ({ statusKey, id, disabled }) => {
   const { register } = useFormContext();
   const { t } = useTranslation("translation", { keyPrefix: "manageAlbum" });
 
   return (
-    <SelectEl defaultValue="paid" {...register(statusKey)} disabled={disabled}>
+    <SelectEl
+      id={id}
+      defaultValue="paid"
+      {...register(statusKey)}
+      disabled={disabled}
+    >
       <option value="preview">{t("preview")}</option>
       <option value="must-own">{t("mustOwn")}</option>
     </SelectEl>
