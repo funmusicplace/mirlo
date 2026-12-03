@@ -129,7 +129,7 @@ describe("PoliciesSection", () => {
         contentPolicyTemplate,
       ]
         .join("\n")
-        .match(/\[[A-Z][A-Z ]*\]/g)
+        .match(/\[[A-Z][A-Z ]*\](?!\()/g)
     );
     const terms = screen.getByLabelText("termsMarkdown");
 
