@@ -83,6 +83,8 @@ const setup = async () => {
     profileId: profile.id,
     format: "flac",
     userId: user.id,
+    asFaircampSite: true,
+    linkPaymentsToInstance: false,
   });
 
   return { user, profile, small, big, bigContent };
@@ -145,6 +147,21 @@ describe("coordinate-catalog-export job", () => {
         bigContent
       )
     );
+    const bigManifest =
+      await zip.files["Big - Release/multitrack.eno"].async("string");
+    assert.match(bigManifest, /^title: Big$/m);
+    const smallFolder = names
+      .find((name) => name.endsWith(" - Small/1-Song.flac"))
+      ?.split("/")[0];
+    assert.ok(zip.files[`${smallFolder}/multitrack.eno`]);
+    assert.ok(zip.files["Test artist/artist.eno"]);
+    assert.ok(zip.files["site.eno"]);
+    const exported = JSON.parse(await zip.files["mirlo.json"].async("string"));
+    assert.equal(exported.profile.name, profile.name);
+    assert.deepEqual(
+      exported.releases.map((release: { folder: string }) => release.folder),
+      [smallFolder, "Big - Release"]
+    );
 
     const readyMail = mail
       .getCalls()
@@ -183,6 +200,8 @@ describe("coordinate-catalog-export job", () => {
       profileId: profile.id,
       format: "flac",
       userId: user.id,
+      asFaircampSite: false,
+      linkPaymentsToInstance: false,
     });
 
     assert.deepEqual(await tick(data), { stale: true });

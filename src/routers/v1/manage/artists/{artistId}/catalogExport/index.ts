@@ -6,12 +6,14 @@ import {
 } from "../../../../../../auth/passport";
 import {
   assertCatalogExportFormat,
+  FAIRCAMP_EXPORT_FORMATS,
   LOSSLESS_DOWNLOAD_FORMATS,
 } from "../../../../../../utils/audioFormats";
 import {
   getCatalogExport,
   prepareCatalogExport,
 } from "../../../../../../utils/catalogExport";
+import { AppError } from "../../../../../../utils/error";
 
 export default function () {
   const operations = {
@@ -58,10 +60,20 @@ export default function () {
 
     try {
       const format = assertCatalogExportFormat(req.body?.format);
+      const asFaircampSite = req.body?.asFaircampSite === true;
+      if (asFaircampSite && !FAIRCAMP_EXPORT_FORMATS.includes(format)) {
+        throw new AppError({
+          httpCode: 400,
+          description: `Faircamp can't use ${format} files. Please ask for one of: ${FAIRCAMP_EXPORT_FORMATS.join(", ")}.`,
+        });
+      }
       await prepareCatalogExport({
         profileId: Number(artistId),
         format,
         userId: (req.user as Express.User).id,
+        asFaircampSite,
+        linkPaymentsToInstance:
+          asFaircampSite && req.body?.linkPaymentsToInstance === true,
       });
       res.json({ result: await getCatalogExport(Number(artistId), format) });
     } catch (e) {
@@ -83,6 +95,8 @@ export default function () {
           required: ["format"],
           properties: {
             format: { type: "string", enum: LOSSLESS_DOWNLOAD_FORMATS },
+            asFaircampSite: { type: "boolean" },
+            linkPaymentsToInstance: { type: "boolean" },
           },
         },
       },

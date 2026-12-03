@@ -1070,18 +1070,20 @@ enum CatalogExportState {
 }
 
 model CatalogExport {
-  id                Int                    @id @default(autoincrement())
-  profileId         Int
-  profile           Profile                @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  format            String
-  requestedByUserId Int?
-  requestedByUser   User?                  @relation(fields: [requestedByUserId], references: [id], onDelete: SetNull)
-  requestedAt       DateTime               @default(now())
-  state             CatalogExportState     @default(PREPARING)
-  archiveKey        String?
-  archiveSize       BigInt?
-  archiveExpiresAt  DateTime?
-  releases          CatalogExportRelease[]
+  id                     Int                    @id @default(autoincrement())
+  profileId              Int
+  profile                Profile                @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  format                 String
+  requestedByUserId      Int?
+  requestedByUser        User?                  @relation(fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  requestedAt            DateTime               @default(now())
+  state                  CatalogExportState     @default(PREPARING)
+  archiveKey             String?
+  archiveSize            BigInt?
+  archiveExpiresAt       DateTime?
+  asFaircampSite         Boolean                @default(false)
+  linkPaymentsToInstance Boolean                @default(false)
+  releases               CatalogExportRelease[]
 
   @@unique([profileId, format])
 }

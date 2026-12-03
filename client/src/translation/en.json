@@ -1618,7 +1618,6 @@
     "updatedArtist": "Updated artist",
     "dimensionsTip": "For the best effect, upload a {{maxDimensions}} size image. File size is limited to {{ maxSize }}.",
     "posts": "Posts",
-    "banner": "Background",
     "avatar": "Avatar",
     "edit": "Edit",
     "delete": "Delete",
@@ -2607,6 +2606,9 @@
   "catalogExport": {
     "title": "Download all your music",
     "explain": "Get every release as lossless audio files in a single zip. Preparing a large catalog can take a while, so we'll email you when your archive is ready.",
+    "asFaircampSite": "Prepare the archive as a Faircamp site",
+    "asFaircampSiteHint": "Faircamp is a free tool that turns your music into a simple website that you can host yourself. <faircamp>Learn more about Faircamp</faircamp>",
+    "linkPayments": "Redirect the Faircamp payment button of your paid releases to their {{instanceName}} page",
     "format": "Format",
     "prepare": "Prepare download",
     "readyCount_one": "{{ready}} of {{count}} release ready",
@@ -2632,6 +2634,12 @@
     "supportMessage": "While we put your files together, a quick reminder: {{instanceName}} is a free service, but storing music and serving large downloads like this one has a real cost. If you have the capacity, a one-time tip or a monthly contribution goes a long way toward keeping {{instanceName}} running.",
     "supportButton": "Support {{instanceName}}",
     "supportClose": "Close"
+  },
+  "profileExport": {
+    "title": "Export your profile",
+    "explain": "Download your profile information without your music, to move it to another music platform powered by Mirlo, or to start a Faircamp site.",
+    "explainLabel": "Download your profile information without your music, to move it to another music platform powered by Mirlo.",
+    "download": "Download profile"
   },
   "manageArtistTools": {
     "downloadCodes": "Promo codes",

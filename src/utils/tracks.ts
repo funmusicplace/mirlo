@@ -8,6 +8,7 @@ import {
   TrackArtistAppearance,
   TrackAudio,
 } from "@mirlo/prisma/client";
+import filenamify from "filenamify";
 import ffmpeg from "fluent-ffmpeg";
 
 import logger from "../logger";
@@ -295,6 +296,43 @@ const addTrackArtistRoleTags = (
   if (composers.length > 0) {
     addMetadataTag(processor, "composer", composers.join(", "));
   }
+};
+
+const trackFileBase = (
+  track: {
+    order: number | null;
+    title: string | null;
+    trackArtists: Parameters<typeof resolveTrackArtists>[0];
+  },
+  index: number,
+  releaseArtists: ArtistLink[]
+) => {
+  const trackArtistName = trackArtistText(
+    resolveTrackArtists(track.trackArtists, releaseArtists)
+  );
+  const namePrefix =
+    trackArtistName && trackArtistName !== joinArtistNames(releaseArtists)
+      ? `${filenamify(trackArtistName)} - `
+      : "";
+  return `${track.order ?? index}-${namePrefix}${filenamify(track.title ?? "")}`;
+};
+
+export const trackFileStems = (
+  tracks: (Parameters<typeof trackFileBase>[0] & { id: number })[],
+  releaseArtists: ArtistLink[]
+) => {
+  const taken = new Set<string>();
+  const stems = new Map<number, string>();
+  tracks.forEach((track, index) => {
+    const base = trackFileBase(track, index + 1, releaseArtists);
+    let stem = base;
+    for (let suffix = 2; taken.has(stem.toLowerCase()); suffix += 1) {
+      stem = `${base} (${suffix})`;
+    }
+    taken.add(stem.toLowerCase());
+    stems.set(track.id, stem);
+  });
+  return stems;
 };
 
 const MUXERS_WITH_COVER: AudioMuxer[] = ["mp3", "ipod", "flac"];

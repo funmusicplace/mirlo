@@ -849,14 +849,19 @@ export const removeFontFile = (
 export const removeFontFiles = (fontId: string) =>
   removeObjectsFromBucket(getImagesBucket(), fontFolder(fontId));
 
-export const getCoverBuffer = (
-  cover: { id: string; keyPrefix: string | null },
-  ext: "webp" | "jpg"
+export const getImageVariantBuffer = (
+  image: { id: string; keyPrefix: string | null },
+  variant: string
 ) =>
   getBufferFromStorage(
     getImagesBucket(),
-    storedImageKey(cover, `${cover.id}-x1500.${ext}`)
+    storedImageKey(image, `${image.id}-${variant}`)
   );
+
+export const getCoverBuffer = (
+  cover: { id: string; keyPrefix: string | null },
+  ext: "webp" | "jpg"
+) => getImageVariantBuffer(cover, `x1500.${ext}`);
 
 // ── Downloadable content ──────────────────────────────────────────────────────
 

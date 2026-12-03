@@ -13,6 +13,7 @@ import {
   CoordinateCatalogExportData,
 } from "../queues/catalog-export-queue";
 import { sendMailQueue } from "../queues/send-mail-queue";
+import { buildCatalogExportFiles } from "../utils/artistExport";
 import { CATALOG_EXPORT_ARCHIVE_LIFETIME_MS } from "../utils/catalogExport";
 import { assembleArchive } from "../utils/catalogExportArchive";
 import { getFreshZip, trackGroupZipTarget } from "../utils/downloadCache";
@@ -26,7 +27,14 @@ const PENDING_STATES = [
   "waiting-children",
 ];
 
-type Run = { catalogExportId: number; requestedAt: Date; format: string };
+type Run = {
+  catalogExportId: number;
+  requestedAt: Date;
+  format: string;
+  profileId: number;
+  asFaircampSite: boolean;
+  linkPaymentsToInstance: boolean;
+};
 
 const updateQueuedRow = (
   run: Run,
@@ -147,7 +155,14 @@ const assembleRun = async (run: Run) => {
   const result = await assembleArchive(
     run.catalogExportId,
     run.format,
-    [...trackGroups.values()].map(trackGroupZipTarget)
+    [...trackGroups.values()].map(trackGroupZipTarget),
+    (archivedReleases) =>
+      buildCatalogExportFiles({
+        profileId: run.profileId,
+        archivedReleases,
+        asFaircampSite: run.asFaircampSite,
+        linkPaymentsToInstance: run.linkPaymentsToInstance,
+      })
   );
   return "key" in result
     ? result
@@ -229,6 +244,9 @@ export default async (job: Job<CoordinateCatalogExportData>) => {
     catalogExportId,
     requestedAt,
     format: catalogExport.format,
+    profileId: catalogExport.profileId,
+    asFaircampSite: catalogExport.asFaircampSite,
+    linkPaymentsToInstance: catalogExport.linkPaymentsToInstance,
   };
 
   if (catalogExport.state === "PREPARING") {

@@ -58,11 +58,15 @@ describe("utils/catalogExport", () => {
       profileId: profile.id,
       format: "flac",
       userId: user.id,
+      asFaircampSite: false,
+      linkPaymentsToInstance: false,
     });
     await prepareCatalogExport({
       profileId: profile.id,
       format: "flac",
       userId: user.id,
+      asFaircampSite: false,
+      linkPaymentsToInstance: false,
     });
 
     const catalogExport = await prisma.catalogExport.findFirstOrThrow({
@@ -105,6 +109,8 @@ describe("utils/catalogExport", () => {
       profileId: profile.id,
       format: "flac",
       userId: user.id,
+      asFaircampSite: false,
+      linkPaymentsToInstance: false,
     });
     await prisma.catalogExportRelease.updateMany({
       where: { trackGroupId: published.id },

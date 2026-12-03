@@ -175,6 +175,30 @@ describe("generate-album job", () => {
     assert.ok(entry.split("/")[0].endsWith(" - Same (same-two)"));
   });
 
+  it("numbers tracks whose file names collide before their extension", async function () {
+    this.timeout(30_000);
+    const { trackGroup, tracks } = await releaseWithTracks(2);
+    await prisma.track.updateMany({
+      where: { trackGroupId: trackGroup.id },
+      data: { title: "Intro", order: 1 },
+    });
+    await prisma.track.update({
+      where: { id: tracks[1].id },
+      data: { title: "intro" },
+    });
+    for (const track of tracks) {
+      await seedTrackAudio(track.id);
+    }
+    const target = await currentZipTarget("trackGroup", trackGroup.id);
+
+    await generateAlbumJob(job(target, "flac"));
+
+    const names = audioEntries(await readZip(target, "flac"))
+      .map((entry) => entry.split("/").pop())
+      .sort();
+    assert.deepEqual(names, ["1-Intro.flac", "1-intro (2).flac"]);
+  });
+
   it("builds nothing for a version the release has moved past", async function () {
     this.timeout(30_000);
     const { trackGroup, tracks } = await releaseWithTracks(1);

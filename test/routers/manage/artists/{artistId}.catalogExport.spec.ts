@@ -99,6 +99,50 @@ describe("manage/artists/{artistId}/catalogExport", () => {
       ),
       [[trackGroup.id, "QUEUED"]]
     );
+    assert.equal(response.body.result.linkPaymentsToInstance, false);
+  });
+
+  it("remembers whether paid releases link back to the instance", async () => {
+    const { accessToken, profile } = await setup();
+
+    const response = await requestApp
+      .post(`manage/artists/${profile.id}/catalogExport`)
+      .send({
+        format: "flac",
+        asFaircampSite: true,
+        linkPaymentsToInstance: true,
+      })
+      .set("Cookie", [`jwt=${accessToken}`]);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.result.asFaircampSite, true);
+    assert.equal(response.body.result.linkPaymentsToInstance, true);
+  });
+
+  it("only links payments back for a Faircamp site", async () => {
+    const { accessToken, profile } = await setup();
+
+    const response = await requestApp
+      .post(`manage/artists/${profile.id}/catalogExport`)
+      .send({ format: "flac", linkPaymentsToInstance: true })
+      .set("Cookie", [`jwt=${accessToken}`]);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.result.asFaircampSite, false);
+    assert.equal(response.body.result.linkPaymentsToInstance, false);
+  });
+
+  it("only prepares a Faircamp site in FLAC", async () => {
+    const { accessToken, profile } = await setup();
+
+    for (const format of ["alac", "wav"]) {
+      const response = await requestApp
+        .post(`manage/artists/${profile.id}/catalogExport`)
+        .send({ format, asFaircampSite: true })
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.status, 400, format);
+    }
   });
 
   it("refuses a profile with no audio to export, without starting an export", async () => {

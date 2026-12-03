@@ -22,12 +22,8 @@ import {
 } from "../utils/downloadCache";
 import { getClient } from "../utils/getClient";
 import {
-  ArtistLink,
-  joinArtistNames,
   releaseArtistText,
   resolveReleaseArtists,
-  resolveTrackArtists,
-  trackArtistText,
   trackGroupArtistsInclude,
 } from "../utils/releaseArtists";
 import {
@@ -39,7 +35,11 @@ import {
   ZipTarget,
 } from "../utils/storage";
 import { hasSubscriptionTiers } from "../utils/subscriptionTier";
-import { convertAudioToFormat, probeAudio } from "../utils/tracks";
+import {
+  convertAudioToFormat,
+  probeAudio,
+  trackFileStems,
+} from "../utils/tracks";
 
 import { logger } from "./queue-worker";
 
@@ -79,9 +79,10 @@ const loadRelease = (target: ZipTarget) =>
           ...downloadableTrackWhere,
           ...(target.type === "track" ? { id: target.id } : {}),
         },
+        orderBy: [{ order: "asc" }, { id: "asc" }],
         include: {
           audio: true,
-          trackArtists: true,
+          trackArtists: { orderBy: [{ order: "asc" }, { id: "asc" }] },
           license: true,
           image: true,
         },
@@ -92,7 +93,6 @@ const loadRelease = (target: ZipTarget) =>
   });
 
 type Release = NonNullable<Awaited<ReturnType<typeof loadRelease>>>;
-type ReleaseTrack = Release["tracks"][number];
 
 const releaseFolderBase = (release: {
   title: string | null;
@@ -157,21 +157,6 @@ const uniqueName = (names: Set<string>, base: string) => {
   }
   names.add(name);
   return name;
-};
-
-const trackFileBase = (
-  track: ReleaseTrack,
-  index: number,
-  releaseArtists: ArtistLink[]
-) => {
-  const trackArtistName = trackArtistText(
-    resolveTrackArtists(track.trackArtists, releaseArtists)
-  );
-  const namePrefix =
-    trackArtistName && trackArtistName !== joinArtistNames(releaseArtists)
-      ? `${filenamify(trackArtistName)} - `
-      : "";
-  return `${track.order ?? index}-${namePrefix}${filenamify(track.title ?? "")}`;
 };
 
 const createArchive = (folder: string | undefined) => {
@@ -294,6 +279,7 @@ const buildZip = async (
       catalogNumber: release.catalogNumber,
     };
     const names = new Set<string>();
+    const stems = trackFileStems(buildTracks, releaseArtists);
     let previous: Promise<void> = Promise.resolve();
 
     for (const [index, track] of buildTracks.entries()) {
@@ -325,7 +311,7 @@ const buildZip = async (
         },
         originalPath,
         output,
-        `${workFolder}/${trackFileBase(track, index + 1, releaseArtists)}`
+        `${workFolder}/${stems.get(track.id)}`
       );
       await fsPromises.rm(originalPath, { force: true });
       await fsPromises.rm(trackArtFolder, { recursive: true, force: true });

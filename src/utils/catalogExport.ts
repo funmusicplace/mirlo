@@ -13,10 +13,14 @@ export const prepareCatalogExport = async ({
   profileId,
   format,
   userId,
+  asFaircampSite,
+  linkPaymentsToInstance,
 }: {
   profileId: number;
   format: LosslessDownloadFormat;
   userId: number;
+  asFaircampSite: boolean;
+  linkPaymentsToInstance: boolean;
 }) => {
   const requestedAt = new Date();
 
@@ -35,10 +39,16 @@ export const prepareCatalogExport = async ({
       });
     }
 
+    const request = {
+      requestedByUserId: userId,
+      requestedAt,
+      asFaircampSite,
+      linkPaymentsToInstance,
+    };
     const upserted = await tx.catalogExport.upsert({
       where: { profileId_format: { profileId, format } },
-      create: { profileId, format, requestedByUserId: userId, requestedAt },
-      update: { requestedByUserId: userId, requestedAt, state: "PREPARING" },
+      create: { profileId, format, ...request },
+      update: { ...request, state: "PREPARING" },
     });
 
     await tx.catalogExportRelease.deleteMany({
@@ -97,6 +107,8 @@ export const getCatalogExport = async (
     select: {
       state: true,
       format: true,
+      asFaircampSite: true,
+      linkPaymentsToInstance: true,
       archiveSize: true,
       archiveExpiresAt: true,
       releases: {
@@ -128,6 +140,8 @@ export const getCatalogExport = async (
   return {
     state: catalogExport.state,
     format: catalogExport.format,
+    asFaircampSite: catalogExport.asFaircampSite,
+    linkPaymentsToInstance: catalogExport.linkPaymentsToInstance,
     archiveSize: archiveAvailable ? Number(catalogExport.archiveSize) : null,
     archiveExpiresAt: archiveAvailable ? catalogExport.archiveExpiresAt : null,
     releases: catalogExport.releases.map((release) => ({

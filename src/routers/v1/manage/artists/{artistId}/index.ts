@@ -250,6 +250,16 @@ export default function () {
             where: outdatedCredits,
             data: { artistName: name },
           });
+          if (name !== existingProfile?.name) {
+            renamedTrackGroupIds.push(
+              ...(
+                await tx.trackGroup.findMany({
+                  where: { profileId: Number(profileId) },
+                  select: { id: true },
+                })
+              ).map((trackGroup) => trackGroup.id)
+            );
+          }
         }
 
         if (tourDates) {
