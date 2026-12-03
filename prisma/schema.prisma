@@ -243,6 +243,7 @@ model User {
   trustLevelChangesMade               UserTrustLevelChange[]           @relation("trustLevelChangeActor")
   managedProfiles                     ProfileManager[]                 @relation("profileManagerUser")
   profileManagerInvitesSent           ProfileManager[]                 @relation("profileManagerInvitedBy")
+  catalogExports                      CatalogExport[]
 }
 
 model WebAuthnCredential {
@@ -510,6 +511,7 @@ model Profile {
   contentFlags                        ContentFlag[]
   managers                            ProfileManager[]
   checkouts                           Checkout[]
+  catalogExports                      CatalogExport[]
 
   @@unique([urlSlug], where: { deletedAt: null })
 }
@@ -1004,14 +1006,16 @@ model TrackGroup {
   hideFromSearch                  Boolean                         @default(false)
   isPublic                        Boolean                         @default(true)
   notifiedFollowersAt             DateTime?
+  downloadVersion                 Int                             @default(0)
   fundraiser                      Fundraiser?                     @relation(fields: [fundraiserId], references: [id])
   fundraiserId                    Int?
   recommendedTrackGroups          RecommendedTrackGroup[]         @relation("trackGroupRecommendations")
   recommendedByTrackGroups        RecommendedTrackGroup[]         @relation("recommendedByTrackGroups")
   subscriptionTierReleases        SubscriptionTierRelease[]
 
-  downloads    TrackGroupDownload[]
-  contentFlags ContentFlag[]
+  downloads             TrackGroupDownload[]
+  contentFlags          ContentFlag[]
+  catalogExportReleases CatalogExportRelease[]
 
   @@unique([profileId, urlSlug])
 }
@@ -1054,6 +1058,53 @@ model TrackGroupDownload {
   userId       Int?
   user         User?      @relation(fields: [userId], references: [id])
   createdAt    DateTime   @default(now())
+
+  @@index([trackGroupId, createdAt])
+}
+
+enum CatalogExportState {
+  PREPARING
+  ASSEMBLING
+  READY
+  FAILED
+}
+
+model CatalogExport {
+  id                Int                    @id @default(autoincrement())
+  profileId         Int
+  profile           Profile                @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  format            String
+  requestedByUserId Int?
+  requestedByUser   User?                  @relation(fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  requestedAt       DateTime               @default(now())
+  state             CatalogExportState     @default(PREPARING)
+  archiveKey        String?
+  archiveSize       BigInt?
+  archiveExpiresAt  DateTime?
+  releases          CatalogExportRelease[]
+
+  @@unique([profileId, format])
+}
+
+enum CatalogExportReleaseStatus {
+  QUEUED
+  READY
+  FAILED
+  NO_AUDIO
+}
+
+model CatalogExportRelease {
+  catalogExportId   Int
+  catalogExport     CatalogExport              @relation(fields: [catalogExportId], references: [id], onDelete: Cascade)
+  trackGroupId      Int
+  trackGroup        TrackGroup                 @relation(fields: [trackGroupId], references: [id], onDelete: Cascade)
+  status            CatalogExportReleaseStatus
+  runRequestedAt    DateTime
+  version           Int?
+  missingTrackCount Int                        @default(0)
+
+  @@id([catalogExportId, trackGroupId])
+  @@index([trackGroupId])
 }
 
 model Fundraiser {
@@ -1207,19 +1258,20 @@ model TrackGroupArtist {
 }
 
 model TrackAudio {
-  id               String       @id @default(uuid()) @db.Uuid
-  url              String?
-  track            Track?       @relation(fields: [trackId], references: [id])
-  trackId          Int?         @unique
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
-  deletedAt        DateTime?
-  originalFilename String?
-  duration         Int? // In seconds
-  hash             String?
-  size             Int?
-  fileExtension    String?
-  uploadState      UploadState? @default(STARTED)
+  id                String       @id @default(uuid()) @db.Uuid
+  url               String?
+  track             Track?       @relation(fields: [trackId], references: [id])
+  trackId           Int?         @unique
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  deletedAt         DateTime?
+  originalFilename  String?
+  duration          Int? // In seconds
+  hash              String?
+  size              Int?
+  fileExtension     String?
+  uploadState       UploadState? @default(STARTED)
+  missingReportedAt DateTime?
 }
 
 enum UploadState {

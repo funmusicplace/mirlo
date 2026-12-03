@@ -60,6 +60,7 @@ audioQueueEvents.on(
               typeof result.returnvalue?.originalFileSize === "number"
                 ? result.returnvalue.originalFileSize
                 : null,
+            missingReportedAt: null,
           },
         });
 

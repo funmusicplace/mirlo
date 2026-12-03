@@ -14,6 +14,12 @@ import {
   HeadObjectCommand,
   HeadObjectCommandOutput,
   ListObjectsV2Command,
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
+  ListMultipartUploadsCommand,
+  UploadPartCommand,
+  UploadPartCopyCommand,
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -371,7 +377,11 @@ export const uploadWrapper = async (
   bucket: string,
   fileName: string,
   fileStream: Readable | Buffer,
-  options?: { contentType?: string; cacheControl?: string }
+  options?: {
+    contentType?: string;
+    cacheControl?: string;
+    metadata?: Record<string, string>;
+  }
 ) => {
   const client = storageS3Client();
   logger.info(`storage: uploading fileStream|buffer: ${bucket}/${fileName}`);
@@ -381,6 +391,7 @@ export const uploadWrapper = async (
     Body: fileStream,
     ContentType: options?.contentType,
     CacheControl: options?.cacheControl,
+    Metadata: options?.metadata,
   };
   if (fileStream instanceof Buffer) {
     await client.send(new PutObjectCommand(params));
@@ -473,11 +484,12 @@ const forEachObjectPage = async (
 
 export const getBufferFromStorage = async (
   bucket: string,
-  filename: string
+  filename: string,
+  range?: string
 ) => {
   logger.info(`storage: getting buffer: ${bucket}/${filename}`);
   const result = await storageS3Client().send(
-    new GetObjectCommand({ Bucket: bucket, Key: filename })
+    new GetObjectCommand({ Bucket: bucket, Key: filename, Range: range })
   );
   const bytes = await result.Body?.transformToByteArray();
   return {
@@ -561,17 +573,37 @@ export const getAudioUploadUrl = (audioId: string) =>
 export const removeIncomingAudio = (audioId: string) =>
   removeObjectFromStorage(getAudioBucket(), audioIncomingKey(audioId));
 
+const audioOriginalKey = (audioId: string, ext: string) =>
+  `${audioId}/original.${ext}`;
+
+export const originalAudioExists = async (audioId: string, ext: string) => {
+  try {
+    await storageS3Client().send(
+      new HeadObjectCommand({
+        Bucket: getAudioBucket(),
+        Key: audioOriginalKey(audioId, ext),
+      })
+    );
+    return true;
+  } catch (e) {
+    if (isNotFound(e)) {
+      return false;
+    }
+    throw e;
+  }
+};
+
 export const downloadOriginalAudio = (
   audioId: string,
   ext: string,
   destPath: string
-) => getFile(getAudioBucket(), `${audioId}/original.${ext}`, destPath);
+) => getFile(getAudioBucket(), audioOriginalKey(audioId, ext), destPath);
 
 export const presignOriginalAudio = (audioId: string, ext: string) =>
-  getPresignedDownloadUrl(getAudioBucket(), `${audioId}/original.${ext}`);
+  getPresignedDownloadUrl(getAudioBucket(), audioOriginalKey(audioId, ext));
 
 export const streamOriginalAudio = (audioId: string, ext: string) =>
-  getReadStream(getAudioBucket(), `${audioId}/original.${ext}`);
+  getReadStream(getAudioBucket(), audioOriginalKey(audioId, ext));
 
 export const statAudioSegment = (audioId: string, segment: string) =>
   statFile(getAudioBucket(), `${audioId}/${segment}`);
@@ -856,63 +888,292 @@ export const removeDownloadableContent = (id: string) =>
 
 // ── Zips ──────────────────────────────────────────────────────────────────────
 
-const zipTypeFolder = (type: "track" | "trackGroup") =>
+type ZipType = "track" | "trackGroup";
+
+export type ZipTarget = {
+  type: ZipType;
+  id: number;
+  trackGroupId: number;
+  version: number;
+};
+
+const zipTypeFolder = (type: ZipType) =>
   type === "track" ? "track/" : "trackgroup/";
 
 // The trailing slash keeps id 12 from matching 123 when used as a prefix.
-const zipFolder = (type: "track" | "trackGroup", id: number) =>
-  `${zipTypeFolder(type)}${id}/`;
+const zipFolder = (type: ZipType, id: number) => `${zipTypeFolder(type)}${id}/`;
 
-export const zipRootPath = (type: "track" | "trackGroup") =>
+export const zipRootPath = (type: ZipType) =>
   `${getDownloadsBucket()}/${zipTypeFolder(type)}`.replace(/\/$/, "");
 
-const zipKey = (type: "track" | "trackGroup", id: number, format: string) =>
-  `${zipFolder(type, id)}${format}.zip`;
+const zipKey = (target: ZipTarget, format: string) =>
+  `${zipFolder(target.type, target.id)}${format}-v${target.version}.zip`;
 
-export const statZip = (
-  type: "track" | "trackGroup",
-  id: number,
-  format: string
-) => statFile(getDownloadsBucket(), zipKey(type, id, format));
+export const statZip = (target: ZipTarget, format: string) =>
+  statFile(getDownloadsBucket(), zipKey(target, format));
 
-export const zipExists = async (
-  type: "track" | "trackGroup",
-  id: number,
-  format: string
-): Promise<boolean> => !!(await statZip(type, id, format));
-
-export const streamZip = (
-  type: "track" | "trackGroup",
-  id: number,
-  format: string
-) => getReadStream(getDownloadsBucket(), zipKey(type, id, format));
+export const streamZip = (target: ZipTarget, format: string) =>
+  getReadStream(getDownloadsBucket(), zipKey(target, format));
 
 export const presignZip = (
-  type: "track" | "trackGroup",
-  id: number,
+  target: ZipTarget,
   format: string,
   options?: Parameters<typeof getPresignedDownloadUrl>[2]
 ) =>
   getPresignedDownloadUrl(
     getDownloadsBucket(),
-    zipKey(type, id, format),
+    zipKey(target, format),
     options
   );
 
 export const uploadZip = async (
-  type: "track" | "trackGroup",
-  id: number,
+  target: ZipTarget,
   format: string,
-  stream: Readable
+  stream: Readable,
+  metadata?: Record<string, string>
 ) => {
   const bucket = getDownloadsBucket();
   await ensureBucketCached(bucket);
-  return uploadWrapper(bucket, zipKey(type, id, format), stream);
+  return uploadWrapper(bucket, zipKey(target, format), stream, {
+    contentType: "application/zip",
+    metadata,
+  });
 };
 
-// Removes every cached format of a zip.
-export const removeZips = (type: "track" | "trackGroup", id: number) =>
+// Removes every cached version and format of a zip.
+export const removeZips = (type: ZipType, id: number) =>
   removeObjectsFromBucket(getDownloadsBucket(), zipFolder(type, id));
+
+export const removeDownloadsObject = (key: string) =>
+  removeObjectFromStorage(getDownloadsBucket(), key);
+
+type ListedObject = { key: string; lastModified: Date };
+
+const forEachDownloadsObjectPage = async (
+  prefix: string,
+  callback: (objects: ListedObject[]) => Promise<void>
+) => {
+  const client = storageS3Client();
+  let continuationToken: string | undefined;
+  do {
+    const page = await client.send(
+      new ListObjectsV2Command({
+        Bucket: getDownloadsBucket(),
+        Prefix: prefix,
+        ContinuationToken: continuationToken,
+      })
+    );
+    await callback(
+      (page.Contents ?? []).flatMap((object) =>
+        object.Key && object.LastModified
+          ? [{ key: object.Key, lastModified: object.LastModified }]
+          : []
+      )
+    );
+    continuationToken = page.IsTruncated
+      ? page.NextContinuationToken
+      : undefined;
+  } while (continuationToken);
+};
+
+const VERSIONED_ZIP = /^(track|trackgroup)\/(\d+)\/([^/]+)-v(\d+)\.zip$/;
+const LEGACY_ZIP = /^(track|trackgroup)\/(\d+)\/([^/]+)\.zip$/;
+
+type StoredZip = {
+  key: string;
+  lastModified: Date;
+} & (
+  | { legacy: true }
+  | {
+      legacy: false;
+      type: ZipType;
+      id: number;
+      version: number;
+      format: string;
+    }
+);
+
+const parseStoredZip = (
+  key: string,
+  lastModified: Date
+): StoredZip | undefined => {
+  const versioned = key.match(VERSIONED_ZIP);
+  if (versioned) {
+    return {
+      key,
+      lastModified,
+      legacy: false,
+      type: versioned[1] === "track" ? "track" : "trackGroup",
+      id: Number(versioned[2]),
+      format: versioned[3],
+      version: Number(versioned[4]),
+    };
+  }
+  if (LEGACY_ZIP.test(key)) {
+    return { key, lastModified, legacy: true };
+  }
+  return undefined;
+};
+
+export const forEachStoredZipPage = async (
+  callback: (zips: StoredZip[]) => Promise<void>
+) => {
+  for (const type of ["trackGroup", "track"] as const) {
+    await forEachDownloadsObjectPage(zipTypeFolder(type), (objects) =>
+      callback(
+        objects.flatMap((object) => {
+          const zip = parseStoredZip(object.key, object.lastModified);
+          return zip ? [zip] : [];
+        })
+      )
+    );
+  }
+};
+
+const LONG_REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
+
+export const readZipRange = async (
+  target: ZipTarget,
+  format: string,
+  start: number,
+  endInclusive: number
+) => {
+  const { buffer } = await getBufferFromStorage(
+    getDownloadsBucket(),
+    zipKey(target, format),
+    `bytes=${start}-${endInclusive}`
+  );
+  if (buffer?.length !== endInclusive - start + 1) {
+    throw new Error(
+      `storage: unexpected range length for ${zipKey(target, format)} ${start}-${endInclusive}`
+    );
+  }
+  return buffer;
+};
+
+const CATALOG_EXPORT_PREFIX = "catalogexport/";
+
+export const catalogExportArchiveKey = (catalogExportId: number) =>
+  `${CATALOG_EXPORT_PREFIX}${catalogExportId}/${Date.now()}.zip`;
+
+export const startArchiveUpload = async (key: string) => {
+  const bucket = getDownloadsBucket();
+  await ensureBucketCached(bucket);
+  const { UploadId } = await storageS3Client().send(
+    new CreateMultipartUploadCommand({
+      Bucket: bucket,
+      Key: key,
+      ContentType: "application/zip",
+    })
+  );
+  if (!UploadId) {
+    throw new Error(`storage: no upload id for ${key}`);
+  }
+  return UploadId;
+};
+
+export const copyArchivePart = async (
+  archive: { key: string; uploadId: string; partNumber: number },
+  source: { target: ZipTarget; format: string; start: number; end: number }
+) => {
+  const { CopyPartResult } = await storageS3Client().send(
+    new UploadPartCopyCommand({
+      Bucket: getDownloadsBucket(),
+      Key: archive.key,
+      UploadId: archive.uploadId,
+      PartNumber: archive.partNumber,
+      CopySource: [
+        getDownloadsBucket(),
+        ...zipKey(source.target, source.format).split("/"),
+      ]
+        .map(encodeURIComponent)
+        .join("/"),
+      CopySourceRange: `bytes=${source.start}-${source.end}`,
+    }),
+    { abortSignal: AbortSignal.timeout(LONG_REQUEST_TIMEOUT_MS) }
+  );
+  return { PartNumber: archive.partNumber, ETag: CopyPartResult?.ETag };
+};
+
+export const uploadArchivePart = async (
+  archive: { key: string; uploadId: string; partNumber: number },
+  body: Buffer
+) => {
+  const { ETag } = await storageS3Client().send(
+    new UploadPartCommand({
+      Bucket: getDownloadsBucket(),
+      Key: archive.key,
+      UploadId: archive.uploadId,
+      PartNumber: archive.partNumber,
+      Body: body,
+    }),
+    { abortSignal: AbortSignal.timeout(LONG_REQUEST_TIMEOUT_MS) }
+  );
+  return { PartNumber: archive.partNumber, ETag };
+};
+
+export const completeArchiveUpload = (
+  key: string,
+  uploadId: string,
+  parts: { PartNumber: number; ETag?: string }[]
+) =>
+  storageS3Client().send(
+    new CompleteMultipartUploadCommand({
+      Bucket: getDownloadsBucket(),
+      Key: key,
+      UploadId: uploadId,
+      MultipartUpload: { Parts: parts },
+    }),
+    { abortSignal: AbortSignal.timeout(LONG_REQUEST_TIMEOUT_MS) }
+  );
+
+export const abortArchiveUpload = (key: string, uploadId: string) =>
+  storageS3Client().send(
+    new AbortMultipartUploadCommand({
+      Bucket: getDownloadsBucket(),
+      Key: key,
+      UploadId: uploadId,
+    })
+  );
+
+export const presignArchive = (
+  key: string,
+  options: Parameters<typeof getPresignedDownloadUrl>[2]
+) => getPresignedDownloadUrl(getDownloadsBucket(), key, options);
+
+export const streamArchive = (key: string) =>
+  getReadStream(getDownloadsBucket(), key);
+
+export const forEachArchivePage = (
+  callback: (archives: ListedObject[]) => Promise<void>
+) => forEachDownloadsObjectPage(CATALOG_EXPORT_PREFIX, callback);
+
+export const abortStaleArchiveUploads = async (olderThan: Date) => {
+  let keyMarker: string | undefined;
+  let uploadIdMarker: string | undefined;
+  do {
+    const page = await storageS3Client().send(
+      new ListMultipartUploadsCommand({
+        Bucket: getDownloadsBucket(),
+        Prefix: CATALOG_EXPORT_PREFIX,
+        KeyMarker: keyMarker,
+        UploadIdMarker: uploadIdMarker,
+      })
+    );
+    for (const upload of page.Uploads ?? []) {
+      if (
+        upload.Key &&
+        upload.UploadId &&
+        upload.Initiated &&
+        upload.Initiated < olderThan
+      ) {
+        await abortArchiveUpload(upload.Key, upload.UploadId);
+      }
+    }
+    keyMarker = page.IsTruncated ? page.NextKeyMarker : undefined;
+    uploadIdMarker = page.IsTruncated ? page.NextUploadIdMarker : undefined;
+  } while (keyMarker);
+};
 
 export const removeAllZips = (type: "track" | "trackGroup") =>
   removeObjectsFromBucket(getDownloadsBucket(), zipTypeFolder(type));

@@ -4,12 +4,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
+import StickyActionsBar from "components/common/StickyActionsBar";
 import { Toggle } from "components/common/Toggle";
 import DeleteArtist from "components/ManageArtist/DeleteArtist";
 import ArtistFormColors from "components/ManageArtist/ManageArtistDetails/ArtistFormColors";
 import ArtistIdentitySection from "components/ManageArtist/ManageArtistDetails/ArtistIdentitySection";
 import ArtistManagers from "components/ManageArtist/ManageArtistDetails/ArtistManagers";
 import ArtistPaymentReceiver from "components/ManageArtist/ManageArtistDetails/ArtistPaymentReceiver";
+import CatalogExport from "components/ManageArtist/ManageArtistDetails/CatalogExport";
 import CustomNamesForTabs from "components/ManageArtist/ManageArtistDetails/CustomNamesForTabs";
 import FederatedStreamingToggle from "components/ManageArtist/ManageArtistDetails/FederatedStreamingToggle";
 import LabelConfirmation from "components/ManageArtist/ManageArtistDetails/LabelConfirmation";
@@ -37,13 +39,17 @@ export interface ShareableTrackgroup {
   slug: string;
 }
 
-export const ArtistFormSection = styled.div<{ isOdd?: boolean }>`
+export const ArtistFormSection = styled.div`
   display: flex;
   padding: 2rem !important;
   margin-top: 0.5rem;
   margin-bottom: 1rem;
-  ${(props) => (!props.isOdd ? "background: var(--mi-tint-color);" : "")}
+  background: var(--mi-tint-color);
   gap: 1rem;
+
+  &:first-child {
+    margin-top: 0;
+  }
 
   @media (max-width: ${bp.medium}px) {
     flex-direction: column;
@@ -225,9 +231,18 @@ export const Index: React.FC = () => {
     <div>
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(onValidSubmit)}>
+          <StickyActionsBar className="justify-end">
+            <ArtistButton
+              type="submit"
+              disabled={isPending}
+              isLoading={isPending}
+            >
+              {t("saveArtist")}
+            </ArtistButton>
+          </StickyActionsBar>
           <div>
             <ArtistIdentitySection artist={artist} />
-            <ArtistFormSection isOdd>
+            <ArtistFormSection>
               <div
                 className={css`
                   display: flex;
@@ -374,7 +389,7 @@ export const Index: React.FC = () => {
 
             <CustomNamesForTabs />
             <LayoutSettings />
-            <ArtistFormSection isOdd className="flex-col">
+            <ArtistFormSection className="flex-col">
               <ThankYouMessageEditors
                 artist={artist}
                 onArtistUpdated={refetchArtist}
@@ -396,24 +411,10 @@ export const Index: React.FC = () => {
                 </small>
               </FormComponent>
             </ArtistFormSection>
-
-            <ArtistFormSection
-              className={css`
-                margin-bottom: 0 !important;
-              `}
-            >
-              <ArtistButton
-                type="submit"
-                disabled={isPending}
-                isLoading={isPending}
-              >
-                {t("saveArtist")}
-              </ArtistButton>
-            </ArtistFormSection>
           </div>
         </form>
       </FormProvider>
-      <ArtistFormSection isOdd>
+      <ArtistFormSection>
         <ArtistManagers artist={artist} />
       </ArtistFormSection>
 
@@ -424,6 +425,10 @@ export const Index: React.FC = () => {
           <ArtistPaymentReceiver artist={artist} />
         </ArtistFormSection>
       )}
+
+      <ArtistFormSection>
+        <CatalogExport artistId={artist.id} />
+      </ArtistFormSection>
 
       {hasOwnerRights && !artist.isLabelProfile && <DeleteArtist />}
     </div>

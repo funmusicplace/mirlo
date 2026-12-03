@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import { Readable } from "node:stream";
 
+import prisma from "@mirlo/prisma";
 import * as dotenv from "dotenv";
 dotenv.config();
 import { beforeEach, describe, it } from "mocha";
@@ -8,14 +9,21 @@ import { beforeEach, describe, it } from "mocha";
 import {
   clearTrackDownloads,
   clearTrackGroupDownloads,
+  getFreshZip,
+  zipMetadata,
 } from "../../src/utils/downloadCache";
-import { uploadZip, zipExists } from "../../src/utils/storage";
+import {
+  createBucketIfNotExists,
+  getDownloadsBucket,
+  uploadZip,
+} from "../../src/utils/storage";
 import {
   clearTables,
   createProfile,
   createTrack,
   createTrackGroup,
   createUser,
+  currentZipTarget,
 } from "../utils";
 
 const fakeZip = () => Readable.from([Buffer.from("not really a zip")]);
@@ -29,53 +37,80 @@ const setup = async () => {
     urlSlug: "two",
   });
 
-  await uploadZip("trackGroup", trackGroup.id, "320.mp3", fakeZip());
-  await uploadZip("trackGroup", trackGroup.id, "flac", fakeZip());
-  await uploadZip("track", track.id, "320.mp3", fakeZip());
-  await uploadZip("trackGroup", otherTrackGroup.id, "320.mp3", fakeZip());
+  await uploadZip(
+    await currentZipTarget("trackGroup", trackGroup.id),
+    "flac",
+    fakeZip(),
+    zipMetadata(1)
+  );
+  await uploadZip(await currentZipTarget("track", track.id), "flac", fakeZip());
+  await uploadZip(
+    await currentZipTarget("trackGroup", otherTrackGroup.id),
+    "flac",
+    fakeZip()
+  );
 
   return { trackGroup, track, otherTrackGroup };
 };
 
-describe("downloadCache (#1606)", () => {
+const versionOf = async (trackGroupId: number) =>
+  (
+    await prisma.trackGroup.findFirstOrThrow({
+      where: { id: trackGroupId },
+      select: { downloadVersion: true },
+    })
+  ).downloadVersion;
+
+describe("downloadCache", () => {
   beforeEach(async () => {
-    try {
-      await clearTables();
-    } catch (e) {
-      console.error(e);
-    }
+    await clearTables();
+    await createBucketIfNotExists(getDownloadsBucket());
   });
 
-  it("clearTrackGroupDownloads removes every format of the album and its track zips", async () => {
+  it("finds a zip of the current version with its missing track count", async () => {
+    const { trackGroup } = await setup();
+
+    assert.deepEqual(
+      await getFreshZip(
+        await currentZipTarget("trackGroup", trackGroup.id),
+        "flac"
+      ),
+      { missingTrackCount: 1 }
+    );
+  });
+
+  it("clearTrackGroupDownloads outdates the release and its track zips only", async () => {
     const { trackGroup, track, otherTrackGroup } = await setup();
 
     await clearTrackGroupDownloads(trackGroup.id);
 
+    assert.equal(await versionOf(trackGroup.id), 1);
     assert.equal(
-      await zipExists("trackGroup", trackGroup.id, "320.mp3"),
-      false
+      await getFreshZip(
+        await currentZipTarget("trackGroup", trackGroup.id),
+        "flac"
+      ),
+      null
     );
-    assert.equal(await zipExists("trackGroup", trackGroup.id, "flac"), false);
-    assert.equal(await zipExists("track", track.id, "320.mp3"), false);
     assert.equal(
-      await zipExists("trackGroup", otherTrackGroup.id, "320.mp3"),
-      true
+      await getFreshZip(await currentZipTarget("track", track.id), "flac"),
+      null
+    );
+    assert.notEqual(
+      await getFreshZip(
+        await currentZipTarget("trackGroup", otherTrackGroup.id),
+        "flac"
+      ),
+      null
     );
   });
 
-  it("clearTrackDownloads removes the track's zip and its album's zip", async () => {
+  it("clearTrackDownloads outdates the track's release", async () => {
     const { trackGroup, track, otherTrackGroup } = await setup();
 
     await clearTrackDownloads(track.id);
 
-    assert.equal(await zipExists("track", track.id, "320.mp3"), false);
-    assert.equal(
-      await zipExists("trackGroup", trackGroup.id, "320.mp3"),
-      false
-    );
-    assert.equal(
-      await zipExists("trackGroup", otherTrackGroup.id, "320.mp3"),
-      true
-    );
+    assert.equal(await versionOf(trackGroup.id), 1);
+    assert.equal(await versionOf(otherTrackGroup.id), 0);
   });
 });

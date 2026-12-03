@@ -211,18 +211,26 @@ describe("storage bucket routing", () => {
   // ── Zip routing ──────────────────────────────────────────────────────────────
 
   describe("zip routing", () => {
-    it("uploadZip(trackGroup) → mirlo-downloads / trackgroup/{id}/{format}.zip", async () => {
-      await uploadZip("trackGroup", 42, "mp3-320", emptyReadable());
+    it("uploadZip(trackGroup) → mirlo-downloads / trackgroup/{id}/{format}-v{version}.zip", async () => {
+      await uploadZip(
+        { type: "trackGroup", id: 42, trackGroupId: 42, version: 3 },
+        "mp3-320",
+        emptyReadable()
+      );
       const [bucket, key] = storage.first("PutObjectCommand");
       assert.equal(bucket, "mirlo-downloads");
-      assert.equal(key, "trackgroup/42/mp3-320.zip");
+      assert.equal(key, "trackgroup/42/mp3-320-v3.zip");
     });
 
-    it("uploadZip(track) → mirlo-downloads / track/{id}/{format}.zip", async () => {
-      await uploadZip("track", 7, "flac", emptyReadable());
+    it("uploadZip(track) → mirlo-downloads / track/{id}/{format}-v{version}.zip", async () => {
+      await uploadZip(
+        { type: "track", id: 7, trackGroupId: 42, version: 3 },
+        "flac",
+        emptyReadable()
+      );
       const [bucket, key] = storage.first("PutObjectCommand");
       assert.equal(bucket, "mirlo-downloads");
-      assert.equal(key, "track/7/flac.zip");
+      assert.equal(key, "track/7/flac-v3.zip");
     });
   });
 

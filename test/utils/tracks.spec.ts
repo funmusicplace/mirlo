@@ -1,5 +1,4 @@
 import assert from "assert";
-import { Readable } from "stream";
 
 import { Track, TrackArtist, TrackAudio } from "@mirlo/prisma/client";
 import { describe, it, afterEach } from "mocha";
@@ -123,9 +122,10 @@ describe("utils/tracks.convertAudioToFormat", () => {
         releaseArtists: [{ name: "Album Artist" }],
         trackGroup: { title: "Album Name" },
       },
-      Readable.from(Buffer.from("audio")),
+      "/tmp/input.flac",
       {
-        format: "mp3",
+        muxer: "mp3",
+        extension: "mp3",
         audioCodec: "libmp3lame",
         audioBitrate: "320",
       },
@@ -195,9 +195,10 @@ describe("utils/tracks.convertAudioToFormat", () => {
           totalTracks: 12,
         },
       },
-      Readable.from(Buffer.from("audio")),
+      "/tmp/input.flac",
       {
-        format: "mp3",
+        muxer: "mp3",
+        extension: "mp3",
         audioCodec: "libmp3lame",
         audioBitrate: "320",
       },
@@ -247,9 +248,10 @@ describe("utils/tracks.convertAudioToFormat", () => {
           releaseDate: new Date("2024-01-15T00:00:00.000Z"),
         },
       },
-      Readable.from(Buffer.from("audio")),
+      "/tmp/input.flac",
       {
-        format: "mp3",
+        muxer: "mp3",
+        extension: "mp3",
         audioCodec: "libmp3lame",
       },
       "/tmp/output"
@@ -285,9 +287,10 @@ describe("utils/tracks.convertAudioToFormat", () => {
           coverLocation: "/tmp/cover.jpg",
         },
       },
-      Readable.from(Buffer.from("audio")),
+      "/tmp/input.flac",
       {
-        format: "mp3",
+        muxer: "mp3",
+        extension: "mp3",
         audioCodec: "libmp3lame",
       },
       "/tmp/output"
@@ -329,9 +332,10 @@ describe("utils/tracks.convertAudioToFormat", () => {
           coverLocation: "/tmp/cover.jpg",
         },
       },
-      Readable.from(Buffer.from("audio")),
+      "/tmp/input.flac",
       {
-        format: "opus",
+        muxer: "opus",
+        extension: "opus",
         audioCodec: "opus",
       },
       "/tmp/output"

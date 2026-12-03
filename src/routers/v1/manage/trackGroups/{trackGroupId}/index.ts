@@ -419,6 +419,7 @@ export default function () {
         (trackGroup.title !== existingTrackGroup.title ||
           trackGroup.releaseDate?.getTime() !==
             existingTrackGroup.releaseDate?.getTime() ||
+          trackGroup.catalogNumber !== existingTrackGroup.catalogNumber ||
           movingToNewProfile ||
           releaseArtistsChanged)
       ) {

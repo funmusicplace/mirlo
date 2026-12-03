@@ -792,6 +792,62 @@ describe("admin/settings", () => {
       assert.equal(response.statusCode, 400);
     });
 
+    it("should trim the support message before storing it", async () => {
+      const { accessToken } = await createUser({
+        email: "admin@test.com",
+        isAdmin: true,
+      });
+      await createSiteSettings({ platformPercent: 7 });
+
+      const response = await requestApp
+        .post("admin/settings")
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json")
+        .send({
+          settings: {
+            platformPercent: 7,
+            instanceCustomization: {
+              title: "Nightjar",
+              supportMessage: "  Please help us.\nThank you.  ",
+            },
+          },
+        });
+
+      assert.equal(response.statusCode, 200);
+      const row = await prisma.settings.findFirst();
+      const stored = row?.settings as Record<string, any>;
+      assert.equal(
+        stored.instanceCustomization.supportMessage,
+        "Please help us.\nThank you."
+      );
+    });
+
+    for (const [label, supportMessage] of [
+      ["is not a string", 42],
+      ["is too long", "a".repeat(1001)],
+    ] as const) {
+      it(`should reject a support message that ${label}`, async () => {
+        const { accessToken } = await createUser({
+          email: "admin@test.com",
+          isAdmin: true,
+        });
+        await createSiteSettings({ platformPercent: 7 });
+
+        const response = await requestApp
+          .post("admin/settings")
+          .set("Cookie", [`jwt=${accessToken}`])
+          .set("Accept", "application/json")
+          .send({
+            settings: {
+              platformPercent: 7,
+              instanceCustomization: { title: "Nightjar", supportMessage },
+            },
+          });
+
+        assert.equal(response.statusCode, 400);
+      });
+    }
+
     it("should reject a custom splash setting that is not a boolean", async () => {
       const { accessToken } = await createUser({
         email: "admin@test.com",

@@ -1,5 +1,5 @@
-import { cx } from "@emotion/css";
 import { ArtistButtonLink } from "components/Artist/ArtistButtons";
+import StickyActionsBar from "components/common/StickyActionsBar";
 import PublishButton from "components/ManageArtist/PublishButton";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -13,17 +13,11 @@ const AlbumFormActions: React.FC<{
   existingObject: TrackGroup;
   reload: () => Promise<unknown>;
   onSaveSuccess?: () => void;
-  className?: string;
-}> = ({ existingObject, reload, onSaveSuccess, className }) => {
+}> = ({ existingObject, reload, onSaveSuccess }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageAlbum" });
 
   return (
-    <div
-      className={cx(
-        "flex flex-wrap items-start gap-2 bg-(--mi-background-color) py-4",
-        className
-      )}
-    >
+    <StickyActionsBar className="flex-wrap items-start gap-2">
       <SaveDraftBar
         existingObject={existingObject}
         onSaveSuccess={onSaveSuccess}
@@ -47,7 +41,7 @@ const AlbumFormActions: React.FC<{
         />
         <SchedulePublication existingObject={existingObject} reload={reload} />
       </div>
-    </div>
+    </StickyActionsBar>
   );
 };
 

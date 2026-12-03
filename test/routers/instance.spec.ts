@@ -50,6 +50,7 @@ describe("instance", () => {
         splashTitle: null,
         splashSubtitle: null,
         splashTextPosition: "center",
+        supportMessage: null,
         fonts: { heading: null, body: null },
       });
     });
@@ -63,6 +64,7 @@ describe("instance", () => {
           purchaseEmail: "orders@nightjar.test",
           artistId: "7",
           showHeroOnHome: false,
+          supportMessage: "  Please help us.  ",
           colors: { button: "#111111", text: "#222222" },
         },
         trustLevelNames: ["Newcomer"],
@@ -84,6 +86,7 @@ describe("instance", () => {
       const { result } = response.body;
       assert.equal(result.name, "Nightjar");
       assert.equal(result.showHeroOnHome, false);
+      assert.equal(result.supportMessage, "Please help us.");
       assert.deepEqual(result.colors, {
         button: "#111111",
         buttonText: "#ffffff",
@@ -114,6 +117,7 @@ describe("instance", () => {
         "splashTitle",
         "stripePublishableKey",
         "supportEmail",
+        "supportMessage",
         "tintLogo",
         "trustLevelNames",
         "turnstileSiteKey",

@@ -1,5 +1,4 @@
 import { existsSync } from "fs";
-import { Readable } from "stream";
 
 import prisma from "@mirlo/prisma";
 import {
@@ -11,9 +10,9 @@ import {
 } from "@mirlo/prisma/client";
 import ffmpeg from "fluent-ffmpeg";
 
-import { Format } from "../jobs/generate-album";
 import logger from "../logger";
 
+import { AudioMuxer, SourceAudio, TrackOutput } from "./audioFormats";
 import { clearImageSlot } from "./pendingImage";
 import {
   ArtistLink,
@@ -65,15 +64,8 @@ export const deleteTrack = async (trackId: number) => {
   });
 };
 
-const generateDestination = (
-  format: string,
-  destinationFolder: string,
-  audioBitrate?: string
-) => {
-  const extension = `${audioBitrate ? "." + audioBitrate : ""}.${format}`;
-
-  return `${destinationFolder}${extension}`;
-};
+const generateDestination = (output: TrackOutput, destinationBase: string) =>
+  `${destinationBase}${output.audioBitrate ? `.${output.audioBitrate}` : ""}.${output.extension}`;
 
 const asStringValue = (value: unknown): string | undefined => {
   if (value === null || value === undefined) {
@@ -119,7 +111,7 @@ const addTrackMetadataTags = (
   track: Track & { license?: License | null },
   trackGroupTitle: string | null,
   albumArtistName: string,
-  format: Format["format"],
+  muxer: AudioMuxer,
   trackGroupContext?: {
     releaseDate?: Date | null;
     totalTracks?: number | null;
@@ -130,7 +122,7 @@ const addTrackMetadataTags = (
     common?: Record<string, unknown>;
   };
   const common = trackMetadata.common ?? {};
-  const isId3 = format === "mp3";
+  const isId3 = muxer === "mp3";
 
   const lyricsValue =
     track.lyrics ?? common.lyrics ?? common.unsynchronisedLyrics;
@@ -199,7 +191,7 @@ const addTrackMetadataTags = (
   addMetadataTag(processor, isId3 ? "TBPM" : "BPM", common.bpm);
   addMetadataTag(processor, isId3 ? "TKEY" : "KEY", common.key);
 
-  if (format !== "opus") {
+  if (muxer !== "opus") {
     addMetadataTag(
       processor,
       "REPLAYGAIN_TRACK_GAIN",
@@ -305,10 +297,12 @@ const addTrackArtistRoleTags = (
   }
 };
 
+const MUXERS_WITH_COVER: AudioMuxer[] = ["mp3", "ipod", "flac"];
+
 export const convertAudioToFormat = (
   content: {
     track: Track & {
-      audio?: TrackAudio;
+      audio?: TrackAudio | null;
       trackArtists: TrackArtist[];
       license?: License | null;
     };
@@ -321,103 +315,102 @@ export const convertAudioToFormat = (
       catalogNumber?: string | null;
     };
   },
-  stream: Readable,
-  formatDetails: Format,
-  goingTo: string,
-  onError?: (err: unknown) => void,
-  onSuccess?: (dunno: null) => void
-) => {
-  if (!content.track.audio) {
-    logger.error("No audio found for track, cannot convert, and so we'll skip");
-    return;
-  }
-  const audioId = content.track.audio.id;
-  const { format, audioBitrate, audioCodec, fileExtension } = formatDetails;
-  logger.info(
-    `audioId ${audioId}: converting ${format} going to ${goingTo} @${audioBitrate}`
-  );
+  inputPath: string,
+  output: TrackOutput,
+  destinationBase: string
+) =>
+  new Promise<string>((resolve, reject) => {
+    const audioId = content.track.audio?.id;
+    const destination = generateDestination(output, destinationBase);
+    logger.info(
+      `audioId ${audioId}: ${output.audioCodec} into ${output.muxer} going to ${destination}`
+    );
 
-  logger.info(
-    `audioId ${audioId}: metadata: ${JSON.stringify(content.track.metadata)}`
-  );
+    const hasEmbeddedCoverArt =
+      MUXERS_WITH_COVER.includes(output.muxer) &&
+      !!content.trackGroup.coverLocation &&
+      fileExists(content.trackGroup.coverLocation);
 
-  let destination = generateDestination(
-    fileExtension ?? format,
-    goingTo,
-    audioBitrate
-  );
-  logger.info(`audioId ${audioId}: destination: ${destination}`);
+    const processor = createFfmpegCommand(inputPath)
+      .toFormat(output.muxer)
+      .outputOptions("-map_metadata", "-1")
+      .outputOptions("-charset", "UTF-8")
+      .outputOptions("-id3v2_version", "3")
+      .on("error", (err: { message: unknown }) => {
+        logger.error(
+          `audioId ${audioId}: error writing ${output.muxer}: ${err.message}`
+        );
+        reject(err);
+      })
+      .on("end", () => {
+        logger.info(`audioId ${audioId}: done writing ${destination}`);
+        resolve(destination);
+      });
 
-  const hasEmbeddedCoverArt =
-    (format === "mp3" || format === "ipod" || format === "flac") &&
-    !!content.trackGroup.coverLocation &&
-    fileExists(content.trackGroup.coverLocation);
-
-  const processor = createFfmpegCommand(stream)
-    .toFormat(format)
-    .outputOptions("-map_metadata", "-1")
-    .outputOptions("-charset", "UTF-8")
-    .outputOptions("-id3v2_version", "3")
-    .on("stderr", function (stderrLine) {
-      // logger.info("Stderr output: " + stderrLine);
-      // onError?.(stderrLine);
-    })
-    .on("error", (err: { message: unknown }) => {
-      logger.error(`Error converting to ${format}: ${err.message}`);
-      onError?.(err);
-    })
-    .on("end", () => {
-      logger.info(
-        `audioId ${audioId}: Done converting to ${format}${
-          audioBitrate ? `@${audioBitrate}` : ""
-        }`
-      );
-      onSuccess?.(null);
-    });
-
-  if (!hasEmbeddedCoverArt) {
-    processor.noVideo();
-  }
-
-  addTrackMetadataTags(
-    processor,
-    content.track,
-    content.trackGroup.title,
-    joinArtistNames(content.releaseArtists),
-    format,
-    {
-      releaseDate: content.trackGroup.releaseDate,
-      totalTracks: content.trackGroup.totalTracks,
-      catalogNumber: content.trackGroup.catalogNumber,
+    if (!hasEmbeddedCoverArt) {
+      processor.noVideo();
     }
-  );
-  addTrackArtistRoleTags(
-    processor,
-    content.track.trackArtists,
-    content.releaseArtists
-  );
 
-  if (hasEmbeddedCoverArt && content.trackGroup.coverLocation) {
-    processor
-      .input(content.trackGroup.coverLocation)
-      .outputOptions("-map", "0:a:0")
-      .outputOptions("-map", "1:v:0")
-      .outputOptions("-c:v", "mjpeg")
-      .outputOptions("-disposition:v:0", "attached_pic")
-      .outputOptions("-metadata:s:v", "title=Cover (front)")
-      .outputOptions("-metadata:s:v", "comment=Cover (front)");
-  }
-  if (audioCodec) {
-    processor.audioCodec(audioCodec);
-  }
-  if (audioBitrate) {
-    processor.audioBitrate(audioBitrate);
-  }
+    addTrackMetadataTags(
+      processor,
+      content.track,
+      content.trackGroup.title,
+      joinArtistNames(content.releaseArtists),
+      output.muxer,
+      {
+        releaseDate: content.trackGroup.releaseDate,
+        totalTracks: content.trackGroup.totalTracks,
+        catalogNumber: content.trackGroup.catalogNumber,
+      }
+    );
+    addTrackArtistRoleTags(
+      processor,
+      content.track.trackArtists,
+      content.releaseArtists
+    );
 
-  processor.save(destination);
-};
+    if (hasEmbeddedCoverArt && content.trackGroup.coverLocation) {
+      processor
+        .input(content.trackGroup.coverLocation)
+        .outputOptions("-map", "0:a:0")
+        .outputOptions("-map", "1:v:0")
+        .outputOptions("-c:v", "mjpeg")
+        .outputOptions("-disposition:v:0", "attached_pic")
+        .outputOptions("-metadata:s:v", "title=Cover (front)")
+        .outputOptions("-metadata:s:v", "comment=Cover (front)");
+    }
+    processor.audioCodec(output.audioCodec);
+    if (output.audioBitrate) {
+      processor.audioBitrate(output.audioBitrate);
+    }
 
-export const createFfmpegCommand = (stream: Readable) => ffmpeg(stream);
+    processor.save(destination);
+  });
+
+export const probeAudio = (
+  inputPath: string
+): Promise<Omit<SourceAudio, "fileExtension">> =>
+  new Promise((resolve, reject) => {
+    ffmpeg.ffprobe(inputPath, (err, data) => {
+      if (err) {
+        return reject(err);
+      }
+      const stream = data.streams.find((s) => s.codec_type === "audio");
+      if (!stream?.codec_name) {
+        return reject(new Error(`No audio stream found in ${inputPath}`));
+      }
+      const rawBits = Number(stream.bits_per_raw_sample);
+      const bitsPerSample =
+        (Number.isFinite(rawBits) && rawBits > 0 ? rawBits : undefined) ??
+        (stream.bits_per_sample || undefined);
+      resolve({
+        codec: stream.codec_name,
+        bitsPerSample: bitsPerSample ?? null,
+      });
+    });
+  });
+
+export const createFfmpegCommand = (inputPath: string) => ffmpeg(inputPath);
 
 export const fileExists = (filePath: string) => existsSync(filePath);
 

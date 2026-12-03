@@ -21,7 +21,7 @@ const formats = [
   "256.mp3",
   "128.mp3",
 ];
-const formatsDisplay: { [format: string]: string } = {
+export const formatsDisplay: { [format: string]: string } = {
   "": "",
   flac: "FLAC",
   alac: "ALAC (Apple Lossless)",
@@ -55,7 +55,10 @@ const DownloadAlbumButton: React.FC<{
   const { releaseArtistName } = useReleaseArtistName();
   const artistName = releaseArtistName(trackGroup);
   const [chosenFormat, setChosenFormat] = React.useState("");
-  const [isGeneratingAlbum, setIsGeneratingAlbum] = React.useState(0);
+  const [generating, setGenerating] = React.useState<{
+    jobId: string;
+    format: string;
+  } | null>(null);
   const [isCheckingGeneration, setIsCheckingGeneration] = React.useState(false);
   const [isPopupOpen, setIsPopupOpen] = React.useState(false);
   const [isDownloading, setIsDownloading] = React.useState(false);
@@ -85,6 +88,11 @@ const DownloadAlbumButton: React.FC<{
     try {
       const result = await api.downloadFile(endpoint, { fallbackName });
       if (!result.ok) {
+        setReadyFormats((prev) => {
+          const next = new Set(prev);
+          next.delete(chosenFormat);
+          return next;
+        });
         snackbar(result.error || t("downloadFailed"), { type: "warning" });
         return;
       }
@@ -118,9 +126,9 @@ const DownloadAlbumButton: React.FC<{
           `${prefix}/generate?${queryParams.toString()}`
         );
         if ((resp as any).result.jobId) {
-          setIsGeneratingAlbum(+(resp as any).result.jobId);
+          setGenerating({ jobId: String((resp as any).result.jobId), format });
         } else if ((resp as any).result === true) {
-          setIsGeneratingAlbum(0);
+          setGenerating(null);
           setReadyFormats((prev) => new Set(prev).add(format));
         }
       } catch (e) {
@@ -134,21 +142,34 @@ const DownloadAlbumButton: React.FC<{
 
   React.useEffect(() => {
     let interval: NodeJS.Timeout | null = null;
-    if (isGeneratingAlbum > 0) {
+    if (generating) {
       interval = setInterval(async () => {
-        const result = await api.getMany<{ jobStatus: string }>(
-          `jobs?queue=generateAlbum&ids=${isGeneratingAlbum}`
-        );
-        if (result.results[0]?.jobStatus === "completed") {
+        let result;
+        try {
+          result = await api.getMany<{ jobStatus: string }>(
+            `jobs?queue=generateAlbum&ids=${encodeURIComponent(generating.jobId)}`
+          );
+        } catch (e) {
+          return;
+        }
+        const jobStatus = result.results[0]?.jobStatus;
+        if (jobStatus === "completed") {
           setIsDownloading(false);
-          setIsGeneratingAlbum(0);
-          setReadyFormats((prev) => new Set(prev).add(chosenFormat));
+          setGenerating(null);
+          setReadyFormats((prev) => new Set(prev).add(generating.format));
+          interval && clearInterval(interval);
+        } else if (jobStatus === "failed" || jobStatus === "unknown") {
+          setGenerating(null);
+          setChosenFormat((current) =>
+            current === generating.format ? "" : current
+          );
+          snackbar(t("downloadFailed"), { type: "warning" });
           interval && clearInterval(interval);
         }
       }, 4000);
     }
     return () => (interval ? clearInterval(interval) : undefined);
-  }, [chosenFormat, isGeneratingAlbum, trackGroup.id, trackGroup.title]);
+  }, [generating, snackbar, t]);
 
   if (!trackGroup) {
     return null;
@@ -187,7 +208,7 @@ const DownloadAlbumButton: React.FC<{
             </>
           ) : (
             <>
-              {isCheckingGeneration || isGeneratingAlbum > 0 ? (
+              {isCheckingGeneration || generating?.format === chosenFormat ? (
                 <p className="flex flex-col items-center gap-2">
                   <LoadingSpinner size="small" />
                   {t("downloadButtonGenerating")}

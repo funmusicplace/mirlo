@@ -5,8 +5,8 @@ import { userLoggedInWithoutRedirect } from "../../../../auth/passport";
 import { logger } from "../../../../logger";
 import { startGeneratingZip } from "../../../../queues/album-queue";
 import { assertSupportedDownloadFormat } from "../../../../utils/audioFormats";
+import { getFreshZip, trackZipTarget } from "../../../../utils/downloadCache";
 import { AppError } from "../../../../utils/error";
-import { zipExists } from "../../../../utils/storage";
 import {
   basicTrackGroupInclude,
   FormatOptions,
@@ -52,7 +52,7 @@ export default function () {
       log.info(`trackId: ${trackId} Found a track`);
 
       log.info("checking if track is already zipped");
-      if (await zipExists("track", track.id, format)) {
+      if (await getFreshZip(trackZipTarget(track, track.trackGroup), format)) {
         log.info("there is already a zip for this track");
         return res.json({
           message: "The album has already been generated",
@@ -60,12 +60,10 @@ export default function () {
         });
       }
       log.info("folder for track doesn't exist yet, start generating it");
-      const jobId = await startGeneratingZip(
-        track.trackGroup,
-        [track],
+      const jobId = await startGeneratingZip({
+        target: trackZipTarget(track, track.trackGroup),
         format,
-        "track"
-      );
+      });
       return res.json({
         message: "We've started generating the folder",
         result: { jobId },

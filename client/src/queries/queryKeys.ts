@@ -75,6 +75,8 @@ export const QUERY_KEY_ARTIST_MANAGERS = "artistManagers";
 
 export const QUERY_KEY_FUNDRAISERS = "fundraisers";
 
+export const QUERY_KEY_CATALOG_EXPORT = "catalogExport";
+
 export type QueryTag =
   | typeof QUERY_KEY_AUTH
   | typeof QUERY_KEY_ARTISTS
@@ -88,7 +90,8 @@ export type QueryTag =
   | typeof QUERY_KEY_NOTIFICATIONS
   | typeof QUERY_KEY_LABELS
   | typeof QUERY_KEY_ARTIST_MANAGERS
-  | typeof QUERY_KEY_FUNDRAISERS;
+  | typeof QUERY_KEY_FUNDRAISERS
+  | typeof QUERY_KEY_CATALOG_EXPORT;
 
 export type QueryArgs = {
   artistId: number;

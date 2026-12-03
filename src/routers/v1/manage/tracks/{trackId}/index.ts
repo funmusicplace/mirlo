@@ -7,7 +7,10 @@ import {
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
-import { clearTrackDownloads } from "../../../../../utils/downloadCache";
+import {
+  clearTrackDownloads,
+  clearTrackGroupDownloads,
+} from "../../../../../utils/downloadCache";
 import { AppError } from "../../../../../utils/error";
 import { doesTrackBelongToUser } from "../../../../../utils/ownership";
 import { deleteTrack, updateTrackArtists } from "../../../../../utils/tracks";
@@ -159,8 +162,8 @@ export default function () {
     }
 
     try {
-      await clearTrackDownloads(trackId);
       await deleteTrack(trackId);
+      await clearTrackGroupDownloads(track.trackGroupId);
 
       res.json({ message: "Success" });
     } catch (e) {

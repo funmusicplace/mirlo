@@ -15,6 +15,7 @@ import {
 } from "../../../src/utils/storage";
 import {
   clearTables,
+  currentZipTarget,
   createProfile,
   createTrack,
   createTrackGroup,
@@ -195,7 +196,11 @@ describe("trackGroups/{id}/download", () => {
       const track = await createTrack(trackGroup.id);
 
       const passthrough = await generateMockArchive();
-      await uploadZip("trackGroup", trackGroup.id, "320.mp3", passthrough);
+      await uploadZip(
+        await currentZipTarget("trackGroup", trackGroup.id),
+        "320.mp3",
+        passthrough
+      );
 
       const { user: purchaser, accessToken } = await createUser({
         email: "purchaser@artist.com",

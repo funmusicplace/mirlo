@@ -1,130 +1,91 @@
-import { Track, TrackAudio, TrackGroup } from "@mirlo/prisma/client";
-import { Queue, QueueEvents } from "bullmq";
+import { Job, Queue } from "bullmq";
 
 import { REDIS_CONFIG } from "../config/redis";
 import { logger } from "../logger";
+import type { ZipTarget } from "../utils/storage";
 
-const queueOptions = {
+const DAY_SECONDS = 24 * 60 * 60;
+const EXPORT_PRIORITY = 10;
+
+export const generateAlbumQueue = new Queue("generate-album", {
   prefix: "mirlo",
   connection: REDIS_CONFIG,
+  defaultJobOptions: {
+    attempts: 3,
+    backoff: { type: "exponential", delay: 60 * 1000 },
+    removeOnComplete: { age: 7 * DAY_SECONDS, count: 1000 },
+    removeOnFail: { age: 7 * DAY_SECONDS },
+  },
+});
+
+export type ZipJobData = {
+  target: ZipTarget;
+  format: string;
+  requestedByUserIds: number[];
 };
 
-export const generateAlbumQueue = new Queue("generate-album", queueOptions);
+export const zipJobId = (target: ZipTarget, format: string) =>
+  `${target.type}-${target.id}-${format}-v${target.version}`;
 
-const generateAlbumQueueEvents = new QueueEvents(
-  "generate-album",
-  queueOptions
-);
-
-generateAlbumQueueEvents.on(
-  "completed",
-  async (result: { jobId: string; returnvalue?: any }) => {
-    logger.info(
-      `Job with id ${JSON.stringify(
-        result.jobId
-      )} has been completed, ${JSON.stringify(result.returnvalue)}`
-    );
-
-    try {
-      const job = await generateAlbumQueue.getJob(result.jobId);
-      logger.info("generate album job result:", result.returnvalue);
-      if (result.returnvalue?.error) {
-        logger.error(
-          `There was an error processing the job, ${JSON.stringify(
-            result.returnvalue?.error
-          )}`
-        );
-      } else if (job) {
-        logger.info("Done generating album");
-      }
-    } catch (err) {
-      logger.error(
-        `generateAlbumQueueEvents.completed error: ${JSON.stringify(err)}`
-      );
-    }
+const appendRequester = async (job: Job, requestedByUserId?: number) => {
+  const existing: number[] = job.data.requestedByUserIds;
+  if (requestedByUserId && !existing.includes(requestedByUserId)) {
+    await job.updateData({
+      ...job.data,
+      requestedByUserIds: [...existing, requestedByUserId],
+    });
   }
-);
+};
 
-generateAlbumQueueEvents.on("stalled", async (result: { jobId: string }) => {
-  logger.info(`jobId ${result.jobId} stalled: Marking audio as error`);
+export const startGeneratingZip = async ({
+  target,
+  format,
+  requestedByUserId,
+  forExport = false,
+}: {
+  target: ZipTarget;
+  format: string;
+  requestedByUserId?: number;
+  forExport?: boolean;
+}): Promise<string> => {
+  const jobId = zipJobId(target, format);
+  const existing = await generateAlbumQueue.getJob(jobId);
+  const addJob = () => {
+    const data: ZipJobData = { target, format, requestedByUserIds: [] };
+    return generateAlbumQueue.add("generate-album", data, {
+      jobId,
+      priority: forExport ? EXPORT_PRIORITY : undefined,
+    });
+  };
 
-  try {
-    const job = await generateAlbumQueue.getJob(result.jobId);
-    if (job) {
-      logger.info("job details", job);
-    }
-  } catch (err) {
-    logger.error(`generateAlbumQueueEvents.stalled: ${JSON.stringify(err)}`);
-  }
-});
-
-generateAlbumQueueEvents.on("error", async (error) => {
-  logger.error(`jobId ${JSON.stringify(error)} had an error`);
-});
-
-export const startGeneratingZip = async (
-  trackGroup: TrackGroup & { tracks: Track[] },
-  tracks: (Track & { audio: TrackAudio | null })[],
-  format: string,
-  destinationType: "track" | "trackGroup" = "trackGroup",
-  requestedByUserId?: number
-) => {
-  const trackId = destinationType === "track" ? tracks[0]?.id : undefined;
-  const jobKey = `${trackGroup.id}-${format}-${destinationType}-${trackId ?? "all"}`;
-
-  // Check if a job for this trackGroup/format combination is already pending or active
-  const existingJobs = await generateAlbumQueue.getJobs(
-    ["active", "waiting", "delayed"],
-    0,
-    -1
-  );
-
-  const duplicateJob = existingJobs.find((job) => {
-    const jobData = job.data as any;
-    return (
-      jobData.trackGroup?.id === trackGroup.id &&
-      jobData.format === format &&
-      jobData.destinationType === destinationType &&
-      (trackId === undefined || jobData.tracks?.[0]?.id === trackId)
-    );
-  });
-
-  if (duplicateJob) {
-    logger.info(
-      `Job for trackGroup ${trackGroup.id} format ${format} already queued (jobId: ${duplicateJob.id}). Returning existing job.`
-    );
-
-    // Everyone waiting on this zip should hear about it, not just whoever
-    // happened to ask for it first
-    if (requestedByUserId) {
-      const existing: number[] =
-        (duplicateJob.data as any).requestedByUserIds ?? [];
-      if (!existing.includes(requestedByUserId)) {
-        await duplicateJob.updateData({
-          ...(duplicateJob.data as any),
-          requestedByUserIds: [...existing, requestedByUserId],
+  if (!existing) {
+    await addJob();
+  } else {
+    const state = await existing.getState();
+    if (state === "completed" || state === "failed") {
+      try {
+        await existing.retry(state, {
+          resetAttemptsMade: true,
+          resetAttemptsStarted: true,
         });
+        if (forExport) {
+          await existing.changePriority({ priority: EXPORT_PRIORITY });
+        }
+      } catch (e) {
+        logger.info(`generate-album: couldn't retry ${jobId}: ${e}`);
+        if (!(await generateAlbumQueue.getJob(jobId))) {
+          await addJob();
+        }
       }
+    } else if (!forExport && state === "prioritized") {
+      await existing.changePriority({ priority: 0 });
     }
-
-    return duplicateJob.id;
   }
 
-  const job = await generateAlbumQueue.add(
-    "generate-album",
-    {
-      trackGroup,
-      tracks,
-      format,
-      destinationType,
-      requestedByUserIds: requestedByUserId ? [requestedByUserId] : [],
-    },
-    { deduplication: { id: jobKey, ttl: 5000 } }
-  );
+  const job = await generateAlbumQueue.getJob(jobId);
+  if (job) {
+    await appendRequester(job, requestedByUserId);
+  }
 
-  logger.info(
-    `Created new generate-album job ${job.id} for trackGroup ${trackGroup.id} format ${format}`
-  );
-
-  return job.id;
+  return jobId;
 };

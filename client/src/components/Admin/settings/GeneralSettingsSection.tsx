@@ -1,5 +1,6 @@
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
+import TextArea from "components/common/TextArea";
 import React from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -9,8 +10,13 @@ import { FormSettings } from "./settingsForm";
 import SettingsSection from "./SettingsSection";
 import SplashSettings from "./SplashSettings";
 
+const MAX_SUPPORT_MESSAGE_LENGTH = 1000;
+
 const GeneralSettingsSection: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "admin" });
+  const { t: tCatalogExport } = useTranslation("translation", {
+    keyPrefix: "catalogExport",
+  });
   const { register, watch } = useFormContext<FormSettings>();
   const showHeroOnHome = watch("instanceCustomization.showHeroOnHome");
 
@@ -68,6 +74,22 @@ const GeneralSettingsSection: React.FC = () => {
         </span>
         <InstanceArtistSelector />
         <small id="hint-instance-artist">{t("instanceArtistHint")}</small>
+      </FormComponent>
+
+      <FormComponent>
+        <label htmlFor="input-support-message">{t("supportMessage")}</label>
+        <TextArea
+          id="input-support-message"
+          className="max-w-md"
+          rows={5}
+          maxLength={MAX_SUPPORT_MESSAGE_LENGTH}
+          placeholder={tCatalogExport("supportMessage")}
+          aria-describedby="hint-support-message"
+          {...register("instanceCustomization.supportMessage")}
+        />
+        <small id="hint-support-message" className="max-w-md">
+          {t("supportMessageHint")}
+        </small>
       </FormComponent>
     </SettingsSection>
   );

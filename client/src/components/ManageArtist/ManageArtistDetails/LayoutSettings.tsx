@@ -20,7 +20,7 @@ export const LayoutSettings: React.FC = () => {
   }
 
   return (
-    <ArtistFormSection isOdd>
+    <ArtistFormSection>
       <div className="w-full">
         <h2>{t("layout")}</h2>
         <FormComponent className="max-w-[300px]">
