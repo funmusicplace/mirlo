@@ -1,19 +1,9 @@
-import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
-import { compact, flatMap, omit, orderBy, uniq } from "lodash";
 
 import { assertLoggedIn } from "../../../../auth/getLoggedInUser";
 import { userAuthenticated } from "../../../../auth/passport";
-import { serializeProfile } from "../../../../serializers/artist";
-import { processSingleTrackGroup } from "../../../../serializers/trackGroup";
-import { whereForVisibleProfile } from "../../../../utils/artist";
 import { AppError } from "../../../../utils/error";
-import { trackGroupArtistsInclude } from "../../../../utils/releaseArtists";
-import {
-  findSupport,
-  summarizeSupport,
-} from "../../../../utils/supportedProfiles";
-import { whereForPublishedTrackGroups } from "../../../../utils/trackGroup";
+import { findSupportedProfiles } from "../../../../utils/supportedProfiles";
 
 export default function () {
   const operations = {
@@ -36,55 +26,7 @@ export default function () {
         });
       }
 
-      const support = await findSupport(userId, year);
-
-      const [profiles, trackGroups] = await Promise.all([
-        prisma.profile.findMany({
-          where: {
-            ...whereForVisibleProfile(),
-            id: { in: uniq(flatMap(support, "profileIds")) },
-            isListenerProfile: false,
-            userId: { not: userId },
-          },
-          include: { avatar: true },
-        }),
-        prisma.trackGroup.findMany({
-          where: {
-            ...whereForPublishedTrackGroups(),
-            id: { in: compact(uniq(support.map((s) => s.trackGroupId))) },
-          },
-          include: {
-            trackGroupArtists: trackGroupArtistsInclude,
-            profile: true,
-            cover: true,
-          },
-        }),
-      ]);
-
-      const results = orderBy(
-        profiles.map((profile) => {
-          const rows = support.filter((s) => s.profileIds.includes(profile.id));
-          const releases = orderBy(
-            trackGroups
-              .filter((tg) => rows.some((r) => r.trackGroupId === tg.id))
-              .map((tg) => ({
-                trackGroup: processSingleTrackGroup(tg),
-                ...summarizeSupport(
-                  rows.filter((r) => r.trackGroupId === tg.id)
-                ),
-              })),
-            "lastAt",
-            "desc"
-          );
-          return {
-            profile: serializeProfile(profile),
-            ...summarizeSupport(rows),
-            releases: releases.map((r) => omit(r, "lastAt")),
-          };
-        }),
-        "lastAt",
-        "desc"
-      ).map((r) => omit(r, "lastAt"));
+      const results = await findSupportedProfiles(userId, year);
 
       res.json({ results });
     } catch (e) {

@@ -1,0 +1,208 @@
+import assert from "node:assert";
+
+import prisma from "@mirlo/prisma";
+import * as dotenv from "dotenv";
+dotenv.config();
+import { describe, it } from "mocha";
+
+import {
+  clearTables,
+  createProfile,
+  createTrackGroup,
+  createUser,
+} from "../../utils";
+import { requestApp } from "../utils";
+
+const supportedAt = new Date("2026-06-01");
+
+const purchase = async (userId: number, trackGroupId: number, amount = 500) => {
+  const transaction = await prisma.userTransaction.create({
+    data: { userId, amount, currency: "usd", paymentStatus: "COMPLETED" },
+  });
+  return prisma.userTrackGroupPurchase.create({
+    data: {
+      userId,
+      trackGroupId,
+      userTransactionId: transaction.id,
+      createdAt: supportedAt,
+    },
+  });
+};
+
+const putGrid = (
+  profileId: number | string,
+  accessToken: string,
+  body: object,
+  year = 2026
+) =>
+  requestApp
+    .put(`manage/profiles/${profileId}/grid/year/${year}`)
+    .set("Cookie", [`jwt=${accessToken}`])
+    .set("Accept", "application/json")
+    .send(body);
+
+const getGrid = (profileId: number | string, year = 2026) =>
+  requestApp
+    .get(`profiles/${profileId}/grid/year/${year}`)
+    .set("Accept", "application/json");
+
+const setUp = async () => {
+  const { user: fan, accessToken } = await createUser({
+    email: "fan@test.com",
+  });
+  const listener = await createProfile(fan.id, { urlSlug: "fan" });
+  await prisma.profile.update({
+    where: { id: listener.id },
+    data: { isListenerProfile: true },
+  });
+  const { user: artistUser } = await createUser({
+    email: "artist@test.com",
+  });
+  const first = await createProfile(artistUser.id, { urlSlug: "first" });
+  const second = await createProfile(artistUser.id, { urlSlug: "second" });
+  const firstRelease = await createTrackGroup(first.id, { urlSlug: "one" });
+  const secondRelease = await createTrackGroup(second.id, { urlSlug: "two" });
+  await purchase(fan.id, firstRelease.id, 0);
+  await purchase(fan.id, secondRelease.id);
+  return {
+    fan,
+    accessToken,
+    listener,
+    first,
+    second,
+    firstRelease,
+    secondRelease,
+  };
+};
+
+describe("profiles/{id}/grid/year/{year}", () => {
+  beforeEach(async () => {
+    try {
+      await clearTables();
+    } catch (e) {
+      console.error(e);
+    }
+  });
+
+  it("saves an artist grid and shows it once published, in the saved order", async () => {
+    const { accessToken, listener, first, second } = await setUp();
+
+    const draft = await putGrid(listener.id, accessToken, {
+      kind: "ARTISTS",
+      items: [second.id, first.id, second.id],
+      headline: "  My year  ",
+      published: false,
+    });
+    const hidden = await getGrid(listener.id);
+    const published = await putGrid(listener.id, accessToken, {
+      kind: "ARTISTS",
+      items: [second.id, first.id],
+      published: true,
+    });
+    const shown = await getGrid("fan");
+
+    assert.equal(draft.statusCode, 200);
+    assert.deepEqual(draft.body.result.items, [second.id, first.id]);
+    assert.equal(draft.body.result.headline, "My year");
+    assert.equal(draft.body.result.publishedAt, null);
+    assert.equal(hidden.statusCode, 404);
+    assert.equal(published.statusCode, 200);
+    assert.equal(await prisma.yearGrid.count(), 1);
+    assert.equal(shown.statusCode, 200);
+    assert.deepEqual(Object.keys(shown.body.result).sort(), [
+      "headline",
+      "items",
+      "kind",
+      "rows",
+      "year",
+    ]);
+    assert.deepEqual(
+      shown.body.result.items.map((p: { id: number }) => p.id),
+      [second.id, first.id]
+    );
+    assert.deepEqual(shown.body.result.rows, [1, 1]);
+    assert.equal(shown.body.result.headline, null);
+  });
+
+  it("drops releases that are no longer public", async () => {
+    const { accessToken, listener, firstRelease, secondRelease } =
+      await setUp();
+
+    const saved = await putGrid(listener.id, accessToken, {
+      kind: "RELEASES",
+      items: [firstRelease.id, secondRelease.id],
+      published: true,
+    });
+    await prisma.trackGroup.update({
+      where: { id: firstRelease.id },
+      data: { isPublic: false },
+    });
+    const shown = await getGrid(listener.id);
+
+    assert.equal(saved.statusCode, 200);
+    assert.deepEqual(
+      shown.body.result.items.map((tg: { id: number }) => tg.id),
+      [secondRelease.id]
+    );
+    assert.ok(shown.body.result.items[0].cover.sizes);
+    assert.deepEqual(shown.body.result.rows, [1]);
+  });
+
+  it("rejects items the owner didn't support that year", async () => {
+    const { accessToken, listener, first, secondRelease } = await setUp();
+    const { user: otherArtist } = await createUser({
+      email: "other@test.com",
+    });
+    const stranger = await createProfile(otherArtist.id, {
+      urlSlug: "stranger",
+    });
+
+    const notSupported = await putGrid(listener.id, accessToken, {
+      kind: "ARTISTS",
+      items: [first.id, stranger.id],
+      published: true,
+    });
+    const wrongYear = await putGrid(
+      listener.id,
+      accessToken,
+      { kind: "ARTISTS", items: [first.id], published: true },
+      2025
+    );
+    const wrongKind = await putGrid(listener.id, accessToken, {
+      kind: "ARTISTS",
+      items: [secondRelease.id],
+      published: true,
+    });
+
+    assert.equal(notSupported.statusCode, 400);
+    assert.equal(wrongYear.statusCode, 400);
+    assert.equal(wrongKind.statusCode, 400);
+    assert.equal(await prisma.yearGrid.count(), 0);
+  });
+
+  it("only lets the owner save, only on a listener profile, with a short headline", async () => {
+    const { fan, accessToken, listener, first } = await setUp();
+    const artistProfile = await createProfile(fan.id, { urlSlug: "band" });
+    const { accessToken: otherToken } = await createUser({
+      email: "someone@test.com",
+    });
+    const body = { kind: "ARTISTS", items: [first.id], published: true };
+
+    const other = await putGrid(listener.id, otherToken, body);
+    const notListener = await putGrid(artistProfile.id, accessToken, body);
+    const longHeadline = await putGrid(listener.id, accessToken, {
+      ...body,
+      headline: "x".repeat(81),
+    });
+    const badKind = await putGrid(listener.id, accessToken, {
+      ...body,
+      kind: "TRACKS",
+    });
+
+    assert.equal(other.statusCode, 403);
+    assert.equal(notListener.statusCode, 400);
+    assert.equal(longHeadline.statusCode, 400);
+    assert.equal(badKind.statusCode, 400);
+    assert.equal(await prisma.yearGrid.count(), 0);
+  });
+});

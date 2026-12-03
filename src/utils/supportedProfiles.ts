@@ -1,6 +1,13 @@
 import prisma from "@mirlo/prisma";
 import { Prisma } from "@mirlo/prisma/client";
-import { compact, flatMap, max, uniq } from "lodash";
+import { compact, flatMap, max, omit, orderBy, uniq } from "lodash";
+
+import { serializeProfile } from "../serializers/artist";
+import { processSingleTrackGroup } from "../serializers/trackGroup";
+
+import { whereForVisibleProfile } from "./artist";
+import { trackGroupArtistsInclude } from "./releaseArtists";
+import { whereForPublishedTrackGroups } from "./trackGroup";
 
 export type SupportSource =
   | "purchase"
@@ -221,3 +228,53 @@ export const summarizeSupport = (rows: Support[]) => ({
   sources: uniq(rows.map((r) => r.source)),
   lastAt: max(rows.map((r) => r.at.getTime())) ?? 0,
 });
+
+export const findSupportedProfiles = async (userId: number, year?: number) => {
+  const support = await findSupport(userId, year);
+
+  const [profiles, trackGroups] = await Promise.all([
+    prisma.profile.findMany({
+      where: {
+        ...whereForVisibleProfile(),
+        id: { in: uniq(flatMap(support, "profileIds")) },
+        isListenerProfile: false,
+        userId: { not: userId },
+      },
+      include: { avatar: true },
+    }),
+    prisma.trackGroup.findMany({
+      where: {
+        ...whereForPublishedTrackGroups(),
+        id: { in: compact(uniq(support.map((s) => s.trackGroupId))) },
+      },
+      include: {
+        trackGroupArtists: trackGroupArtistsInclude,
+        profile: true,
+        cover: true,
+      },
+    }),
+  ]);
+
+  return orderBy(
+    profiles.map((profile) => {
+      const rows = support.filter((s) => s.profileIds.includes(profile.id));
+      const releases = orderBy(
+        trackGroups
+          .filter((tg) => rows.some((r) => r.trackGroupId === tg.id))
+          .map((tg) => ({
+            trackGroup: processSingleTrackGroup(tg),
+            ...summarizeSupport(rows.filter((r) => r.trackGroupId === tg.id)),
+          })),
+        "lastAt",
+        "desc"
+      );
+      return {
+        profile: serializeProfile(profile),
+        ...summarizeSupport(rows),
+        releases: releases.map((r) => omit(r, "lastAt")),
+      };
+    }),
+    "lastAt",
+    "desc"
+  ).map((r) => omit(r, "lastAt"));
+};
