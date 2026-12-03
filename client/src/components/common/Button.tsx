@@ -28,7 +28,11 @@ export interface Sizable {
   bold?: boolean;
   onlyIcon?: boolean;
   smallIcon?: boolean;
+  square?: boolean;
 }
+
+const borderRadius = ({ onlyIcon, square }: Sizable) =>
+  onlyIcon && !square ? "100%" : "var(--mi-border-radius)";
 
 const CustomButton = styled.button<Sizable>(
   {},
@@ -254,7 +258,7 @@ const CustomButton = styled.button<Sizable>(
   
     align-items: center;
     display: flex;
-    border-radius: ${props.onlyIcon ? "100%" : "var(--mi-border-radius)"};
+    border-radius: ${borderRadius(props)};
     justify-content: center;
     min-width: ${props.variant === "link" || props.variant === "chip" || props.variant === "pill" ? "auto" : "var(--mi-touch-target-min)"};
     min-height: ${props.variant === "link" || props.variant === "chip" || props.variant === "pill" ? "auto" : "var(--mi-touch-target-min)"};

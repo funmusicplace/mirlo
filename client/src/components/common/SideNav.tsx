@@ -1,5 +1,7 @@
 import styled from "@emotion/styled";
 import React from "react";
+import { useScrollActiveTabIntoView } from "utils/useScrollActiveTabIntoView";
+import useShow from "utils/useShow";
 
 import { bp } from "../../constants";
 
@@ -109,6 +111,135 @@ const Nav = styled.nav<{ topOffset: string }>`
   }
 `;
 
+const PanelNav = styled.nav<{ isHeaderHidden: boolean }>`
+  position: sticky;
+  top: ${(props) =>
+    props.isHeaderHidden ? "0" : "var(--header-cover-sticky-height)"};
+  z-index: 1;
+  transition: top 300ms;
+
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  ol a,
+  ol button {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem calc(1rem + 3px);
+    border: 0;
+    border-left: 3px solid transparent;
+    border-bottom: 1px solid var(--mi-tint-x-color);
+    background: none;
+    color: var(--mi-normal-foreground-color);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--mi-tint-x-color);
+    }
+
+    &[aria-current] {
+      position: relative;
+      width: calc(100% + 1px);
+      border-left-color: var(--mi-button-color);
+      background: var(--mi-background-color);
+      font-weight: 600;
+    }
+  }
+
+  @media screen and (max-width: ${bp.medium}px) {
+    background: var(--mi-background-color);
+
+    ol {
+      flex-direction: row;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 0 0.375rem;
+      border-bottom: 1px solid var(--mi-tint-x-color);
+    }
+
+    ol a,
+    ol button {
+      width: auto;
+      padding: 0.75rem 0.625rem;
+      white-space: nowrap;
+      border-left: 0;
+      border-bottom: 3px solid transparent;
+
+      &[aria-current] {
+        width: auto;
+        background: none;
+        border-bottom-color: var(--mi-button-color);
+      }
+    }
+  }
+`;
+
+const SideNavItems: React.FC<{
+  items: SideNavItem[];
+  ariaCurrentValue: "location" | "step";
+  id?: string;
+}> = ({ items, ariaCurrentValue, id }) => (
+  <ol id={id}>
+    {items.map((item) => (
+      <li key={item.key}>
+        {item.href ? (
+          <a
+            href={item.href}
+            aria-current={item.isActive ? ariaCurrentValue : undefined}
+            onClick={item.onClick}
+          >
+            {item.label}
+            {item.trailing}
+          </a>
+        ) : (
+          <button
+            type="button"
+            aria-current={item.isActive ? ariaCurrentValue : undefined}
+            onClick={item.onClick}
+          >
+            {item.label}
+            {item.trailing}
+          </button>
+        )}
+      </li>
+    ))}
+  </ol>
+);
+
+export const PanelSideNav: React.FC<{
+  ariaLabel: string;
+  items: SideNavItem[];
+  ariaCurrentValue?: "location" | "step";
+}> = ({ ariaLabel, items, ariaCurrentValue = "location" }) => {
+  const scrollId = `panel-nav-${React.useId().replace(/:/g, "")}`;
+  const headerShow = useShow();
+  useScrollActiveTabIntoView(
+    scrollId,
+    items.find((item) => item.isActive)?.key,
+    "[aria-current]"
+  );
+
+  return (
+    <PanelNav aria-label={ariaLabel} isHeaderHidden={headerShow === "down"}>
+      <SideNavItems
+        id={scrollId}
+        items={items}
+        ariaCurrentValue={ariaCurrentValue}
+      />
+    </PanelNav>
+  );
+};
+
 const SideNav: React.FC<{
   ariaLabel: string;
   items: SideNavItem[];
@@ -126,30 +257,7 @@ const SideNav: React.FC<{
 }) => (
   <Nav aria-label={ariaLabel} topOffset={topOffset}>
     {heading && <h2>{heading}</h2>}
-    <ol>
-      {items.map((item) => (
-        <li key={item.key}>
-          {item.href ? (
-            <a
-              href={item.href}
-              aria-current={item.isActive ? ariaCurrentValue : undefined}
-            >
-              {item.label}
-              {item.trailing}
-            </a>
-          ) : (
-            <button
-              type="button"
-              aria-current={item.isActive ? ariaCurrentValue : undefined}
-              onClick={item.onClick}
-            >
-              {item.label}
-              {item.trailing}
-            </button>
-          )}
-        </li>
-      ))}
-    </ol>
+    <SideNavItems items={items} ariaCurrentValue={ariaCurrentValue} />
     {children && <div className="extra">{children}</div>}
   </Nav>
 );
