@@ -1016,6 +1016,7 @@ model TrackGroup {
   downloads             TrackGroupDownload[]
   contentFlags          ContentFlag[]
   catalogExportReleases CatalogExportRelease[]
+  importedRelease       ImportedRelease?
 
   @@unique([profileId, urlSlug])
 }
@@ -1067,6 +1068,13 @@ enum CatalogExportState {
   ASSEMBLING
   READY
   FAILED
+}
+
+model ImportedRelease {
+  trackGroupId Int        @id
+  trackGroup   TrackGroup @relation(fields: [trackGroupId], references: [id], onDelete: Cascade)
+  origin       String
+  completedAt  DateTime?
 }
 
 model CatalogExport {
