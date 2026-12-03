@@ -119,6 +119,7 @@ describe("manage/label", () => {
       const result = response.body.results[0].artist;
       assert.equal(result.id, artist.id);
       assert.deepEqual(result.trackGroups, []);
+      assert.equal(result._count.trackGroups, 0);
       assert.deepEqual(result.subscriptionTiers, []);
     });
 

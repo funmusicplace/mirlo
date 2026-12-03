@@ -117,7 +117,7 @@ export const serializeLoggedInUser = async (user: UserSelectPayload) => ({
   editableArtistIds: await getEditableProfileIds(user.id),
 });
 
-const anonymiseDeletedUser = async (userId: number) => {
+export const anonymiseDeletedUser = async (userId: number) => {
   const scrambledEmail = `${uuid()}@deleted`;
   await prisma.user.update({
     where: { id: userId },
