@@ -1,9 +1,9 @@
 import { faker } from "@faker-js/faker";
 import prisma from "@mirlo/prisma";
-import { v4 as uuid } from "uuid";
 
 import logger from "../logger";
 import { hashPassword } from "../routers/auth/utils";
+import { anonymiseDeletedUser } from "../utils/user";
 
 const cleanUpUserAccounts = async () => {
   try {
@@ -19,22 +19,16 @@ const cleanUpUserAccounts = async () => {
 
     for (const user of deletedUsers) {
       // Anonymize users
+      await anonymiseDeletedUser(user.id);
       await prisma.user.update({
         where: {
           id: user.id,
         },
         data: {
-          email: `${uuid()}@deleted`,
-          accountingEmail: null,
-          pendingEmail: null,
-          pendingEmailToken: null,
-          pendingEmailExpiration: null,
-          emailBounceReason: null,
           name: "deletedUser",
           password: await hashPassword(faker.internet.password()),
           isAdmin: false,
           currency: null,
-          stripeAccountId: null,
           receiveMailingList: false,
         },
       });

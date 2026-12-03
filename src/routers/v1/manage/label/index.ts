@@ -5,10 +5,7 @@ import { assertLoggedIn } from "../../../../auth/getLoggedInUser";
 import { userAuthenticated } from "../../../../auth/passport";
 import { serializeProfile } from "../../../../serializers/artist";
 import { singleInclude } from "../../../../utils/artist";
-
-type Params = {
-  artistId: string;
-};
+import { trackGroupPublishedObject } from "../../../../utils/trackGroup";
 
 export default function () {
   const operations = {
@@ -31,7 +28,11 @@ export default function () {
             include: {
               ...singleInclude(),
               _count: {
-                select: { trackGroups: { where: { deletedAt: null } } },
+                select: {
+                  trackGroups: {
+                    where: { ...trackGroupPublishedObject(), isPublic: true },
+                  },
+                },
               },
             },
           },
