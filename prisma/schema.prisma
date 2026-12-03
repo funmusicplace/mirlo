@@ -505,6 +505,8 @@ model Profile {
   paymentToUserId                     Int? // User to which the payments for this artist go
   paymentToUser                       User?                                 @relation(fields: [paymentToUserId], references: [id], name: "paymentToUser")
   isLabelProfile                      Boolean                               @default(false)
+  isListenerProfile                   Boolean                               @default(false)
+  yearGrids                           YearGrid[]
   profileLocationTags                 ProfileLocationTag[]
   allowDirectMessages                 Boolean                               @default(false)
   notifyOnSubscriptionEnd             Boolean                               @default(false)
@@ -1313,6 +1315,7 @@ model TrackPlay {
   owned     Boolean  @default(false)
 
   @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model PostTrack {
@@ -1403,4 +1406,24 @@ model RecommendedTrackGroup {
   createdAt               DateTime   @default(now())
 
   @@unique([trackGroupId, recommendedTrackGroupId])
+}
+
+model YearGrid {
+  id          String       @id @default(uuid()) @db.Uuid
+  profileId   Int
+  profile     Profile      @relation(fields: [profileId], references: [id])
+  year        Int
+  kind        YearGridKind @default(ARTISTS)
+  headline    String?
+  items       Int[]
+  publishedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([profileId, year])
+}
+
+enum YearGridKind {
+  ARTISTS
+  RELEASES
 }

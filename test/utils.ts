@@ -86,7 +86,8 @@ const TRUNCATE_TABLES_SQL = `
     "UserTrackGroupWishlist",
     "UserTrackPurchase",
     "UserTransaction",
-    "UserTrustLevelChange"
+    "UserTrustLevelChange",
+    "YearGrid"
   CASCADE
 `;
 

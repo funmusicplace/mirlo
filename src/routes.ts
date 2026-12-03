@@ -92,6 +92,7 @@ const routes = [
   "manage/subscriptions/{subscriptionId}",
   "manage/subscriptions/{subscriptionId}/tier",
   "manage/artists",
+  "manage/listenerProfile",
   "manage/bulkTrackUpload",
   "manage/label",
   "manage/label/artistOrder",
