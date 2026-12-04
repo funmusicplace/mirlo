@@ -9,7 +9,7 @@ import Pill from "components/common/Pill";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { AiOutlineDrag } from "react-icons/ai";
-import { FaEye, FaPen } from "react-icons/fa";
+import { FaEdit, FaEye } from "react-icons/fa";
 import { ImWarning } from "react-icons/im";
 import { getMerchUrl } from "utils/artist";
 
@@ -18,6 +18,9 @@ const SortableMerchItem: React.FC<{ artist: Artist; item: Merch }> = ({
   item,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageMerch" });
+  const { t: tManage } = useTranslation("translation", {
+    keyPrefix: "manageArtist",
+  });
   const {
     attributes,
     listeners,
@@ -68,10 +71,21 @@ const SortableMerchItem: React.FC<{ artist: Artist; item: Merch }> = ({
       <div className="w-32 shrink-0 max-md:hidden">{item.catalogNumber}</div>
       <div className="flex shrink-0 gap-2">
         <ArtistButtonLink
+          to={item.id}
+          variant="transparent"
+          startIcon={<FaEdit />}
+          onlyIcon
+        >
+          {t("edit")}
+        </ArtistButtonLink>
+        <ArtistButtonLink
           to={getMerchUrl(artist, item)}
+          variant={item.isPublic ? "transparent" : "dashed"}
           startIcon={<FaEye />}
-        />
-        <ArtistButtonLink to={item.id} startIcon={<FaPen />} />
+          onlyIcon
+        >
+          {item.isPublic ? tManage("viewLive") : tManage("preview")}
+        </ArtistButtonLink>
       </div>
     </li>
   );

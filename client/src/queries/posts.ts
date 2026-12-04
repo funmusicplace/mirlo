@@ -149,19 +149,3 @@ export function useCreatePostMutation() {
     },
   });
 }
-
-async function deletePost(opts: { postId: number; artistId: number }) {
-  return api.del(`v1/manage/posts/${opts.postId}`);
-}
-
-export function useDeletePostMutation() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: deletePost,
-    async onSuccess(_, { artistId }) {
-      await client.invalidateQueries({
-        queryKey: ["fetchManagedArtistPosts", { artistId }],
-      });
-    },
-  });
-}

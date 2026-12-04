@@ -206,14 +206,13 @@ const Index: React.FC<{}> = () => {
         </div>
       )}
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <div className="grid md:grid-cols-3 gap-2">
+        <div className="grid md:grid-cols-3 gap-3">
           {orderedTiers && (
             <SortableContext items={orderedTiers}>
               {orderedTiers.map((tier) => (
                 <ManageSubscriptionTierBox
                   key={tier.id}
                   tier={tier}
-                  reload={handleTierReload}
                   artist={artist}
                 />
               ))}

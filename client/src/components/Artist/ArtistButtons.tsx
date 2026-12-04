@@ -11,6 +11,9 @@ import {
   useParams,
 } from "react-router-dom";
 
+export const DANGER_BUTTON_CLASS =
+  "!bg-(--mi-red-700) !border-(--mi-red-700) !text-(--mi-red-100) [&_svg]:!fill-(--mi-red-100) enabled:hover:!bg-(--mi-red-800) enabled:hover:!border-(--mi-red-800)";
+
 export const useGetArtistColors = () => {
   const { artistId } = useParams();
 

@@ -9,19 +9,80 @@ import { formatDate } from "components/TrackGroup/ReleaseDate";
 import parse from "html-react-parser";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { FaChevronDown, FaChevronUp, FaPen, FaTrash } from "react-icons/fa";
+import { FaChevronDown, FaChevronUp, FaEdit, FaEye } from "react-icons/fa";
 import { getManagePostURLReference, getPostURLReference } from "utils/artist";
 
 type ManageArtistPostRowProps = {
   post: Post;
   artist: Artist;
-  onDelete: (postId: number) => void;
+};
+
+const PostAudiencePill: React.FC<{ post: Post; artist: Artist }> = ({
+  post,
+  artist,
+}) => {
+  const { t } = useTranslation("translation", { keyPrefix: "manageArtist" });
+  const tier = artist.subscriptionTiers?.find(
+    ({ id }) => id === post.minimumSubscriptionTierId
+  );
+
+  if (post.isPublic) {
+    return (
+      <Pill
+        variant="tint"
+        className="max-md:px-1! max-md:py-0! max-md:text-xs!"
+      >
+        {t("publicLabel")}
+      </Pill>
+    );
+  }
+  if (!tier) {
+    return null;
+  }
+  return (
+    <Pill
+      variant="tint"
+      className="capitalize max-md:px-1! max-md:py-0! max-md:text-xs!"
+    >
+      {tier.name}
+    </Pill>
+  );
+};
+
+const PostRowActions: React.FC<{
+  post: Post;
+  artist: Artist;
+  isLive: boolean;
+}> = ({ post, artist, isLive }) => {
+  const { t } = useTranslation("translation", { keyPrefix: "manageArtist" });
+
+  return (
+    <div className="flex items-center gap-2">
+      <ArtistButtonLink
+        to={getManagePostURLReference(post)}
+        variant="transparent"
+        startIcon={<FaEdit />}
+        onlyIcon
+      >
+        {t("editPost")}
+      </ArtistButtonLink>
+      {isLive && (
+        <ArtistButtonLink
+          to={getPostURLReference({ ...post, artist })}
+          variant="transparent"
+          startIcon={<FaEye />}
+          onlyIcon
+        >
+          {t("viewLive")}
+        </ArtistButtonLink>
+      )}
+    </div>
+  );
 };
 
 const ManageArtistPostRow: React.FC<ManageArtistPostRowProps> = ({
   post,
   artist,
-  onDelete,
 }) => {
   const { t, i18n } = useTranslation("translation", {
     keyPrefix: "manageArtist",
@@ -30,6 +91,7 @@ const ManageArtistPostRow: React.FC<ManageArtistPostRowProps> = ({
   const detailsId = `post-details-${post.id}`;
 
   const isFuture = new Date(post.publishedAt) > new Date();
+  const isLive = !post.isDraft && !isFuture;
   const formattedScheduledDate = formatDate({
     date: post.publishedAt,
     i18n,
@@ -38,9 +100,6 @@ const ManageArtistPostRow: React.FC<ManageArtistPostRowProps> = ({
   const dateLabel = t("publishedAt", {
     date: formatDate({ date: post.publishedAt, i18n }),
   });
-  const tier = artist.subscriptionTiers?.find(
-    ({ id }) => id === post.minimumSubscriptionTierId
-  );
 
   return (
     <Box
@@ -106,35 +165,8 @@ const ManageArtistPostRow: React.FC<ManageArtistPostRowProps> = ({
               </ArtistRouterLink>
             </div>
             <div className="flex flex-col md:flex-row items-end md:items-center gap-2 shrink-0 max-md:self-stretch max-md:justify-between">
-              {post.isPublic ? (
-                <Pill
-                  variant="tint"
-                  className="max-md:px-1! max-md:py-0! max-md:text-xs!"
-                >
-                  {t("publicLabel")}
-                </Pill>
-              ) : tier ? (
-                <Pill
-                  variant="tint"
-                  className="capitalize max-md:px-1! max-md:py-0! max-md:text-xs!"
-                >
-                  {tier.name}
-                </Pill>
-              ) : null}
-              <div className="flex items-center gap-2">
-                <ArtistButtonLink
-                  aria-label={t("editPost")}
-                  to={getManagePostURLReference(post)}
-                  onlyIcon
-                  variant="dashed"
-                  startIcon={<FaPen />}
-                />
-                <ArtistButton
-                  aria-label={t("deletePost")}
-                  startIcon={<FaTrash />}
-                  onClick={() => onDelete(post.id)}
-                />
-              </div>
+              <PostAudiencePill post={post} artist={artist} />
+              <PostRowActions post={post} artist={artist} isLive={isLive} />
             </div>
           </div>
         </div>

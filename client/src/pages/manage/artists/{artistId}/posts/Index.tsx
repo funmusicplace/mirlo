@@ -2,16 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import SectionActionStrip from "components/common/SectionActionStrip";
 import FilterGroup from "components/Profile/UserNotificationFeed/FilterGroup";
-import {
-  queryManagedArtistPosts,
-  useCreatePostMutation,
-  useDeletePostMutation,
-} from "queries";
+import { queryManagedArtistPosts, useCreatePostMutation } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaPlus } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
-import { useSnackbar } from "state/SnackbarContext";
 import useManagedArtistQuery from "utils/useManagedArtistQuery";
 import usePagination from "utils/usePagination";
 
@@ -32,7 +27,6 @@ interface PostSectionProps {
   total: number;
   PaginationComponent: React.FC<{ amount: number; total: number }>;
   artist: Artist;
-  onDelete: (id: number) => void;
   className?: string;
 }
 
@@ -47,7 +41,6 @@ const PostSection: React.FC<PostSectionProps> = ({
   total,
   PaginationComponent,
   artist,
-  onDelete,
   className,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageArtist" });
@@ -65,12 +58,7 @@ const PostSection: React.FC<PostSectionProps> = ({
       />
       <ol>
         {posts.map((p) => (
-          <ManageArtistPostRow
-            key={p.id}
-            post={p}
-            artist={artist}
-            onDelete={onDelete}
-          />
+          <ManageArtistPostRow key={p.id} post={p} artist={artist} />
         ))}
       </ol>
       <PaginationComponent amount={allPosts.length} total={total} />
@@ -83,7 +71,6 @@ const Index: React.FC<{}> = () => {
     keyPrefix: "manageArtist",
   });
   const navigate = useNavigate();
-  const snackbar = useSnackbar();
   const { data: artist } = useManagedArtistQuery();
 
   const artistId = artist?.id;
@@ -127,7 +114,6 @@ const Index: React.FC<{}> = () => {
   const publishedTotal = publishedData?.total ?? 0;
 
   const { mutate: createPost } = useCreatePostMutation();
-  const { mutate: deletePostMutate } = useDeletePostMutation();
 
   const handleCreatePost = React.useCallback(() => {
     if (artistId) {
@@ -141,22 +127,6 @@ const Index: React.FC<{}> = () => {
       );
     }
   }, [artistId, createPost, navigate]);
-
-  const deletePost = React.useCallback(
-    (postId: number) => {
-      const confirmed = window.confirm(t("areYouSureDeletePost") ?? "");
-      if (confirmed && artistId) {
-        deletePostMutate(
-          { postId, artistId },
-          {
-            onSuccess: () => snackbar(t("postDeleted"), { type: "success" }),
-            onError: (e) => console.error(e),
-          }
-        );
-      }
-    },
-    [artistId, deletePostMutate, snackbar, t]
-  );
 
   const [draftsTierFilter, setDraftsTierFilter] = React.useState<string>("all");
   const [queuedTierFilter, setQueuedTierFilter] = React.useState<string>("all");
@@ -217,7 +187,6 @@ const Index: React.FC<{}> = () => {
         total={draftsTotal}
         PaginationComponent={DraftsPagination}
         artist={artist}
-        onDelete={deletePost}
         className="mb-8"
       />
       <PostSection
@@ -231,7 +200,6 @@ const Index: React.FC<{}> = () => {
         total={queuedTotal}
         PaginationComponent={QueuedPagination}
         artist={artist}
-        onDelete={deletePost}
         className="mb-8"
       />
       <PostSection
@@ -245,7 +213,6 @@ const Index: React.FC<{}> = () => {
         total={publishedTotal}
         PaginationComponent={PublishedPagination}
         artist={artist}
-        onDelete={deletePost}
       />
     </ManageSectionWrapper>
   );

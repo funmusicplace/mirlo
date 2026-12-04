@@ -280,6 +280,31 @@ export function useCreateSubscriptionTierMutation() {
   });
 }
 
+async function deleteSubscriptionTier(opts: {
+  artistId: number;
+  tierId: number;
+}): Promise<void> {
+  return api.del(
+    `v1/manage/artists/${opts.artistId}/subscriptionTiers/${opts.tierId}`
+  );
+}
+
+export function useDeleteSubscriptionTierMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: deleteSubscriptionTier,
+    async onSuccess(_, { artistId }) {
+      await client.invalidateQueries({
+        queryKey: [
+          "fetchManagedArtistSubscriptionTiers",
+          { artistId },
+          QUERY_KEY_TRACK_GROUPS,
+        ],
+      });
+    },
+  });
+}
+
 export type ArtistSubscriber = {
   id: number;
   user: User;
