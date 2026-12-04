@@ -1,3 +1,4 @@
+import AdminPageContainer from "components/Admin/AdminPageContainer";
 import FeaturedArtistsSelector from "components/Admin/FeaturedArtistsSelector";
 import EmailProviderSection from "components/Admin/settings/EmailProviderSection";
 import FontsSection from "components/Admin/settings/FontsSection";
@@ -16,7 +17,6 @@ import TrustLevelsSection from "components/Admin/settings/TrustLevelsSection";
 import useAdminSettingsForm from "components/Admin/settings/useAdminSettingsForm";
 import Box from "components/common/Box";
 import { SideNavLayout } from "components/common/SideNav";
-import WidthContainer from "components/common/WidthContainer";
 import { useInstanceSettings } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider } from "react-hook-form";
@@ -74,7 +74,7 @@ const Index = () => {
   );
 
   return (
-    <WidthContainer variant="big" justify="center" className="px-4 pb-4">
+    <AdminPageContainer noTopPadding>
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(updateSettings)}>
           <SettingsActionsBar isSaving={isSaving} isDisabled={!isLoaded} />
@@ -121,7 +121,7 @@ const Index = () => {
           </SideNavLayout>
         </form>
       </FormProvider>
-    </WidthContainer>
+    </AdminPageContainer>
   );
 };
 

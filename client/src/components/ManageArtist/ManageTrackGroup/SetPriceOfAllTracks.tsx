@@ -52,7 +52,7 @@ const SetPriceOfAllTracks: React.FC<BulkUpdateTracksProps> = ({
       className={css`
         display: flex;
         flex-wrap: wrap;
-        gap: 1rem;
+        gap: 0.75rem;
         align-items: flex-end;
         padding: 1rem 0;
 
@@ -83,11 +83,17 @@ const SetPriceOfAllTracks: React.FC<BulkUpdateTracksProps> = ({
           }}
         />
       </FormComponent>
-      <ArtistButton wrap type="button" onClick={() => handleBulkUpdate(true)}>
+      <ArtistButton
+        wrap
+        size="compact"
+        type="button"
+        onClick={() => handleBulkUpdate(true)}
+      >
         {t("setPriceOfAllTracks")}
       </ArtistButton>
       <ArtistButton
         wrap
+        size="compact"
         type="button"
         variant="dashed"
         onClick={() => handleBulkUpdate(false)}

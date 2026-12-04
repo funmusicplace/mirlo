@@ -17,6 +17,7 @@ const SortableArtistMerchItem: React.FC<{
       showHandle={canUserEditArtist(user, props.merch.artist, {
         allowAdmin: false,
       })}
+      hideHandleOnTouch
     >
       <ArtistMerchListItem merch={props.merch} as="li" />
     </SortableGridItem>

@@ -1,8 +1,11 @@
 import { css } from "@emotion/css";
-import styled from "@emotion/styled";
 import { useQuery } from "@tanstack/react-query";
-import { ArtistButton } from "components/Artist/ArtistButtons";
+import {
+  ArtistButton,
+  DANGER_BUTTON_CLASS,
+} from "components/Artist/ArtistButtons";
 import LoadingBlocks from "components/Artist/LoadingBlocks";
+import FormSection from "components/common/FormSection";
 import AlbumForm from "components/ManageArtist/AlbumForm";
 import BackToArtistLink from "components/ManageArtist/BackToArtistLink";
 import ManageSectionWrapper from "components/ManageArtist/ManageSectionWrapper";
@@ -51,12 +54,6 @@ export interface TrackGroupFormData extends FundraiserFormData {
   coverImageAlt?: string;
   coverCredit?: string;
 }
-
-export const FormSection = styled.div`
-  margin: 2rem 0;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--mi-tint-x-color);
-`;
 
 const Index: React.FC<{}> = () => {
   const { t } = useTranslation("translation", {
@@ -185,7 +182,7 @@ const Index: React.FC<{}> = () => {
           void handleDeleteTrackGroup();
         }}
         isLoading={isDeletingTrackGroup}
-        className="mt-8 !bg-(--mi-red-700) !border-(--mi-red-700) !text-(--mi-red-100) [&_svg]:!fill-(--mi-red-100) enabled:hover:!bg-(--mi-red-800) enabled:hover:!border-(--mi-red-800)"
+        className={`mt-12 ${DANGER_BUTTON_CLASS}`}
       >
         {manageArtistT("delete")}
       </ArtistButton>

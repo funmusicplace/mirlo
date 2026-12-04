@@ -1,3 +1,4 @@
+import AdminPageContainer from "components/Admin/AdminPageContainer";
 import { useQuery } from "@tanstack/react-query";
 import AddSecurityKey from "components/Admin/Security/AddSecurityKey";
 import AdminVerificationGate from "components/Admin/Security/AdminVerificationGate";
@@ -6,7 +7,6 @@ import RecoveryCodesModal from "components/Admin/Security/RecoveryCodesModal";
 import RecoveryCodesSection from "components/Admin/Security/RecoveryCodesSection";
 import SecurityKeysList from "components/Admin/Security/SecurityKeysList";
 import LoadingSpinner from "components/common/LoadingSpinner";
-import WidthContainer from "components/common/WidthContainer";
 import { queryMfaStatus } from "queries/mfa";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -56,13 +56,13 @@ const Index: React.FC = () => {
   };
 
   return (
-    <WidthContainer variant="medium" className="p-4">
+    <AdminPageContainer variant="medium">
       {content()}
       <RecoveryCodesModal
         codes={recoveryCodes}
         onClose={() => setRecoveryCodes(null)}
       />
-    </WidthContainer>
+    </AdminPageContainer>
   );
 };
 

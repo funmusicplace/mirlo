@@ -1,8 +1,8 @@
 import FormComponent from "components/common/FormComponent";
+import FormSection from "components/common/FormSection";
 import { InputEl } from "components/common/Input";
 import { RestoredLabel } from "components/common/RestoredFields";
 import TextArea from "components/common/TextArea";
-import { FormSection } from "pages/manage/artists/{artistId}/release/{trackGroupId}/Index";
 import { TrackGroupFormData } from "pages/manage/artists/{artistId}/release/{trackGroupId}/Index";
 import React from "react";
 import { useFormContext } from "react-hook-form";
@@ -69,7 +69,7 @@ const AlbumFormContent: React.FC<{
       />
       <FormSection>
         <h2>{t("keyDetails")}</h2>
-        <div className="md:grid md:grid-cols-2 gap-4">
+        <div className="md:grid md:grid-cols-2 gap-x-8">
           <FormComponent>
             <RestoredLabel htmlFor="input-title" field="title">
               {t("title")}
@@ -100,7 +100,7 @@ const AlbumFormContent: React.FC<{
           )}
         </div>
         <ReleaseArtistsField profileName={existingObject.artist.name} />
-        <div className="md:grid md:grid-cols-2 gap-4">
+        <div className="md:grid md:grid-cols-2 gap-x-8">
           <FormComponent>
             <RestoredLabel htmlFor="input-release-date" field="releaseDate">
               {t("releaseDate")}
@@ -145,7 +145,7 @@ const AlbumFormContent: React.FC<{
             maxSize="15mb"
             isLoading={isCoverImageProcessing}
           />
-          <div className="flex flex-col gap-2 max-w-[72ch]">
+          <div className="flex flex-col gap-1.5 max-w-prose">
             <div className="flex items-baseline justify-between gap-2">
               <RestoredLabel
                 htmlFor="input-cover-image-alt"
@@ -175,7 +175,7 @@ const AlbumFormContent: React.FC<{
             />
             <small id="hint-cover-image-alt">{t("coverImageAltHint")}</small>
           </div>
-          <div className="flex flex-col gap-2 max-w-[72ch] mt-4 w-full">
+          <div className="flex flex-col gap-1.5 max-w-prose mt-6 w-full">
             <RestoredLabel htmlFor="input-cover-credit" field="coverCredit">
               {t("coverCredit")}
             </RestoredLabel>

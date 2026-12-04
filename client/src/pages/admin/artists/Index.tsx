@@ -1,6 +1,5 @@
 import useAdminFilters from "components/Admin/useAdminFilters";
 import Table from "components/common/Table";
-import WidthContainer from "components/common/WidthContainer";
 import React from "react";
 import { FaCheck } from "react-icons/fa";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -47,10 +46,10 @@ export const Index: React.FC = () => {
   }, [callback]);
 
   return (
-    <WidthContainer variant="big" justify="center" className="p-4 grow">
-      <h3>Artists</h3>
+    <>
+      <h2>Artists</h2>
       <Filters />
-      <h4>Total results: {total}</h4>
+      <h3>Total results: {total}</h3>
       {results.length > 0 && (
         <Table>
           <thead>
@@ -86,7 +85,7 @@ export const Index: React.FC = () => {
       )}
       {/* <LoadingButton /> */}
       <PaginationComponent amount={results.length} total={total} />
-    </WidthContainer>
+    </>
   );
 };
 

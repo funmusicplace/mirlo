@@ -18,7 +18,7 @@ const ReleaseIdentifierFields: React.FC = () => {
     !!upcValue?.trim() && !UPC_REGEX.test(upcValue.replace(/[\s-]/g, ""));
 
   return (
-    <div className="md:grid md:grid-cols-2 gap-4">
+    <div className="md:grid md:grid-cols-2 gap-x-8">
       <FormComponent>
         <RestoredLabel htmlFor="input-catalog-number" field="catalogNumber">
           {t("catalogNumber")}

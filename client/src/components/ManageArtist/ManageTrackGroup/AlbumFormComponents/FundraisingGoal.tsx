@@ -60,6 +60,7 @@ const FundraisingGoal: React.FC<{
         </small>
         <ArtistButton
           wrap
+          size="compact"
           type="button"
           onClick={onAddFundraiser}
           isLoading={isAdding}

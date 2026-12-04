@@ -143,25 +143,14 @@ export function useCreatePostMutation() {
   return useMutation({
     mutationFn: createPost,
     async onSuccess(_, { artistId }) {
-      await client.invalidateQueries({
-        queryKey: ["fetchManagedArtistPosts", { artistId }],
-      });
-    },
-  });
-}
-
-async function deletePost(opts: { postId: number; artistId: number }) {
-  return api.del(`v1/manage/posts/${opts.postId}`);
-}
-
-export function useDeletePostMutation() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: deletePost,
-    async onSuccess(_, { artistId }) {
-      await client.invalidateQueries({
-        queryKey: ["fetchManagedArtistPosts", { artistId }],
-      });
+      await Promise.all([
+        client.invalidateQueries({
+          queryKey: ["fetchManagedArtistPosts", { artistId }],
+        }),
+        client.invalidateQueries({
+          queryKey: ["fetchManagedArtistSubscriptionTiers", { artistId }],
+        }),
+      ]);
     },
   });
 }

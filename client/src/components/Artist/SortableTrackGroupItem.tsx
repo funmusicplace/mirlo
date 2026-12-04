@@ -16,6 +16,7 @@ const SortableTrackGroupItem: React.FC<{
     <SortableGridItem
       id={props.id}
       showHandle={canUserEditArtist(user, artist, { allowAdmin: false })}
+      hideHandleOnTouch
     >
       <ReleaseCard trackGroup={props.trackGroup} as="li" headingLevel="h2" />
     </SortableGridItem>

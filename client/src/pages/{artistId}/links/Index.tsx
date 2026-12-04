@@ -1,12 +1,8 @@
 import { css } from "@emotion/css";
 import { useQuery } from "@tanstack/react-query";
 import { ArtistButtonAnchor } from "components/Artist/ArtistButtons";
-import {
-  linkCardClass,
-  linkCardOnTransparentClass,
-} from "components/Artist/linkCardStyle";
+import { linkCardClass } from "components/Artist/linkCardStyle";
 import LinkPageHeader from "components/Artist/LinkPageHeader";
-import { useTransparentContainer } from "components/ArtistColorsProvider";
 import {
   findOutsideSite,
   linkUrlDisplay,
@@ -24,7 +20,6 @@ import { bp } from "../../../constants";
 const Index: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
   const { artistId } = useParams();
-  const transparent = useTransparentContainer();
 
   const { data: artist } = useQuery(
     queryArtist({ artistSlug: artistId ?? "" })
@@ -63,32 +58,34 @@ const Index: React.FC = () => {
               width: 100% !important;
               text-wrap: auto;
               text-align: center;
+
+              @media screen and (min-width: ${Number(bp.medium) + 1}px) {
+                padding: 1.25rem 1.6rem !important;
+              }
             }
 
             li a svg {
               width: 1.25rem;
               height: 1.25rem;
-            }
 
-            li a:hover {
-              background-color: var(--mi-tint-color) !important;
+              @media screen and (min-width: ${Number(bp.medium) + 1}px) {
+                width: 1.5rem;
+                height: 1.5rem;
+              }
             }
           `}
         >
           {allLinks.map((l) => {
             const site = findOutsideSite(l);
             return (
-              <li
-                key={l.url}
-                className={`${linkCardClass} ${transparent ? linkCardOnTransparentClass : ""}`}
-              >
+              <li key={l.url} className={linkCardClass}>
                 <ArtistButtonAnchor
                   rel="me"
                   href={linkUrlHref(l.url, true)}
                   target="_blank"
                   variant="link"
                   startIcon={site?.icon}
-                  className={`text-lg ${css`
+                  className={`${css`
                     align-items: center;
                     margin-right: 0.75rem;
                   `}`}

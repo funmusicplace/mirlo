@@ -12,31 +12,37 @@ interface NewAlbumButtonProps extends React.PropsWithChildren {
   onlyIcon?: boolean;
 }
 
+export function useCreateNewAlbum(artistId: number) {
+  const navigate = useNavigate();
+  const { mutateAsync: createTrackGroup, isPending } =
+    useCreateTrackGroupMutation();
+
+  const createNewAlbum = React.useMemo(
+    () =>
+      once(async () => {
+        const newAlbum = await createTrackGroup({
+          trackGroup: {
+            title: "",
+            urlSlug: `mi-temp-slug-new-album-${uuid()}`,
+            artistId,
+          },
+        });
+
+        navigate(`/manage/artists/${artistId}/release/${newAlbum.result.id}`);
+      }),
+    [artistId, createTrackGroup, navigate]
+  );
+
+  return { createNewAlbum, isPending };
+}
+
 export function NewAlbumButton({
   artist,
   onlyIcon,
   children,
 }: NewAlbumButtonProps) {
-  const navigate = useNavigate();
   const { t } = useTranslation();
-
-  const { mutateAsync: createTrackGroup, isPending } =
-    useCreateTrackGroupMutation();
-
-  const handleClick = React.useCallback(
-    once(async () => {
-      const newAlbum = await createTrackGroup({
-        trackGroup: {
-          title: "",
-          urlSlug: `mi-temp-slug-new-album-${uuid()}`,
-          artistId: artist.id,
-        },
-      });
-
-      navigate(`/manage/artists/${artist.id}/release/${newAlbum.result.id}`);
-    }),
-    []
-  );
+  const { createNewAlbum, isPending } = useCreateNewAlbum(artist.id);
 
   return (
     <ArtistButton
@@ -46,7 +52,7 @@ export function NewAlbumButton({
       collapsible
       onlyIcon={onlyIcon}
       isLoading={isPending}
-      onClick={handleClick}
+      onClick={createNewAlbum}
     >
       {children ?? t("artist.addNewAlbum")}
     </ArtistButton>

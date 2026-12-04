@@ -83,17 +83,22 @@ const ManageTrackDefaults: React.FC<BulkUpdateTracksProps> = ({
         <div
           role="group"
           aria-labelledby="heading-apply-to-all-tracks"
-          className="border-1 border-(--mi-tint-x-color) px-4 py-3"
+          className="border-1 border-(--mi-tint-x-color) px-6 py-5 mt-6"
         >
           <h3 id="heading-apply-to-all-tracks" className="mt-0">
             {t("applyToAllTracks")}
           </h3>
-          <div className="flex flex-wrap gap-4 py-2">
-            <ArtistButton wrap onClick={() => handleSetAllTracksPreview(true)}>
+          <div className="flex flex-wrap gap-3 pb-5">
+            <ArtistButton
+              wrap
+              size="compact"
+              onClick={() => handleSetAllTracksPreview(true)}
+            >
               {t("setAllTracksAsPreview")}
             </ArtistButton>
             <ArtistButton
               wrap
+              size="compact"
               variant="dashed"
               onClick={() => handleSetAllTracksPreview(false)}
             >

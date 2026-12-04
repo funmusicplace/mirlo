@@ -1,3 +1,4 @@
+import AdminPageContainer from "components/Admin/AdminPageContainer";
 import EmailProviderSection from "components/Admin/settings/EmailProviderSection";
 import IdentitySettingsSection from "components/Admin/settings/IdentitySettingsSection";
 import PlatformPolicySection from "components/Admin/settings/PlatformPolicySection";
@@ -8,7 +9,6 @@ import useAdminSettingsForm from "components/Admin/settings/useAdminSettingsForm
 import Box from "components/common/Box";
 import Button from "components/common/Button";
 import { SideNavLayout } from "components/common/SideNav";
-import WidthContainer from "components/common/WidthContainer";
 import {
   GUIDE_STEPS,
   GuideStepKey,
@@ -133,7 +133,7 @@ const SetupGuide: React.FC = () => {
   });
 
   return (
-    <WidthContainer variant="big" justify="center" className="px-4 pb-4 pt-6">
+    <AdminPageContainer>
       <FormProvider {...methods}>
         <form onSubmit={methods.handleSubmit(onSubmit)}>
           <SideNavLayout navWidth="16rem">
@@ -283,7 +283,7 @@ const SetupGuide: React.FC = () => {
           </SideNavLayout>
         </form>
       </FormProvider>
-    </WidthContainer>
+    </AdminPageContainer>
   );
 };
 

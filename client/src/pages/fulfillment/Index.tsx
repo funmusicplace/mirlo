@@ -67,7 +67,7 @@ export const Fulfillment: React.FC = () => {
   return (
     <WidthContainer variant="big">
       <h1>{t("ordersAndFulfillment")}</h1>
-      <p>{t("fulfillmentDescription")}</p>
+      <p className="mb-6">{t("fulfillmentDescription")}</p>
       {(purchaseResults?.results.length ?? 0) > 0 &&
         (() => {
           const counts = {

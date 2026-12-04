@@ -47,7 +47,7 @@ const SetLicenseOfAllTracks: React.FC<{
   };
 
   return (
-    <div className="flex flex-wrap gap-4 items-end py-2 [&>div]:mb-0!">
+    <div className="flex flex-wrap gap-3 items-end [&>div]:mb-0!">
       <FormComponent>
         <label htmlFor="licenseOnAllTracks">{t("licenseOnAllTracks")}</label>
         <SelectEl
@@ -65,6 +65,7 @@ const SetLicenseOfAllTracks: React.FC<{
       </FormComponent>
       <ArtistButton
         wrap
+        size="compact"
         type="button"
         disabled={!licenseId || isSaving}
         isLoading={isSaving}

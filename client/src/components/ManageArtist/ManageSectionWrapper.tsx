@@ -16,7 +16,7 @@ export const ManageSectionWrapper = styled.div`
 
   h3 {
     margin-top: 0.5rem;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0.75rem;
     padding-bottom: 0;
   }
 `;

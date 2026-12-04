@@ -1,4 +1,4 @@
-import { css } from "@emotion/css";
+import AdminPageContainer from "components/Admin/AdminPageContainer";
 import LicenseForm from "components/common/LicenseForm";
 import Modal from "components/common/Modal";
 import Table from "components/common/Table";
@@ -21,12 +21,8 @@ export const Index: React.FC = () => {
   }, []);
 
   return (
-    <div
-      className={css`
-        flex-grow: 1;
-      `}
-    >
-      <h3>Licenses</h3>
+    <AdminPageContainer>
+      <h2>Licenses</h2>
       <LicenseForm callback={callback} />
       {results.length > 0 && (
         <Table>
@@ -60,7 +56,7 @@ export const Index: React.FC = () => {
       >
         <Outlet />
       </Modal>
-    </div>
+    </AdminPageContainer>
   );
 };
 

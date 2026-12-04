@@ -1,9 +1,9 @@
+import AdminPageContainer from "components/Admin/AdminPageContainer";
 import Button from "components/common/Button";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
 import { SelectEl } from "components/common/Select";
 import TextEditor from "components/common/TextEditor";
-import WidthContainer from "components/common/WidthContainer";
 import React from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import api from "services/api";
@@ -49,8 +49,8 @@ const Index = () => {
   );
 
   return (
-    <WidthContainer variant="medium" className="p-4">
-      <h3>Send Email</h3>
+    <AdminPageContainer variant="medium">
+      <h2>Send Email</h2>
       <FormProvider {...methods}>
         <FormComponent>
           <label>Send to</label>
@@ -88,7 +88,7 @@ const Index = () => {
           </Button>
         </form>
       </FormProvider>
-    </WidthContainer>
+    </AdminPageContainer>
   );
 };
 

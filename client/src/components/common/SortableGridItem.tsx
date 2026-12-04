@@ -8,8 +8,9 @@ const SortableGridItem: React.FC<{
   id: string | number;
   showHandle?: boolean;
   handleLabel?: string;
+  hideHandleOnTouch?: boolean;
   children: React.ReactNode;
-}> = ({ id, showHandle, handleLabel, children }) => {
+}> = ({ id, showHandle, handleLabel, hideHandleOnTouch, children }) => {
   const {
     attributes,
     listeners,
@@ -34,7 +35,7 @@ const SortableGridItem: React.FC<{
       {showHandle && (
         <ArtistButton
           type="button"
-          className="absolute top-2 right-2 z-[999]"
+          className={`absolute top-2 right-2 z-[999] ${hideHandleOnTouch ? "pointer-coarse:hidden!" : ""}`}
           {...listeners}
           ref={setActivatorNodeRef}
           aria-label={handleLabel}

@@ -51,7 +51,7 @@ const Index: React.FC = () => {
       `}
     >
       {isArtistUserLoggedInUser && (
-        <SectionActionStrip tight>
+        <SectionActionStrip tight className="max-md:hidden">
           <NewAlbumButton artist={artist} />
         </SectionActionStrip>
       )}

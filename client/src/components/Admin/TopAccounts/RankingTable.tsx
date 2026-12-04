@@ -43,7 +43,7 @@ function RankingTable<T>({
   return (
     <div className="p-4 rounded-md border border-(--mi-tint-x-color) bg-(--mi-background-color)">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h4 className="font-semibold">{title}</h4>
+        <h3 className="font-semibold">{title}</h3>
         <DropdownMenu compact label={t("rankingOptions", { title })}>
           <DownloadRankingCsv ranking={ranking} period={period} />
         </DropdownMenu>

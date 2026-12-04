@@ -18,12 +18,8 @@ import {
   ArtistButton,
   ArtistButtonAnchor,
 } from "components/Artist/ArtistButtons";
-import {
-  linkCardClass,
-  linkCardOnTransparentClass,
-} from "components/Artist/linkCardStyle";
+import { linkCardClass } from "components/Artist/linkCardStyle";
 import LinkPageHeader from "components/Artist/LinkPageHeader";
-import { useTransparentContainer } from "components/ArtistColorsProvider";
 import {
   findOutsideSite,
   linkUrlDisplay,
@@ -52,7 +48,6 @@ const SortableLinkCard: React.FC<{
   onEdit: () => void;
 }> = ({ link, sortableId, onEdit }) => {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
-  const transparent = useTransparentContainer();
   const {
     attributes,
     listeners,
@@ -78,13 +73,13 @@ const SortableLinkCard: React.FC<{
       ref={setNodeRef}
       style={style}
       {...attributes}
-      className={`${linkCardClass} ${transparent ? linkCardOnTransparentClass : ""} flex items-stretch`}
+      className={`${linkCardClass} flex items-stretch`}
     >
       <button
         ref={setActivatorNodeRef}
         type="button"
         aria-label={t("reorderLinks")}
-        className="cursor-grab touch-none px-3 text-(--mi-light-foreground-color) shrink-0"
+        className="cursor-grab touch-none px-3 shrink-0"
         {...listeners}
       >
         <AiOutlineDrag />
@@ -96,14 +91,17 @@ const SortableLinkCard: React.FC<{
         aria-label={t("editLinkNamed", {
           label: linkUrlDisplay(link) || link.url,
         })}
-        className="flex-1 min-w-0 flex items-center justify-center gap-3 p-6 max-md:p-4 text-lg text-(--mi-button-color) hover:bg-(--mi-tint-color) cursor-pointer border-0 bg-transparent"
+        className="flex-1 min-w-0 flex items-center justify-center gap-3 px-6 py-5 max-md:p-4 cursor-pointer border-0"
       >
-        <span aria-hidden className="text-xl shrink-0 flex items-center">
+        <span
+          aria-hidden
+          className="text-xl md:text-2xl shrink-0 flex items-center"
+        >
           {link.iconUrl ? (
             <img
               src={link.iconUrl}
               alt=""
-              className="w-5 h-5 rounded object-cover"
+              className="w-5 h-5 md:w-6 md:h-6 rounded object-cover"
             />
           ) : (
             site.icon
@@ -112,7 +110,7 @@ const SortableLinkCard: React.FC<{
         <span className="truncate">{linkUrlDisplay(link) || link.url}</span>
         {isHidden && (
           <span
-            className="inline-flex items-center gap-1 text-xs text-(--mi-text-color) bg-(--mi-tint-x-color) rounded-full px-2 py-0.5 shrink-0 ml-2"
+            className="inline-flex items-center gap-1 text-xs border border-current rounded-full px-2 py-0.5 shrink-0 ml-2"
             title={t("linkHiddenFromHeader")}
           >
             <FaEyeSlash aria-hidden />

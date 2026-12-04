@@ -24,10 +24,120 @@ import SubscriptionTierRewards, {
   hasTierRewards,
 } from "./SubscriptionTierRewards";
 
+const TierCardBadges: React.FC<{
+  subscriptionTier: ArtistSubscriptionTier;
+  artist: Artist;
+  preview: boolean;
+}> = ({ subscriptionTier, artist, preview }) => {
+  const { t } = useTranslation("translation", { keyPrefix: "artist" });
+  const { user } = useAuthContext();
+
+  return (
+    <div className="absolute top-2 right-2 flex items-center justify-center gap-2 z-21 ">
+      {!preview && canUserEditArtist(user, artist) && (
+        <ArtistButtonLink
+          to={`${getArtistManageTiersUrl(subscriptionTier.artistId)}/${subscriptionTier.id}`}
+          size="compact"
+          variant="dashed"
+          className={css`
+            && {
+              background-color: var(--mi-button-tint-x-color) !important;
+            }
+          `}
+        >
+          {t("editTier")}
+        </ArtistButtonLink>
+      )}
+      <PlatformPercent
+        percent={subscriptionTier.platformPercent}
+        chosenPrice={(subscriptionTier.minAmount ?? 0) / 100}
+        artistName={artist.name}
+        currency={artist.user?.currency ?? "usd"}
+        alignRight
+      />
+    </div>
+  );
+};
+
+const TierCardHeading: React.FC<{
+  subscriptionTier: ArtistSubscriptionTier;
+  artist: Artist;
+  preview: boolean;
+  actionStrip?: React.ReactNode;
+}> = ({ subscriptionTier, artist, preview, actionStrip }) => {
+  const { t } = useTranslation("translation", { keyPrefix: "artist" });
+  const imageUrl = subscriptionTier.images?.[0]?.image.sizes?.[625];
+
+  return (
+    <div>
+      {actionStrip && (
+        <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b-1 border-b-(--tier-inner-border-color) bg-(--mi-button-tint-x-color)">
+          {actionStrip}
+        </div>
+      )}
+      <div className="relative">
+        <TierCardBadges
+          subscriptionTier={subscriptionTier}
+          artist={artist}
+          preview={preview}
+        />
+        {imageUrl && (
+          <img
+            src={`${imageUrl}?updatedAt=${Date.now()}`}
+            alt=""
+            width="100%"
+            height="180px"
+            className="cover w-full"
+          />
+        )}
+        <div className="px-5 py-5 border-b-1 text-center border-b-(--tier-inner-border-color)">
+          <h3 className="md:text-xl! text-base! font-bold!">
+            {subscriptionTier.name}
+          </h3>
+          <Money
+            amount={(subscriptionTier.minAmount ?? 0) / 100}
+            currency={artist.user?.currency ?? "usd"}
+          />{" "}
+          / {t(subscriptionTier.interval === "MONTH" ? "monthly" : "yearly")}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const tierCardActionsStyle = css`
+  button:hover {
+    background-color: var(--mi-text-color) !important;
+    color: var(--mi-background-color);
+  }
+`;
+
+const TierCardActions: React.FC<{
+  subscriptionTier: ArtistSubscriptionTier;
+  preview: boolean;
+}> = ({ subscriptionTier, preview }) => (
+  <div className={`px-5 ${tierCardActionsStyle}`}>
+    {preview ? (
+      <fieldset disabled className="opacity-50">
+        <SubscriptionTierActions subscriptionTier={subscriptionTier} />
+      </fieldset>
+    ) : (
+      <SubscriptionTierActions subscriptionTier={subscriptionTier} />
+    )}
+  </div>
+);
+
 const ArtistSupportBox: React.FC<{
   subscriptionTier: ArtistSubscriptionTier;
   showDetailsLink?: boolean;
-}> = ({ subscriptionTier, showDetailsLink = true }) => {
+  preview?: boolean;
+  actionStrip?: React.ReactNode;
+}> = ({
+  subscriptionTier,
+  showDetailsLink = true,
+  preview = false,
+  actionStrip,
+}) => {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
   const { user } = useAuthContext();
   const { artistId } = useParams();
@@ -40,6 +150,7 @@ const ArtistSupportBox: React.FC<{
   }
 
   if (
+    !preview &&
     (!subscriptionTier.minAmount || subscriptionTier.minAmount === 0) &&
     !subscriptionTier.allowVariable
   ) {
@@ -73,73 +184,13 @@ const ArtistSupportBox: React.FC<{
           </span>
         </div>
       )}
-      <div>
-        <div className="absolute top-2 right-2 flex items-center justify-center gap-2 z-21 ">
-          {canUserEditArtist(user, artist) && (
-            <ArtistButtonLink
-              to={
-                getArtistManageTiersUrl(subscriptionTier.artistId) +
-                "/" +
-                subscriptionTier.id
-              }
-              size="compact"
-              variant="dashed"
-              className={css`
-                && {
-                  background-color: var(--mi-button-tint-x-color) !important;
-                }
-              `}
-            >
-              {t("editTier")}
-            </ArtistButtonLink>
-          )}
-          <PlatformPercent
-            percent={subscriptionTier.platformPercent}
-            chosenPrice={
-              subscriptionTier?.minAmount ? subscriptionTier.minAmount / 100 : 0
-            }
-            artistName={artist?.name}
-            currency={artist?.user?.currency ?? "usd"}
-            alignRight
-          />
-        </div>
-        {subscriptionTier.images?.[0]?.image.sizes?.[625] && (
-          <img
-            src={
-              subscriptionTier.images[0].image.sizes[625] +
-              `?updatedAt=${Date.now()}`
-            }
-            width="100%"
-            height="180px"
-            className="cover w-full"
-          />
-        )}
-        <div className="px-5 py-5 border-b-1 text-center border-b-(--tier-inner-border-color)">
-          <h3 className="md:text-xl! text-base! font-bold!">
-            {subscriptionTier.name}
-          </h3>
-          <Money
-            amount={
-              subscriptionTier.minAmount ? subscriptionTier.minAmount / 100 : 0
-            }
-            currency={artist?.user?.currency ?? "usd"}
-          />{" "}
-          / {t(subscriptionTier.interval === "MONTH" ? "monthly" : "yearly")}
-        </div>
-      </div>
-      <div
-        className={
-          "px-5 " +
-          css`
-            button:hover {
-              background-color: var(--mi-text-color) !important;
-              color: var(--mi-background-color);
-            }
-          `
-        }
-      >
-        <SubscriptionTierActions subscriptionTier={subscriptionTier} />
-      </div>
+      <TierCardHeading
+        subscriptionTier={subscriptionTier}
+        artist={artist}
+        preview={preview}
+        actionStrip={actionStrip}
+      />
+      <TierCardActions subscriptionTier={subscriptionTier} preview={preview} />
       {subscriptionTier.description && (
         <div className="text-base px-5">
           <MarkdownContent content={subscriptionTier.description} />
@@ -155,7 +206,7 @@ const ArtistSupportBox: React.FC<{
           />
         </>
       )}
-      {showDetailsLink && (
+      {showDetailsLink && !preview && (
         <div className="px-5 text-center mt-auto">
           <ArtistRouterLink to={getArtistTierUrl(artist, subscriptionTier)}>
             {t("learnMoreAboutTier")}

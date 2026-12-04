@@ -1,10 +1,10 @@
+import { css } from "@emotion/css";
+import { ManageSectionWrapper } from "components/ManageArtist/ManageSectionWrapper";
+import ShowAlbumCodes from "components/ManageArtist/PromoCodes/ShowAlbumCodes";
 import React from "react";
 import { useArtistContext } from "state/ArtistContext";
-import { ManageSectionWrapper } from "components/ManageArtist/ManageSectionWrapper";
-import { css } from "@emotion/css";
-import ShowAlbumCodes from "components/ManageArtist/AlbumTools/ShowAlbumCodes";
 
-const Index: React.FC<{}> = () => {
+const Index: React.FC = () => {
   const {
     state: { artist },
   } = useArtistContext();

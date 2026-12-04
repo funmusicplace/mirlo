@@ -183,12 +183,11 @@ const ArtistFormLocation: React.FC<ArtistLocationProps> = ({
         </div>
         {isManage && (
           <ArtistButton
-            variant="dashed"
-            size="compact"
-            smallIcon
+            variant="transparent"
+            size="tiny"
             onClick={() => setIsEditing(true)}
             startIcon={<FaPen />}
-            className="shrink-0"
+            className="shrink-0 max-md:hidden!"
           >
             {t("editLocation")}
           </ArtistButton>
