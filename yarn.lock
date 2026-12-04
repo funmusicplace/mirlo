@@ -4688,6 +4688,7 @@ __metadata:
     "@types/uuid": "npm:^9.0.8"
     "@vitejs/plugin-legacy": "npm:^5.3.2"
     "@vitejs/plugin-react": "npm:^4.2.1"
+    "@zip.js/zip.js": "npm:^2.25.1"
     b64-to-blob: "npm:^1.2.19"
     buffer: "npm:^6.0.3"
     concurrently: "npm:^7.6.0"
@@ -11055,6 +11056,13 @@ __metadata:
   bin:
     shell: ./lib/cli.js
   checksum: 10/5994f92adf960071ac938653c5ad09746285d3fdc452fc6fdd30c3a832b612cc208e8d2274731e35957b457b168d6be524f5ce30ceb18542532d9326b422421b
+  languageName: node
+  linkType: hard
+
+"@zip.js/zip.js@npm:^2.25.1":
+  version: 2.25.1
+  resolution: "@zip.js/zip.js@npm:2.25.1"
+  checksum: 10/4a1e2bbf7885430345ca6748d568f61ea86efa3c01c9ec146f5f1a5b1858dda67e7241d363e5d45381bc0c8cdafe7a0c70897d8709701205dd4ccf0ab129d09f
   languageName: node
   linkType: hard
 
