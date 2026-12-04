@@ -55,8 +55,13 @@ const APIInstance = (apiRoot: string, mirloApiKey: string) => {
       if (options?.text) {
         return resp.text() as R;
       }
-      const json = await resp.json();
-      if (resp.status === 401 && json.error === "jwt expired") {
+      const json = await resp.json().catch((e) => {
+        if (resp.status >= 400) {
+          return null;
+        }
+        throw e;
+      });
+      if (resp.status === 401 && json?.error === "jwt expired") {
         try {
           await apiRequest("refresh", { method: "POST" });
           return await apiRequest(endpoint, requestOptions);
