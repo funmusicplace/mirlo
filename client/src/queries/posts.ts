@@ -143,9 +143,14 @@ export function useCreatePostMutation() {
   return useMutation({
     mutationFn: createPost,
     async onSuccess(_, { artistId }) {
-      await client.invalidateQueries({
-        queryKey: ["fetchManagedArtistPosts", { artistId }],
-      });
+      await Promise.all([
+        client.invalidateQueries({
+          queryKey: ["fetchManagedArtistPosts", { artistId }],
+        }),
+        client.invalidateQueries({
+          queryKey: ["fetchManagedArtistSubscriptionTiers", { artistId }],
+        }),
+      ]);
     },
   });
 }

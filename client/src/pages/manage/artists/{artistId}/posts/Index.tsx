@@ -1,8 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import SectionActionStrip from "components/common/SectionActionStrip";
+import { getPostAudience } from "components/ManageArtist/Posts/postAudience";
 import FilterGroup from "components/Profile/UserNotificationFeed/FilterGroup";
-import { queryManagedArtistPosts, useCreatePostMutation } from "queries";
+import {
+  queryManagedArtistPosts,
+  queryManagedArtistSubscriptionTiers,
+  useCreatePostMutation,
+} from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaPlus } from "react-icons/fa";
@@ -19,32 +24,60 @@ const PAGE_SIZE = 10;
 interface PostSectionProps {
   title: string;
   filterName: string;
-  filterValue: string;
-  onFilterChange: (v: string) => void;
-  tierOptions: { value: string; label: string }[];
   posts: Post[];
-  allPosts: Post[];
   total: number;
   PaginationComponent: React.FC<{ amount: number; total: number }>;
   artist: Artist;
   className?: string;
 }
 
+const matchesTierFilter = (
+  post: Post,
+  filter: string,
+  tiers: ArtistSubscriptionTier[]
+) => {
+  if (filter === "all") return true;
+  if (filter === "public") return post.isPublic;
+  if (filter === "followers") {
+    return getPostAudience(post, tiers)?.kind === "followers";
+  }
+  return !post.isPublic && String(post.minimumSubscriptionTierId) === filter;
+};
+
 const PostSection: React.FC<PostSectionProps> = ({
   title,
   filterName,
-  filterValue,
-  onFilterChange,
-  tierOptions,
   posts,
-  allPosts,
   total,
   PaginationComponent,
   artist,
   className,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageArtist" });
+  const [tierFilter, setTierFilter] = React.useState("all");
+  const { data: tiersData } = useQuery(
+    queryManagedArtistSubscriptionTiers({
+      artistId: artist.id,
+      includeDefault: true,
+    })
+  );
+  const tiers = tiersData?.results ?? [];
+
   if (total === 0) return null;
+
+  const tierOptions = [
+    { value: "all", label: t("allTiers") },
+    { value: "public", label: t("publicLabel") },
+    { value: "followers", label: t("audienceFollowers") },
+    ...(artist.subscriptionTiers ?? []).map((tier) => ({
+      value: String(tier.id),
+      label: tier.name,
+    })),
+  ];
+  const filteredPosts = posts.filter((post) =>
+    matchesTierFilter(post, tierFilter, tiers)
+  );
+
   return (
     <div className={className}>
       <h2 className="mb-3">{title}</h2>
@@ -53,15 +86,20 @@ const PostSection: React.FC<PostSectionProps> = ({
         name={filterName}
         options={tierOptions}
         compact
-        value={filterValue}
-        onChange={onFilterChange}
+        value={tierFilter}
+        onChange={setTierFilter}
       />
       <ol>
-        {posts.map((p) => (
-          <ManageArtistPostRow key={p.id} post={p} artist={artist} />
+        {filteredPosts.map((p) => (
+          <ManageArtistPostRow
+            key={p.id}
+            post={p}
+            artist={artist}
+            tiers={tiers}
+          />
         ))}
       </ol>
-      <PaginationComponent amount={allPosts.length} total={total} />
+      <PaginationComponent amount={posts.length} total={total} />
     </div>
   );
 };
@@ -106,13 +144,6 @@ const Index: React.FC<{}> = () => {
     })
   );
 
-  const allDraftPosts = draftsData?.results ?? [];
-  const allQueuedPosts = queuedData?.results ?? [];
-  const allPublishedPosts = publishedData?.results ?? [];
-  const draftsTotal = draftsData?.total ?? 0;
-  const queuedTotal = queuedData?.total ?? 0;
-  const publishedTotal = publishedData?.total ?? 0;
-
   const { mutate: createPost } = useCreatePostMutation();
 
   const handleCreatePost = React.useCallback(() => {
@@ -128,39 +159,9 @@ const Index: React.FC<{}> = () => {
     }
   }, [artistId, createPost, navigate]);
 
-  const [draftsTierFilter, setDraftsTierFilter] = React.useState<string>("all");
-  const [queuedTierFilter, setQueuedTierFilter] = React.useState<string>("all");
-  const [publishedTierFilter, setPublishedTierFilter] =
-    React.useState<string>("all");
-
   if (!artist) {
     return null;
   }
-
-  const tierOptions = [
-    { value: "all", label: t("allTiers") },
-    { value: "public", label: t("publicLabel") },
-    ...(artist.subscriptionTiers ?? []).map((tier) => ({
-      value: String(tier.id),
-      label: tier.name,
-    })),
-  ];
-
-  const matchesTierFilter = (post: Post, filter: string) => {
-    if (filter === "all") return true;
-    if (filter === "public") return post.isPublic;
-    return !post.isPublic && String(post.minimumSubscriptionTierId) === filter;
-  };
-
-  const draftPosts = allDraftPosts.filter((p) =>
-    matchesTierFilter(p, draftsTierFilter)
-  );
-  const queuedPosts = allQueuedPosts.filter((p) =>
-    matchesTierFilter(p, queuedTierFilter)
-  );
-  const publishedPosts = allPublishedPosts.filter((p) =>
-    matchesTierFilter(p, publishedTierFilter)
-  );
 
   return (
     <ManageSectionWrapper>
@@ -179,12 +180,8 @@ const Index: React.FC<{}> = () => {
       <PostSection
         title={t("drafts")}
         filterName="drafts-tier-filter"
-        filterValue={draftsTierFilter}
-        onFilterChange={setDraftsTierFilter}
-        tierOptions={tierOptions}
-        posts={draftPosts}
-        allPosts={allDraftPosts}
-        total={draftsTotal}
+        posts={draftsData?.results ?? []}
+        total={draftsData?.total ?? 0}
         PaginationComponent={DraftsPagination}
         artist={artist}
         className="mb-8"
@@ -192,12 +189,8 @@ const Index: React.FC<{}> = () => {
       <PostSection
         title={t("queuedPosts")}
         filterName="queued-tier-filter"
-        filterValue={queuedTierFilter}
-        onFilterChange={setQueuedTierFilter}
-        tierOptions={tierOptions}
-        posts={queuedPosts}
-        allPosts={allQueuedPosts}
-        total={queuedTotal}
+        posts={queuedData?.results ?? []}
+        total={queuedData?.total ?? 0}
         PaginationComponent={QueuedPagination}
         artist={artist}
         className="mb-8"
@@ -205,12 +198,8 @@ const Index: React.FC<{}> = () => {
       <PostSection
         title={t("publishedPosts")}
         filterName="published-tier-filter"
-        filterValue={publishedTierFilter}
-        onFilterChange={setPublishedTierFilter}
-        tierOptions={tierOptions}
-        posts={publishedPosts}
-        allPosts={allPublishedPosts}
-        total={publishedTotal}
+        posts={publishedData?.results ?? []}
+        total={publishedData?.total ?? 0}
         PaginationComponent={PublishedPagination}
         artist={artist}
       />
