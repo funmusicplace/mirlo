@@ -422,9 +422,7 @@ export const Index: React.FC = () => {
       {hasOwnerRights && !artist.isLabelProfile && <LabelConfirmation />}
 
       {hasOwnerRights && !artist.isLabelProfile && (
-        <ArtistFormSection>
-          <ArtistPaymentReceiver artist={artist} />
-        </ArtistFormSection>
+        <ArtistPaymentReceiver artist={artist} />
       )}
 
       <ArtistFormSection>
