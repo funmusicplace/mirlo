@@ -2,8 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getArtistUrl, getReleaseUrl } from "utils/artist";
-
-const GRID_HEIGHT_TO_WIDTH = 4 / 3;
+import { GRID_HEIGHT_TO_WIDTH, heightOf } from "utils/layoutGrid";
 
 type Tile = { key: number; to: string; src?: string; label: string };
 
@@ -28,44 +27,53 @@ const useTiles = (grid: YearGrid): Tile[] => {
   }));
 };
 
-const YearGridTile: React.FC<{ tile: Tile; perRow: number }> = ({
-  tile,
-  perRow,
-}) => (
-  <li
-    className="aspect-square p-[0.75cqw]"
-    style={{ width: `${100 / perRow}%` }}
-  >
-    <Link
-      to={tile.to}
-      className="flex h-full w-full items-center justify-center overflow-hidden bg-(--mi-tint-x-color) text-center text-(--mi-text-color)! no-underline!"
+const tileClass =
+  "flex h-full w-full items-center justify-center overflow-hidden bg-(--mi-tint-x-color) text-center text-(--mi-text-color)! no-underline!";
+
+const YearGridTile: React.FC<{
+  tile: Tile;
+  perRow: number;
+  isLinked: boolean;
+}> = ({ tile, perRow, isLinked }) => {
+  const content = tile.src ? (
+    <img
+      src={tile.src}
+      alt={tile.label}
+      loading="lazy"
+      decoding="async"
+      className="h-full w-full object-cover"
+    />
+  ) : (
+    <span className="line-clamp-3 p-[4%] text-[4cqw] leading-tight">
+      {tile.label}
+    </span>
+  );
+  return (
+    <li
+      className="aspect-square p-[0.75cqw]"
+      style={{ width: `${100 / perRow}%` }}
     >
-      {tile.src ? (
-        <img
-          src={tile.src}
-          alt={tile.label}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover"
-        />
+      {isLinked ? (
+        <Link to={tile.to} className={tileClass}>
+          {content}
+        </Link>
       ) : (
-        <span className="line-clamp-3 p-[4%] text-[4cqw] leading-tight">
-          {tile.label}
-        </span>
+        <div className={tileClass}>{content}</div>
       )}
-    </Link>
-  </li>
-);
+    </li>
+  );
+};
 
 const YearGridCard: React.FC<{
   grid: YearGrid;
   profile: Pick<Artist, "name" | "urlSlug" | "id" | "avatar">;
   className?: string;
-}> = ({ grid, profile, className }) => {
+  isLinked?: boolean;
+}> = ({ grid, profile, className, isLinked = true }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const tiles = useTiles(grid);
 
-  const height = grid.rows.reduce((total, count) => total + 1 / count, 0);
+  const height = heightOf(grid.rows);
   const width =
     height > GRID_HEIGHT_TO_WIDTH ? GRID_HEIGHT_TO_WIDTH / height : 1;
   const perRow = grid.rows.flatMap((count) => Array(count).fill(count));
@@ -95,7 +103,12 @@ const YearGridCard: React.FC<{
           style={{ width: `${width * 100}%` }}
         >
           {tiles.map((tile, index) => (
-            <YearGridTile key={tile.key} tile={tile} perRow={perRow[index]} />
+            <YearGridTile
+              key={tile.key}
+              tile={tile}
+              perRow={perRow[index]}
+              isLinked={isLinked}
+            />
           ))}
         </ul>
       </div>

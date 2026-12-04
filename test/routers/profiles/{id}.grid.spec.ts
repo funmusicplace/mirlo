@@ -41,6 +41,12 @@ const putGrid = (
     .set("Accept", "application/json")
     .send(body);
 
+const getDraft = (profileId: number, accessToken: string, year = 2026) =>
+  requestApp
+    .get(`manage/profiles/${profileId}/grid/year/${year}`)
+    .set("Cookie", [`jwt=${accessToken}`])
+    .set("Accept", "application/json");
+
 const getGrid = (profileId: number | string, year = 2026) =>
   requestApp
     .get(`profiles/${profileId}/grid/year/${year}`)
@@ -204,5 +210,30 @@ describe("profiles/{id}/grid/year/{year}", () => {
     assert.equal(longHeadline.statusCode, 400);
     assert.equal(badKind.statusCode, 400);
     assert.equal(await prisma.yearGrid.count(), 0);
+  });
+
+  it("lets only the owner load an unpublished grid", async () => {
+    const { accessToken, listener, first } = await setUp();
+    const { accessToken: otherToken } = await createUser({
+      email: "other@test.com",
+    });
+
+    const empty = await getDraft(listener.id, accessToken);
+    await putGrid(listener.id, accessToken, {
+      kind: "ARTISTS",
+      items: [first.id],
+      headline: "Draft",
+      published: false,
+    });
+    const draft = await getDraft(listener.id, accessToken);
+    const other = await getDraft(listener.id, otherToken);
+
+    assert.equal(empty.statusCode, 200);
+    assert.equal(empty.body.result, null);
+    assert.equal(draft.statusCode, 200);
+    assert.deepEqual(draft.body.result.items, [first.id]);
+    assert.equal(draft.body.result.headline, "Draft");
+    assert.equal(draft.body.result.publishedAt, null);
+    assert.equal(other.statusCode, 403);
   });
 });

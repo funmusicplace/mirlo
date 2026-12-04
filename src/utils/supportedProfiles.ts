@@ -1,6 +1,6 @@
 import prisma from "@mirlo/prisma";
 import { Prisma } from "@mirlo/prisma/client";
-import { compact, flatMap, max, omit, orderBy, uniq } from "lodash";
+import { compact, flatMap, max, min, orderBy, sumBy, uniq } from "lodash";
 
 import { serializeProfile } from "../serializers/artist";
 import { processSingleTrackGroup } from "../serializers/trackGroup";
@@ -25,6 +25,7 @@ export type Support = {
   source: SupportSource;
   paid: boolean;
   at: Date;
+  plays?: number;
 };
 
 const releaseOwnersSelect = {
@@ -147,6 +148,7 @@ export const findSupport = async (
       by: ["trackId"],
       where: { userId, createdAt: during },
       _max: { createdAt: true },
+      _count: { _all: true },
     }),
   ]);
 
@@ -212,22 +214,30 @@ export const findSupport = async (
     ...favorites.map((f) =>
       releaseSupport(f.track.trackGroup, "favorite", false, f.createdAt)
     ),
-    ...playedTracks.map((track) =>
-      releaseSupport(
-        track.trackGroup,
-        "play",
-        false,
-        plays.find((p) => p.trackId === track.id)?._max.createdAt ?? new Date(0)
-      )
-    ),
+    ...playedTracks.map((track) => {
+      const play = plays.find((p) => p.trackId === track.id);
+      return {
+        ...releaseSupport(
+          track.trackGroup,
+          "play",
+          false,
+          play?._max.createdAt ?? new Date(0)
+        ),
+        plays: play?._count._all ?? 0,
+      };
+    }),
   ];
 };
 
 export const summarizeSupport = (rows: Support[]) => ({
   paid: rows.some((r) => r.paid),
   sources: uniq(rows.map((r) => r.source)),
-  lastAt: max(rows.map((r) => r.at.getTime())) ?? 0,
+  plays: sumBy(rows, (r) => r.plays ?? 0),
+  firstAt: new Date(min(rows.map((r) => r.at.getTime())) ?? 0),
+  lastAt: new Date(max(rows.map((r) => r.at.getTime())) ?? 0),
 });
+
+const byLastAt = (r: { lastAt: Date }) => r.lastAt.getTime();
 
 export const findSupportedProfiles = async (userId: number, year?: number) => {
   const support = await findSupport(userId, year);
@@ -265,16 +275,16 @@ export const findSupportedProfiles = async (userId: number, year?: number) => {
             trackGroup: processSingleTrackGroup(tg),
             ...summarizeSupport(rows.filter((r) => r.trackGroupId === tg.id)),
           })),
-        "lastAt",
+        byLastAt,
         "desc"
       );
       return {
         profile: serializeProfile(profile),
         ...summarizeSupport(rows),
-        releases: releases.map((r) => omit(r, "lastAt")),
+        releases,
       };
     }),
-    "lastAt",
+    byLastAt,
     "desc"
-  ).map((r) => omit(r, "lastAt"));
+  );
 };

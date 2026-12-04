@@ -11,6 +11,7 @@ import {
   QUERY_KEY_ARTISTS,
   QUERY_KEY_MERCH,
   QUERY_KEY_TRACK_GROUPS,
+  queryKeyIncludes,
 } from "./queryKeys";
 
 const fetchArtist: QueryFunction<
@@ -122,6 +123,24 @@ const fetchLinkableArtists: QueryFunction<
 > = ({ signal }) => {
   return api.get(`v1/manage/artists?includeLabelArtists=true`, { signal });
 };
+
+export function useCreateListenerProfileMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { urlSlug: string }) =>
+      api
+        .post<
+          typeof body,
+          { result: Artist }
+        >("v1/manage/listenerProfile", body)
+        .then((r) => r.result),
+    async onSuccess() {
+      await client.invalidateQueries({
+        predicate: (query) => queryKeyIncludes(query, QUERY_KEY_ARTISTS),
+      });
+    },
+  });
+}
 
 export function queryLinkableArtists() {
   return queryOptions({

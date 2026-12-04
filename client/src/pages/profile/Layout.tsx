@@ -8,6 +8,7 @@ import { NavLink, Outlet } from "react-router-dom";
 
 const Layout: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "profile" });
+  const year = new Date().getFullYear();
 
   return (
     <>
@@ -36,6 +37,11 @@ const Layout: React.FC = () => {
             </li>
             <li>
               <NavLink to="/profile/purchases">{t("purchases")}</NavLink>
+            </li>
+            <li>
+              <NavLink to={`/profile/year/${year}`}>
+                {t("yourYear", { year })}
+              </NavLink>
             </li>
             <li>
               <NavLink to="/profile/notifications">

@@ -11,20 +11,88 @@ import { findProfileIdForURLSlug } from "../../../../../../../utils/artist";
 import { AppError } from "../../../../../../../utils/error";
 import { findSupportedProfiles } from "../../../../../../../utils/supportedProfiles";
 
+const parseYear = (req: Request) => {
+  const year = Number(req.params.year);
+  if (!Number.isInteger(year)) {
+    throw new AppError({
+      httpCode: 400,
+      description: '"year" must be an integer',
+    });
+  }
+  return year;
+};
+
+const pathParameters = [
+  {
+    in: "path",
+    name: "profileId",
+    required: true,
+    type: "string",
+  },
+  {
+    in: "path",
+    name: "year",
+    required: true,
+    type: "string",
+  },
+];
+
+const gridSchema = {
+  type: "object",
+  properties: {
+    year: { type: "integer" },
+    kind: { type: "string" },
+    headline: { type: "string" },
+    items: { type: "array", items: { type: "integer" } },
+    publishedAt: { type: "string" },
+  },
+};
+
 export default function () {
   const operations = {
+    GET: [userAuthenticated, profileOwnedByLoggedInUser, GET],
     PUT: [userAuthenticated, profileOwnedByLoggedInUser, PUT],
+  };
+
+  async function GET(req: Request, res: Response, next: NextFunction) {
+    try {
+      const year = parseYear(req);
+      const grid = await prisma.yearGrid.findFirst({
+        where: {
+          year,
+          profileId: await findProfileIdForURLSlug(req.params.profileId),
+        },
+      });
+      res.json({ result: grid });
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  GET.apiDoc = {
+    summary:
+      "Returns the saved grid of a listener profile for a year, published or not. Null when none is saved",
+    parameters: pathParameters,
+    responses: {
+      200: {
+        description: "The saved grid, or null",
+        schema: {
+          type: "object",
+          properties: { result: { ...gridSchema, type: ["object", "null"] } },
+        },
+      },
+      default: {
+        description: "An error occurred",
+        schema: {
+          additionalProperties: true,
+        },
+      },
+    },
   };
 
   async function PUT(req: Request, res: Response, next: NextFunction) {
     try {
-      const year = Number(req.params.year);
-      if (!Number.isInteger(year)) {
-        throw new AppError({
-          httpCode: 400,
-          description: '"year" must be an integer',
-        });
-      }
+      const year = parseYear(req);
       const { kind, items, headline, published } = req.body as {
         kind: YearGridKind;
         items: number[];
@@ -78,18 +146,7 @@ export default function () {
     summary:
       "Saves the grid of a listener profile for a year. Items must be profiles (ARTISTS) or releases (RELEASES) the owner supported that year",
     parameters: [
-      {
-        in: "path",
-        name: "profileId",
-        required: true,
-        type: "string",
-      },
-      {
-        in: "path",
-        name: "year",
-        required: true,
-        type: "string",
-      },
+      ...pathParameters,
       {
         in: "body",
         name: "grid",
@@ -111,18 +168,7 @@ export default function () {
         description: "The saved grid",
         schema: {
           type: "object",
-          properties: {
-            result: {
-              type: "object",
-              properties: {
-                year: { type: "integer" },
-                kind: { type: "string" },
-                headline: { type: "string" },
-                items: { type: "array", items: { type: "integer" } },
-                publishedAt: { type: "string" },
-              },
-            },
-          },
+          properties: { result: gridSchema },
         },
       },
       default: {

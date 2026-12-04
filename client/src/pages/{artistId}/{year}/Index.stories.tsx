@@ -11,7 +11,7 @@ import ProfileYearGrid from "./Index";
 
 const handlersFor = (
   profile: Artist,
-  grid: YearGrid | null = releaseGrid(7, [2, 2, 3])
+  grid: YearGrid | null = releaseGrid(7)
 ) => ({
   auth: authAs(null),
   profile: [
@@ -63,7 +63,7 @@ export const CustomHeadline: Story = {
   parameters: {
     msw: {
       handlers: handlersFor(LISTENER, {
-        ...releaseGrid(12, [3, 3, 3, 3]),
+        ...releaseGrid(12),
         headline: "Tapes, tides and a lot of moss",
       }),
     },

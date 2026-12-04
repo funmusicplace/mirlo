@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "@storybook/test";
+import { layoutGrid } from "utils/layoutGrid";
 import {
   ARTIST_THEME_PROFILE,
   deriveThemeVariables,
@@ -24,7 +25,7 @@ const meta = {
   title: "Features/ListenerProfile/YearGridCard",
   component: YearGridCard,
   parameters: { layout: "centered" },
-  args: { profile: LISTENER, grid: grid(7, [2, 2, 3]) },
+  args: { profile: LISTENER, grid: grid(7) },
   render: ({ colors, ...props }) => (
     <div
       className="w-[360px]"
@@ -43,9 +44,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const OneTile: Story = { args: { grid: grid(1, [1]) } };
+export const OneTile: Story = { args: { grid: grid(1) } };
 
-export const ThreeTiles: Story = { args: { grid: grid(3, [1, 2]) } };
+export const ThreeTiles: Story = { args: { grid: grid(3) } };
 
 export const SevenTiles: Story = {
   play: async ({ canvasElement }) => {
@@ -58,17 +59,17 @@ export const SevenTiles: Story = {
 };
 
 export const ThirtyTiles: Story = {
-  args: { grid: grid(30, [5, 5, 5, 5, 5, 5]) },
+  args: { grid: grid(30) },
 };
 
 export const Headline: Story = {
   args: {
-    grid: { ...grid(5, [2, 3]), headline: "Tapes, tides and a lot of moss" },
+    grid: { ...grid(5), headline: "Tapes, tides and a lot of moss" },
   },
 };
 
 export const DarkColours: Story = {
-  args: { grid: grid(7, [2, 2, 3]), colors: THEMES.ember },
+  args: { grid: grid(7), colors: THEMES.ember },
 };
 
 export const Artists: Story = {
@@ -77,7 +78,7 @@ export const Artists: Story = {
       year: 2026,
       kind: "ARTISTS",
       headline: null,
-      rows: [1, 2],
+      rows: layoutGrid(3),
       items: [
         SHOWCASE_ARTIST,
         { ...SHOWCASE_ARTIST, id: 8, name: "Ada Rivers", avatar: undefined },

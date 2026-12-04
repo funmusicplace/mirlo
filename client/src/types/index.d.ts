@@ -968,3 +968,34 @@ type YearGrid = {
   | { kind: "ARTISTS"; items: Artist[] }
   | { kind: "RELEASES"; items: TrackGroup[] }
 );
+
+type SupportSource =
+  | "purchase"
+  | "free"
+  | "merch"
+  | "tip"
+  | "subscription"
+  | "pledge"
+  | "favorite"
+  | "play";
+
+type SupportSummary = {
+  paid: boolean;
+  sources: SupportSource[];
+  plays: number;
+  firstAt: string;
+  lastAt: string;
+};
+
+type SupportedProfile = SupportSummary & {
+  profile: Artist;
+  releases: (SupportSummary & { trackGroup: TrackGroup })[];
+};
+
+type SavedYearGrid = {
+  year: number;
+  kind: YearGrid["kind"];
+  headline: string | null;
+  items: number[];
+  publishedAt: string | null;
+};

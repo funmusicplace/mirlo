@@ -328,6 +328,15 @@ const routes: RouteObject[] = [
               return { Component };
             },
           },
+          {
+            path: "year/:year",
+            handle: { title: "yearGridEditor" },
+            async lazy() {
+              const { default: Component } =
+                await import("pages/profile/year/{year}/Index");
+              return { Component };
+            },
+          },
         ],
       },
       {
