@@ -49,7 +49,11 @@ export default function () {
         prisma.post.findMany({
           where,
           orderBy: { publishedAt: "desc" },
-          include: { featuredImage: true, images: postImagesForContent },
+          include: {
+            featuredImage: true,
+            images: postImagesForContent,
+            postSubscriptionTiers: true,
+          },
           skip: Number(skip),
           take: Number(take),
         }),

@@ -60,6 +60,32 @@ describe("manage/artists/{artistId}/posts", () => {
       assert.equal(response.body.results[0].title, "My post");
     });
 
+    it("should return the tiers each post is addressed to", async () => {
+      const { user, accessToken } = await createUser({
+        email: "test@test.com",
+      });
+      const artist = await createArtist(user.id);
+      const paidTier = await createTier(artist.id, { minAmount: 500 });
+      const post = await createPost(artist.id, { isPublic: false });
+      await prisma.postSubscriptionTier.create({
+        data: { postId: post.id, profileSubscriptionTierId: paidTier.id },
+      });
+
+      const response = await requestApp
+        .get(`manage/artists/${artist.id}/posts`)
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      assert.deepEqual(
+        response.body.results[0].postSubscriptionTiers.map(
+          (t: { profileSubscriptionTierId: number }) =>
+            t.profileSubscriptionTierId
+        ),
+        [paidTier.id]
+      );
+    });
+
     it("should return 404 when artist doesn't belong to user", async () => {
       const { accessToken } = await createUser({ email: "user@test.com" });
       const { user: artistUser } = await createUser({
