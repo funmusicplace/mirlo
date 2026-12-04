@@ -66,6 +66,9 @@ export default function () {
                   profile: { $ref: "#/definitions/Artist" },
                   paid: { type: "boolean" },
                   sources: { type: "array", items: { type: "string" } },
+                  plays: { type: "integer" },
+                  firstAt: { type: "string", format: "date-time" },
+                  lastAt: { type: "string", format: "date-time" },
                   releases: {
                     type: "array",
                     items: {
@@ -74,6 +77,9 @@ export default function () {
                         trackGroup: { $ref: "#/definitions/TrackGroup" },
                         paid: { type: "boolean" },
                         sources: { type: "array", items: { type: "string" } },
+                        plays: { type: "integer" },
+                        firstAt: { type: "string", format: "date-time" },
+                        lastAt: { type: "string", format: "date-time" },
                       },
                     },
                   },

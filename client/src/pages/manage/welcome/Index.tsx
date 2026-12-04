@@ -1,10 +1,9 @@
 import styled from "@emotion/styled";
 import Button from "components/common/Button";
-import ContentPolicyConfirmationText from "components/common/ContentPolicyConfirmationText";
-import FormCheckbox from "components/common/FormCheckbox";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
 import WelcomeUrlSlugStep from "components/ManageArtist/Welcome/WelcomeUrlSlugStep";
+import ContentPolicyCheckbox from "components/ProfileSetup/ContentPolicyCheckbox";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
@@ -120,18 +119,7 @@ function Index() {
             <small id="hint-name">{t("youCanChangeThis")}</small>
           </FormComponent>
 
-          <FormComponent>
-            <FormCheckbox
-              keyName="confirmContentPolicy"
-              description={
-                <span>
-                  <ContentPolicyConfirmationText />
-                </span>
-              }
-              disabled={step > 0}
-              required
-            />
-          </FormComponent>
+          <ContentPolicyCheckbox disabled={step > 0} />
 
           {step === 0 && (
             <>

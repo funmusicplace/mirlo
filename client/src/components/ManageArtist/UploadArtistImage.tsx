@@ -84,7 +84,10 @@ const UploadArtistImage: React.FC<{
   const { artistId: artistParamId } = useParams();
 
   const { refetch: refresh } = useQuery(
-    queryArtist({ artistSlug: artistParamId ?? "" })
+    queryArtist({
+      artistSlug:
+        artistParamId ?? (isTrackgroup(existing) ? "" : existing.urlSlug),
+    })
   );
   const [existingImage, setExistingImage] = React.useState<
     string | undefined
@@ -94,7 +97,7 @@ const UploadArtistImage: React.FC<{
   }, [existing, imageType]);
 
   const reloadImage = React.useCallback(async () => {
-    let result = await api.get<TrackGroup | Artist>(buildRootUrl(existing));
+    const result = await api.get<TrackGroup | Artist>(buildRootUrl(existing));
     setExistingImage(getExistingImage(result.result, imageType));
     refresh();
   }, [existing, imageType, refresh]);

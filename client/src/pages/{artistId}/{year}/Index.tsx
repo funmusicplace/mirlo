@@ -3,10 +3,10 @@ import NotFound from "components/404";
 import { ArtistButtonLink } from "components/Artist/ArtistButtons";
 import ShareButton from "components/common/ShareButton";
 import YearGridCard from "components/YearGrid/YearGridCard";
-import { queryArtist } from "queries";
 import { queryProfileYearGrid } from "queries/yearGrids";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
+import useArtistQuery from "utils/useArtistQuery";
 
 import { CLIENT_ROOT } from "../../../constants";
 
@@ -14,7 +14,7 @@ const ProfileYearGrid: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const { artistId: profileSlug = "", year = "" } = useParams();
 
-  const { data: profile } = useQuery(queryArtist({ artistSlug: profileSlug }));
+  const { data: profile } = useArtistQuery();
   const { data: grid, isError } = useQuery(
     queryProfileYearGrid({ profileSlug, year })
   );

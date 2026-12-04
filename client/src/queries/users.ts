@@ -139,7 +139,7 @@ const fetchUserPurchases: QueryFunction<
   }
   const queryString = params.toString();
   return api.get(
-    `v1/manage/purchases/${queryString ? "?" + queryString : ""}`,
+    `v1/manage/purchases/${queryString ? `?${queryString}` : ""}`,
     { signal }
   );
 };

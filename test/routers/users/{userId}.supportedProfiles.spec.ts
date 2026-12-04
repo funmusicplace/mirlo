@@ -54,7 +54,7 @@ describe("users/{userId}/supportedProfiles", () => {
     }
   });
 
-  it("lists paid and free releases under their profile without amounts or dates", async () => {
+  it("lists paid and free releases under their profile without amounts", async () => {
     const { user: fan, accessToken } = await createUser({
       email: "fan@test.com",
     });
@@ -79,7 +79,10 @@ describe("users/{userId}/supportedProfiles", () => {
     assert.equal(response.body.results.length, 1);
     const [result] = response.body.results;
     assert.deepEqual(Object.keys(result).sort(), [
+      "firstAt",
+      "lastAt",
       "paid",
+      "plays",
       "profile",
       "releases",
       "sources",
@@ -94,7 +97,10 @@ describe("users/{userId}/supportedProfiles", () => {
       ])
     );
     assert.deepEqual(Object.keys(releases[bought.id]).sort(), [
+      "firstAt",
+      "lastAt",
       "paid",
+      "plays",
       "sources",
       "trackGroup",
     ]);
@@ -192,6 +198,9 @@ describe("users/{userId}/supportedProfiles", () => {
     assert.deepEqual(byProfile[favoriteProfile.id].sources, ["favorite"]);
     assert.deepEqual(byProfile[playProfile.id].sources, ["play"]);
     assert.equal(byProfile[playProfile.id].releases.length, 1);
+    assert.equal(byProfile[playProfile.id].plays, 2);
+    assert.equal(byProfile[playProfile.id].releases[0].plays, 2);
+    assert.equal(byProfile[merchProfile.id].plays, 0);
     assert.deepEqual(byProfile[trackProfile.id].sources, ["purchase"]);
     assert.equal(byProfile[trackProfile.id].releases.length, 1);
   });
@@ -213,6 +222,13 @@ describe("users/{userId}/supportedProfiles", () => {
     const lastYearRelease = await createTrackGroup(lastYear.id);
     await purchase(fan.id, olderRelease.id, 500, new Date("2026-02-01"));
     await purchase(fan.id, newerRelease.id, 500, new Date("2026-11-01"));
+    await prisma.userProfileTip.create({
+      data: {
+        userId: fan.id,
+        profileId: newer.id,
+        datePurchased: new Date("2026-03-01"),
+      },
+    });
     await purchase(fan.id, lastYearRelease.id, 500, new Date("2025-12-31"));
 
     const in2026 = await getSupported(fan.id, accessToken, "?year=2026");
@@ -225,6 +241,8 @@ describe("users/{userId}/supportedProfiles", () => {
       in2026.body.results.map((r: { profile: { id: number } }) => r.profile.id),
       [newer.id, older.id]
     );
+    assert.equal(in2026.body.results[0].firstAt, "2026-03-01T00:00:00.000Z");
+    assert.equal(in2026.body.results[0].lastAt, "2026-11-01T00:00:00.000Z");
     assert.deepEqual(
       allTime.body.results.map(
         (r: { profile: { id: number } }) => r.profile.id

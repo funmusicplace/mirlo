@@ -1,0 +1,128 @@
+import Button from "components/common/Button";
+import { formatDate } from "components/TrackGroup/ReleaseDate";
+import { upperFirst } from "lodash";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { FaCheck } from "react-icons/fa";
+
+import { Candidate, groupByMonth } from "./yearGridCandidates";
+
+const SupportChips: React.FC<{ candidate: Candidate }> = ({ candidate }) => {
+  const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
+  return (
+    <ul className="m-0 flex list-none flex-wrap gap-1 p-0 text-xs">
+      {candidate.sources.map((source) => (
+        <li
+          key={source}
+          className="rounded-full bg-(--mi-tint-color) px-2 py-0.5"
+        >
+          {source === "play"
+            ? t("played", { count: candidate.plays })
+            : t(`source${upperFirst(source)}`)}
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const LookBackTile: React.FC<{
+  candidate: Candidate;
+  isKept: boolean;
+  onToggle: () => void;
+}> = ({ candidate, isKept, onToggle }) => (
+  <li className="flex flex-col gap-1">
+    <button
+      type="button"
+      aria-pressed={isKept}
+      onClick={onToggle}
+      className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded border-4 bg-(--mi-tint-x-color) p-0 ${isKept ? "border-(--mi-button-color)" : "border-transparent opacity-70 hover:opacity-100"}`}
+    >
+      {candidate.image && (
+        <img
+          src={candidate.image}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover"
+        />
+      )}
+      {isKept && (
+        <span className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-(--mi-button-color) text-(--mi-button-text-color)">
+          <FaCheck aria-hidden />
+        </span>
+      )}
+      <span className="sr-only">
+        {[candidate.name, candidate.byline].filter(Boolean).join(", ")}
+      </span>
+    </button>
+    <span className="text-sm font-bold leading-tight">{candidate.name}</span>
+    {candidate.byline && (
+      <span className="text-xs leading-tight">{candidate.byline}</span>
+    )}
+    <SupportChips candidate={candidate} />
+  </li>
+);
+
+const LookBackStep: React.FC<{
+  year: number;
+  candidates: Candidate[];
+  kept: number[];
+  onToggle: (id: number) => void;
+  onKeepAll: (ids: number[]) => void;
+}> = ({ year, candidates, kept, onToggle, onKeepAll }) => {
+  const { t, i18n } = useTranslation("translation", { keyPrefix: "yearGrid" });
+  const groups = groupByMonth(candidates);
+  const monthName = (month: number) =>
+    formatDate({
+      date: new Date(Date.UTC(year, month)).toISOString(),
+      options: { month: "long", timeZone: "UTC" },
+      i18n,
+    });
+
+  if (candidates.length === 0) {
+    return <p>{t("nothingYet")}</p>;
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="m-0">{t("lookBackIntro", { year })}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="compact"
+          onClick={() =>
+            onKeepAll(groups.flatMap((g) => g.candidates.map((c) => c.id)))
+          }
+        >
+          {t("keepEverything")}
+        </Button>
+        <Button
+          type="button"
+          size="compact"
+          variant="outlined"
+          disabled={kept.length === 0}
+          onClick={() => onKeepAll([])}
+        >
+          {t("clear")}
+        </Button>
+        <span aria-live="polite">{t("kept", { count: kept.length })}</span>
+      </div>
+      {groups.map((group) => (
+        <section key={group.month}>
+          <h3 className="mb-2!">{monthName(group.month)}</h3>
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4 p-0">
+            {group.candidates.map((candidate) => (
+              <LookBackTile
+                key={candidate.id}
+                candidate={candidate}
+                isKept={kept.includes(candidate.id)}
+                onToggle={() => onToggle(candidate.id)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+};
+
+export default LookBackStep;

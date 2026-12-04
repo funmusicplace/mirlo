@@ -75,7 +75,7 @@ const fetchProfile: QueryFunction<
     .catch((e) => {
       // If the user is logged out, return null as a successful response
       if (e instanceof MirloFetchError && e.status === 401) return null;
-      else throw e;
+      throw e;
     });
 };
 
