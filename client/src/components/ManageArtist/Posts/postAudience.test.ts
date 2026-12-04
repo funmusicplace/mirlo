@@ -51,6 +51,16 @@ describe("getPostAudience", () => {
     expect(getPostAudience(addressedTo(1), tiers)).toEqual({ kind: "free" });
   });
 
+  test("every tier of an artist without a follow tier is paid only", () => {
+    const paidTiers = tiers.filter((t) => !t.isDefaultTier);
+    expect(getPostAudience(addressedTo(2, 3, 4), paidTiers)).toEqual({
+      kind: "paid",
+    });
+    expect(getPostAudience(withMinimumTier(2), paidTiers)).toEqual({
+      kind: "paid",
+    });
+  });
+
   test("a single tier shows its name", () => {
     expect(getPostAudience(addressedTo(3), tiers)).toEqual({
       kind: "tier",

@@ -31,7 +31,11 @@ export const getPostAudience = (
   }
 
   const allIds = tiers.map((tier) => `${tier.id}`);
-  if (selectedIds.length === 0 || sameIds(selectedIds, allIds)) {
+  const hasDefaultTier = tiers.some((tier) => tier.isDefaultTier);
+  if (
+    selectedIds.length === 0 ||
+    (hasDefaultTier && sameIds(selectedIds, allIds))
+  ) {
     return { kind: "followers" };
   }
 
