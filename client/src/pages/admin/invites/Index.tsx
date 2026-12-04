@@ -1,7 +1,6 @@
 import AddUsersModal from "components/Admin/AddUsersModal";
 import Button from "components/common/Button";
 import Table from "components/common/Table";
-import WidthContainer from "components/common/WidthContainer";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaPlus } from "react-icons/fa";
@@ -40,7 +39,7 @@ export const Index: React.FC = () => {
   }, [page]);
 
   return (
-    <WidthContainer variant="big" justify="center" className="p-4 grow">
+    <>
       <div className="flex items-center justify-between gap-2 mb-4">
         <h2>{t("invites")}</h2>
         <Button startIcon={<FaPlus />} onClick={() => setShowSendInvites(true)}>
@@ -80,7 +79,7 @@ export const Index: React.FC = () => {
         onDone={callback}
         lockedMode="invite"
       />
-    </WidthContainer>
+    </>
   );
 };
 

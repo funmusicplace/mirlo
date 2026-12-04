@@ -2,7 +2,6 @@ import AddUsersModal from "components/Admin/AddUsersModal";
 import useAdminFilters from "components/Admin/useAdminFilters";
 import Button, { ButtonLink } from "components/common/Button";
 import Table from "components/common/Table";
-import WidthContainer from "components/common/WidthContainer";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaEdit, FaPlus } from "react-icons/fa";
@@ -46,7 +45,7 @@ export const Index: React.FC = () => {
   });
 
   return (
-    <WidthContainer variant="big" justify="center" className="p-4 grow">
+    <>
       <div className="flex items-center justify-between gap-2 mb-4">
         <h2>{t("users")}</h2>
         <Button startIcon={<FaPlus />} onClick={() => setShowAddUsers(true)}>
@@ -107,7 +106,7 @@ export const Index: React.FC = () => {
         onClose={() => setShowAddUsers(false)}
         onDone={callback}
       />
-    </WidthContainer>
+    </>
   );
 };
 

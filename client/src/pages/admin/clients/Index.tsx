@@ -1,3 +1,4 @@
+import AdminPageContainer from "components/Admin/AdminPageContainer";
 import { css } from "@emotion/css";
 import Button from "components/common/Button";
 import CopyButton from "components/common/CopyButton";
@@ -5,7 +6,6 @@ import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
 import { Select } from "components/common/Select";
 import Table from "components/common/Table";
-import WidthContainer from "components/common/WidthContainer";
 import {
   useAdminClientsQuery,
   useCreateAdminClientMutation,
@@ -139,9 +139,9 @@ const Index: React.FC = () => {
   );
 
   return (
-    <WidthContainer variant="big" justify="center" className="p-4">
+    <AdminPageContainer>
       <h2>{t("clients")}</h2>
-      <p>{t("clientsDescription")}</p>
+      <p className="mb-6">{t("clientsDescription")}</p>
 
       <form onSubmit={handleSubmit(onCreate)}>
         <FormComponent>
@@ -274,7 +274,7 @@ const Index: React.FC = () => {
           </tbody>
         </Table>
       )}
-    </WidthContainer>
+    </AdminPageContainer>
   );
 };
 

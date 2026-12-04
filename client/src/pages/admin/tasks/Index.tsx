@@ -1,5 +1,5 @@
+import AdminPageContainer from "components/Admin/AdminPageContainer";
 import SectionNav from "components/common/SectionNav";
-import WidthContainer from "components/common/WidthContainer";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router-dom";
@@ -9,16 +9,14 @@ export const Index: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col">
-      <div className="mb-4">
-        <SectionNav uppercase={false} transparent>
-          <li>
-            <NavLink to="server-tasks">{t("serverTasks")}</NavLink>
-          </li>
-        </SectionNav>
-      </div>
-      <WidthContainer variant="big" justify="center" className="p-4">
+      <SectionNav uppercase={false} transparent>
+        <li>
+          <NavLink to="server-tasks">{t("serverTasks")}</NavLink>
+        </li>
+      </SectionNav>
+      <AdminPageContainer>
         <Outlet />
-      </WidthContainer>
+      </AdminPageContainer>
     </div>
   );
 };

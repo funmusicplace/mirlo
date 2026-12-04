@@ -1,6 +1,6 @@
+import AdminPageContainer from "components/Admin/AdminPageContainer";
 import TopAccountsTables from "components/Admin/TopAccounts/TopAccountsTables";
 import StatCard from "components/common/StatCard";
-import WidthContainer from "components/common/WidthContainer";
 import SetupStatusCard from "components/Setup/status/SetupStatusCard";
 import { StatsGranularity, useAdminStatsQuery } from "queries/admin";
 import React from "react";
@@ -26,12 +26,12 @@ export const Index: React.FC = () => {
   }
 
   return (
-    <WidthContainer variant="big" justify="center" className="grow p-4">
-      <h2 className="text-2xl font-bold mb-6">{t("title")}</h2>
+    <AdminPageContainer>
+      <h2>{t("title")}</h2>
 
       <SetupStatusCard />
 
-      <div className="grid grid-cols-3 gap-4 mb-8">
+      <div className="grid gap-4 mb-8 md:grid-cols-3">
         <StatCard
           label={t("monthlyPlays")}
           value={stats.avgMonthlyPlays.toLocaleString()}
@@ -56,7 +56,7 @@ export const Index: React.FC = () => {
         granularity={granularity}
         onGranularityChange={setGranularity}
       />
-    </WidthContainer>
+    </AdminPageContainer>
   );
 };
 

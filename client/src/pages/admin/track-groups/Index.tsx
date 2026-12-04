@@ -1,7 +1,6 @@
 import useAdminFilters from "components/Admin/useAdminFilters";
 import Button from "components/common/Button";
 import Table from "components/common/Table";
-import WidthContainer from "components/common/WidthContainer";
 import React from "react";
 import { FaCheck, FaDollarSign, FaEdit } from "react-icons/fa";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -54,7 +53,7 @@ export const Index: React.FC = () => {
   );
 
   return (
-    <WidthContainer variant="big" justify="center" className="p-4 grow">
+    <>
       <h2>TrackGroups</h2>
       <Filters />
       <h3>Total results: {total}</h3>
@@ -121,7 +120,7 @@ export const Index: React.FC = () => {
         trackGroup={purchaseTrackGroup}
         onClose={() => setPurchaseTrackGroup(null)}
       />
-    </WidthContainer>
+    </>
   );
 };
 
