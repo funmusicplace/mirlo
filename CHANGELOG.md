@@ -1,5 +1,71 @@
 # Changelog
 
+## [1.6.0](https://github.com/funmusicplace/mirlo/compare/v1.5.0...v1.6.0) (2026-12-04)
+
+
+### Features
+
+* add versioned download zips with lossless originals and a release folder ([dbb54d8](https://github.com/funmusicplace/mirlo/commit/dbb54d81c55b9c70049656d114323a158713f278))
+* artist catalogue export ([be6fa55](https://github.com/funmusicplace/mirlo/commit/be6fa5565dbe6923881183106bc841c37fe1a90d))
+* ask for support while a catalogue download is being prepared ([3b16fea](https://github.com/funmusicplace/mirlo/commit/3b16fea1b6ad1852344fe5a9e3476447e13848e7))
+* download a whole catalogue as one archive from the profile settings ([e9ab488](https://github.com/funmusicplace/mirlo/commit/e9ab48846784c76be86fd088e99abd249f595141))
+* prepare zip of the catalogue archive as a Faircamp site or download profile infos on their own ([cf53e60](https://github.com/funmusicplace/mirlo/commit/cf53e603def8147cde468c318c79d9cd3dad61c9))
+* **releases:** embed a track's own image in its downloads ([#2272](https://github.com/funmusicplace/mirlo/issues/2272)) ([c6bae1c](https://github.com/funmusicplace/mirlo/commit/c6bae1cca85365b41f636e3cd81312efbd3cad19))
+* **releases:** offer a track's embedded art as the zip cover ([6814b49](https://github.com/funmusicplace/mirlo/commit/6814b49027576b0283e79fa30a2337755c077bf9))
+* **releases:** show a track's own image where it plays alone ([#2272](https://github.com/funmusicplace/mirlo/issues/2272)) ([af33438](https://github.com/funmusicplace/mirlo/commit/af33438a5455b71b4d0400f35577d01ce66e1987))
+* **releases:** turn differing embedded art into track images ([#2272](https://github.com/funmusicplace/mirlo/issues/2272)) ([0af5dba](https://github.com/funmusicplace/mirlo/commit/0af5dbaad7e9ab354c3cb5f026ecc06cdf85fd6d))
+* **security:** send a report-only Content-Security-Policy ([a9e76b3](https://github.com/funmusicplace/mirlo/commit/a9e76b34c5e761aef4f8310bf7c16168a827ad52))
+
+
+### Bug Fixes
+
+* **admin:** make paddings more coherent on admin pages ([e2cbf82](https://github.com/funmusicplace/mirlo/commit/e2cbf82b8476cd85f15f9e307c70aa9af1462a87))
+* align checkboxes with the other form fields ([a3c430b](https://github.com/funmusicplace/mirlo/commit/a3c430b7e7e347ac721db836b24794e325911e7c))
+* **analytics:** only send search and utm params to Umami ([180783e](https://github.com/funmusicplace/mirlo/commit/180783e777928c76b0925ade7bcc5b12e29b2905))
+* **api:** keep CSP reports out of request logs and API rate limit ([258af58](https://github.com/funmusicplace/mirlo/commit/258af5827fb0753ebb6e6add6c99238433897d42))
+* **artists:** hide reorder handles and add buttons on mobile live view to match what listeners see ([31d6be4](https://github.com/funmusicplace/mirlo/commit/31d6be405fd4fda32a9cb1d9b4d67b74ab2cd0ca))
+* **artists:** improvements to action buttons on artist edit page ([4dc1166](https://github.com/funmusicplace/mirlo/commit/4dc1166522d94f7db1e74e2c1b8acb9939eff9b2))
+* **artists:** make link cards opaque in button colors so they stay readable on background images ([53ae6cf](https://github.com/funmusicplace/mirlo/commit/53ae6cf8f6ca679e4c461c3c18d7d6a9404c0c6e))
+* **artists:** stop leaking label roster profiles in release owners ([c87b57c](https://github.com/funmusicplace/mirlo/commit/c87b57c3ec14ba99a4f94da9c742ae732c63166a))
+* **audio:** give upload-audio a 10-minute lock for long transcodes ([a06d102](https://github.com/funmusicplace/mirlo/commit/a06d10223789af174c12d64e7b64cd259465e5e5))
+* **auth:** log the verify-email address as metadata, not in the message ([2d63902](https://github.com/funmusicplace/mirlo/commit/2d6390243125a7ea3564cf207b6280b1ef842b9b))
+* **codes:** return only id, name and email of code redeemers ([ec39e08](https://github.com/funmusicplace/mirlo/commit/ec39e08abf002d297af422c3a1266b0839467f2e))
+* **csp:** allow Google Maps script for Stripe address autocomplete ([7e481b9](https://github.com/funmusicplace/mirlo/commit/7e481b95d59d6f8f241a58d1338bc57462cc97c8))
+* **docker:** publish only the API, on localhost, in prod compose ([6dfb38f](https://github.com/funmusicplace/mirlo/commit/6dfb38fdbb38cee891a6eda3d74bf0d5bb00a9c4))
+* **forms:** rebalance heading sizes and spacing in forms and tables ([7d109fe](https://github.com/funmusicplace/mirlo/commit/7d109fe1c1f714015585e67c8fb8577b4ef65678))
+* **garage:** bind ports to localhost and generate the admin token ([a19dd37](https://github.com/funmusicplace/mirlo/commit/a19dd372f75d460e3d5e25285cd5758cfe20e541))
+* **images:** don't reuse slotted images in artist image upload ([b57e41f](https://github.com/funmusicplace/mirlo/commit/b57e41ff453186e6f717eae7907a9637b49fcce0))
+* **images:** keep track images in orphan cleanup and unlink on delete ([15e04d9](https://github.com/funmusicplace/mirlo/commit/15e04d918649303a5445f08040b1d29ef1aa2e4c))
+* **label:** count only public releases; share deleted-user anonymising ([24c3594](https://github.com/funmusicplace/mirlo/commit/24c35946faeb36bcdc56ac0f2ff9a4877d4296ab))
+* **label:** hide unlisted releases and hidden tiers from label roster ([77a09b1](https://github.com/funmusicplace/mirlo/commit/77a09b11cf4a701bc40632c81e4de9a6248a21af))
+* **labels:** require a label profile and stop returning label emails ([70e5f47](https://github.com/funmusicplace/mirlo/commit/70e5f4759d94bd9a57aca078b7ff5f4f347e07bf))
+* **labels:** stop returning label emails, don't cache file errors ([#2671](https://github.com/funmusicplace/mirlo/issues/2671)) ([a840418](https://github.com/funmusicplace/mirlo/commit/a8404183733767e6343970e7fa7b6d9a56dff7f6))
+* **lint:** use forward slashes for staged file paths on Windows ([c9acec0](https://github.com/funmusicplace/mirlo/commit/c9acec0c45ddabe9d2b4b02e36e1b06f119ecad6))
+* **logging:** redact API query and log body keys only ([255af8b](https://github.com/funmusicplace/mirlo/commit/255af8b81f7cb8a1f1890d92573c5a4a34d7211a))
+* **manage:** match the edit and view buttons across the manage lists ([9955a28](https://github.com/funmusicplace/mirlo/commit/9955a286424683f48cccde894fbbb4fe3690887c))
+* **meta:** preview with the instance's splash or PNG logo ([5632686](https://github.com/funmusicplace/mirlo/commit/5632686f2422b92aa1c8f4290b88775f3c99ddcc)), closes [#2660](https://github.com/funmusicplace/mirlo/issues/2660)
+* **moderation:** link flagged track images to their release ([#2272](https://github.com/funmusicplace/mirlo/issues/2272)) ([a1f9635](https://github.com/funmusicplace/mirlo/commit/a1f96352cb2941452fffea51ca1464fcbfd2a4a7))
+* **posts:** show paid only instead of followers for posts reserved to paid tiers ([8da322e](https://github.com/funmusicplace/mirlo/commit/8da322e79dc1a08f44ae0df077be8635ca73b8c4))
+* **posts:** show paid only instead of followers for posts reserved to… ([2121d6a](https://github.com/funmusicplace/mirlo/commit/2121d6a72ffd33e9a44773b527e10d9b4e703818))
+* **posts:** show the correct tag for each post tier in artist edit view ([2db37c7](https://github.com/funmusicplace/mirlo/commit/2db37c76cea84d1e48a7484cb5635b1b71af6ab4))
+* **posts:** stop post responses listing other buyers' user ids ([76fdae5](https://github.com/funmusicplace/mirlo/commit/76fdae5e215410f8400d2324179fa534774a727f))
+* **pwa:** stop the service worker caching the logged-in page ([db122f7](https://github.com/funmusicplace/mirlo/commit/db122f79dbd7a5b52c170f006f0d8738bdbb7e7f))
+* rebuild the download zips of every release when an artist is renamed ([7dceb38](https://github.com/funmusicplace/mirlo/commit/7dceb38a8a136932cbcc14a035785f378850ba6a))
+* **redeem:** return only the download token from code redemption ([57283a6](https://github.com/funmusicplace/mirlo/commit/57283a6876aacde1acc54a5ccd8a5b5397b8e102))
+* **releases:** compare embedded art against the chosen zip cover ([#2272](https://github.com/funmusicplace/mirlo/issues/2272)) ([9ad48f4](https://github.com/funmusicplace/mirlo/commit/9ad48f49d8da149b5491afab066aa8d27b4334cb))
+* **releases:** no track image field on single-track releases ([#2272](https://github.com/funmusicplace/mirlo/issues/2272)) ([655b28c](https://github.com/funmusicplace/mirlo/commit/655b28c3ffc4c4c21b45682f3cd94c9c0abe3a2f))
+* **showcase:** drop label email from story fixtures ([8c541e7](https://github.com/funmusicplace/mirlo/commit/8c541e7324ac1b20030536bc742f71540c024809))
+* **static:** stop client fallback serving files outside dist ([2dfd4d7](https://github.com/funmusicplace/mirlo/commit/2dfd4d785d2b1a89fe13d0e2f23619e3b9180156))
+* stop deleted tracks from staying in download zips ([954f6ee](https://github.com/funmusicplace/mirlo/commit/954f6eee33a5d389fc6a8ecbccf7772ea1f53b3a))
+* stop downloads from keeping an old catalog number ([638a222](https://github.com/funmusicplace/mirlo/commit/638a2220eddf9341617c7d68b26dd8a9cf5833b3))
+* **storage:** treat B2 "not entitled" policy errors as a warning ([78c3b70](https://github.com/funmusicplace/mirlo/commit/78c3b70406ce3d2ed7abd45dfa3173c8753366fe))
+* tint every profile settings section and pin the save bar at the top ([2ba7337](https://github.com/funmusicplace/mirlo/commit/2ba73377ac11c1a4b8d6e43263b74330ade628e5))
+* **tracks:** drop track image when a release becomes a single ([21dc201](https://github.com/funmusicplace/mirlo/commit/21dc20132fdf6f759aa5f495c4a2f429790ed0bc))
+* **tracks:** improvement to track edit panel new side nav menu and add sticky save bar ([515b91a](https://github.com/funmusicplace/mirlo/commit/515b91a11383c32f7dd828fc27876c066b3fdbdd))
+* **tracks:** track image a11y, upload feedback and flag links ([9de1280](https://github.com/funmusicplace/mirlo/commit/9de12802db9477650e649c155f886ee65c16cec8))
+* **uploads:** only create track art from zip imports ([3a51eb8](https://github.com/funmusicplace/mirlo/commit/3a51eb804d3b68cf22093d1b8135216f691522a7))
+* **users:** stop giving deleted accounts realistic fake emails ([daa5b84](https://github.com/funmusicplace/mirlo/commit/daa5b84904176a5fd64eeb9e773e6053ff9f2b65))
+
 ## [1.5.0](https://github.com/funmusicplace/mirlo/compare/v1.4.0...v1.5.0) (2026-12-01)
 
 <!-- summary -->
