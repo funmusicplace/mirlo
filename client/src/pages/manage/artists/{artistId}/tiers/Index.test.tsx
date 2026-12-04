@@ -20,6 +20,7 @@ const { createFundraiser, navigate } = vi.hoisted(() => ({
 }));
 
 vi.mock("queries", () => ({
+  queryArtist: () => ({ queryKey: ["artist"] }),
   queryManagedArtist: (artistId: number) => ({
     queryKey: ["managedArtist", artistId],
   }),
@@ -52,6 +53,9 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   return {
     ...actual,
     useQuery: (opts: { queryKey: [string, ...unknown[]] }) => {
+      if (opts.queryKey[0] === "artist") {
+        return { data: undefined };
+      }
       if (opts.queryKey[0] === "managedArtist") {
         return {
           data: {

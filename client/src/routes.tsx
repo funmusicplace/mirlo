@@ -491,11 +491,11 @@ const routes: RouteObject[] = [
                   },
 
                   {
-                    path: "releases/tools",
-                    handle: { title: "manageReleaseTools" },
+                    path: "releases/promo-codes",
+                    handle: { title: "managePromoCodes" },
                     async lazy() {
                       const { default: Component } =
-                        await import("pages/manage/artists/{artistId}/releases/tools/Index");
+                        await import("pages/manage/artists/{artistId}/releases/promo-codes/Index");
                       return { Component };
                     },
                   },

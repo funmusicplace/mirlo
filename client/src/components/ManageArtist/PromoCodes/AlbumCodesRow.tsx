@@ -1,16 +1,14 @@
-import React from "react";
-
 import { css } from "@emotion/css";
 import styled from "@emotion/styled";
-
-import { FaClipboard, FaEye, FaFileCsv } from "react-icons/fa";
-
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import Modal from "components/common/Modal";
-import { AlbumCode, Reduced } from "./ShowAlbumCodes";
-import { useTranslation } from "react-i18next";
 import Table from "components/common/Table";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { FaClipboard, FaEye, FaFileCsv } from "react-icons/fa";
 import { useSnackbar } from "state/SnackbarContext";
+
+import { AlbumCode, Reduced } from "./ShowAlbumCodes";
 
 const OverflowTD = styled.td`
   white-space: nowrap;

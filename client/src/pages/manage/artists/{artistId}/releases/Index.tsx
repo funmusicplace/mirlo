@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArtistButtonLink } from "components/Artist/ArtistButtons";
 import LoadingBlocks from "components/Artist/LoadingBlocks";
 import ArtistFilter from "components/common/ArtistFilter";
+import SectionActionsMenu, {
+  SectionAction,
+  SectionActionButtons,
+} from "components/common/SectionActionsMenu";
 import SectionActionStrip from "components/common/SectionActionStrip";
 import Tooltip from "components/common/Tooltip";
 import ManageArtistAlbumRow, {
@@ -11,19 +14,14 @@ import ManageArtistAlbumRow, {
   albumTableGridWithArtist,
 } from "components/ManageArtist/ManageArtistAlbumRow";
 import { ManageSectionWrapper } from "components/ManageArtist/ManageSectionWrapper";
-import { NewAlbumButton } from "components/ManageArtist/NewAlbumButton";
+import { useCreateNewAlbum } from "components/ManageArtist/NewAlbumButton";
 import SetEntireCataloguePrice from "components/ManageArtist/SetEntireCataloguePrice";
-import {
-  queryArtist,
-  queryManagedArtistTrackGroups,
-  useDeleteTrackGroupMutation,
-} from "queries";
+import { queryArtist, queryManagedArtistTrackGroups } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { FaTags } from "react-icons/fa";
+import { FaPlus, FaTag, FaTags } from "react-icons/fa";
 import { MdOutlineDownloadForOffline } from "react-icons/md";
 import { useParams } from "react-router-dom";
-import { useSnackbar } from "state/SnackbarContext";
 
 const ManageArtistAlbumsTable: React.FC<{
   releases: TrackGroup[];
@@ -32,26 +30,6 @@ const ManageArtistAlbumsTable: React.FC<{
   const { t } = useTranslation("translation", {
     keyPrefix: "artistAlbumsTable",
   });
-  const snackbar = useSnackbar();
-
-  const { mutateAsync: deleteTrackGroup, isPending: isDeletePending } =
-    useDeleteTrackGroupMutation();
-
-  const handleDelete = React.useCallback(
-    async (trackGroupId: number) => {
-      const confirmed = window.confirm(t("deleteTrackGroupConfirm") ?? "");
-      if (!confirmed) return;
-
-      try {
-        await deleteTrackGroup({ trackGroupId });
-        snackbar(t("albumDeleted"), { type: "success" });
-      } catch (e) {
-        console.error(e);
-        snackbar(t("somethingWentWrong"), { type: "warning" });
-      }
-    },
-    [t]
-  );
 
   return (
     <div
@@ -96,8 +74,6 @@ const ManageArtistAlbumsTable: React.FC<{
         <ManageArtistAlbumRow
           key={release.id}
           release={release}
-          isDeletePending={isDeletePending}
-          onDelete={handleDelete}
           showArtist={showArtist}
         />
       ))}
@@ -135,6 +111,11 @@ const Index: React.FC<{}> = () => {
   const { t } = useTranslation("translation", { keyPrefix: "manageArtist" });
 
   const { artistId } = useParams();
+  const { t: tRoot } = useTranslation();
+  const [isCataloguePriceOpen, setIsCataloguePriceOpen] = React.useState(false);
+  const { createNewAlbum, isPending: isCreatingAlbum } = useCreateNewAlbum(
+    Number(artistId)
+  );
   const { data: artist, isLoading } = useQuery(
     queryArtist({ artistSlug: artistId ?? "" })
   );
@@ -190,30 +171,51 @@ const Index: React.FC<{}> = () => {
       !isPublished(r) && matchesArtistFilter(r, unpublishedLabelArtistFilter)
   );
 
+  const releaseActions: SectionAction[] = [
+    {
+      key: "cataloguePrice",
+      label: t("setEntireCataloguePrice"),
+      icon: <FaTag />,
+      onClick: () => setIsCataloguePriceOpen(true),
+    },
+    {
+      key: "bulkPricing",
+      label: t("bulkPricing"),
+      icon: <FaTags />,
+      to: `/manage/artists/${artistId}/pricing`,
+    },
+    {
+      key: "promoCodes",
+      label: t("downloadCodes"),
+      icon: <MdOutlineDownloadForOffline />,
+      to: `/manage/artists/${artistId}/releases/promo-codes`,
+    },
+    {
+      key: "addAlbum",
+      label: tRoot("artist.addNewAlbum"),
+      icon: <FaPlus />,
+      onClick: createNewAlbum,
+      isLoading: isCreatingAlbum,
+    },
+  ];
+
   return (
     <ManageSectionWrapper>
       <SectionActionStrip>
-        <SetEntireCataloguePrice />
-        <ArtistButtonLink
-          to={`/manage/artists/${artistId}/pricing`}
-          size="compact"
-          startIcon={<FaTags />}
-          variant="dashed"
-          collapsible
-        >
-          {t("bulkPricing")}
-        </ArtistButtonLink>
-        <ArtistButtonLink
-          to={`/manage/artists/${artistId}/releases/tools`}
-          size="compact"
-          startIcon={<MdOutlineDownloadForOffline />}
-          variant="dashed"
-          collapsible
-        >
-          {t("downloadCodes")}
-        </ArtistButtonLink>
-        {artist ? <NewAlbumButton artist={artist} /> : undefined}
+        <div className="flex items-center gap-2 max-md:hidden">
+          <SectionActionButtons actions={releaseActions} />
+        </div>
+        <div className="md:hidden">
+          <SectionActionsMenu
+            label={t("releaseOptions")}
+            actions={releaseActions}
+          />
+        </div>
       </SectionActionStrip>
+      <SetEntireCataloguePrice
+        open={isCataloguePriceOpen}
+        onClose={() => setIsCataloguePriceOpen(false)}
+      />
       {trackGroups?.results.length === 0 && !isLoadingTrackGroups && (
         <div>{t("noAlbumsYet")}</div>
       )}

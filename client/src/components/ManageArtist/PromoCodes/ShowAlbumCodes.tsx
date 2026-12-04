@@ -29,7 +29,7 @@ export type Reduced = {
   group: string;
 };
 
-const ShowAlbumCodes: React.FC<{}> = () => {
+const ShowAlbumCodes: React.FC = () => {
   const { t } = useTranslation("translation", {
     keyPrefix: "manageArtistTools",
   });
@@ -50,7 +50,7 @@ const ShowAlbumCodes: React.FC<{}> = () => {
       `manage/artists/${artistId}/codes`
     );
     setAlbumCodes(results.results);
-  }, [artistId, userId]);
+  }, [artistId]);
 
   React.useEffect(() => {
     callback();

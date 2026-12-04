@@ -298,7 +298,7 @@ const Pricing: React.FC<{
       </div>
       <p className="mt-4">
         <ArtistRouterLink
-          to={getArtistManageUrl(artist.id) + "/releases/tools"}
+          to={`${getArtistManageUrl(artist.id)}/releases/promo-codes`}
           target="_blank"
         >
           {t("downloadCodes")}

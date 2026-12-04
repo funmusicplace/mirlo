@@ -1,10 +1,11 @@
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArtistButton,
-  ArtistButtonLink,
-} from "components/Artist/ArtistButtons";
+import { ArtistButton } from "components/Artist/ArtistButtons";
+import SectionActionsMenu, {
+  SectionAction,
+  SectionActionButtons,
+} from "components/common/SectionActionsMenu";
 import SectionActionStrip from "components/common/SectionActionStrip";
 import { tipButtonStyle } from "components/common/TipArtist";
 import ManageFundraisersList from "components/ManageArtist/Fundraisers/ManageFundraisersList";
@@ -131,55 +132,50 @@ const Index: React.FC<{}> = () => {
     return null;
   }
 
+  const supportActions: SectionAction[] = [
+    {
+      key: "supporters",
+      label: t("supporters"),
+      icon: <FaWrench />,
+      to: "supporters",
+    },
+    {
+      key: "tipButton",
+      label: artist.properties?.showTipOnSupportPage
+        ? t("removeTipButton")
+        : t("addTipButton"),
+      icon: artist.properties?.showTipOnSupportPage ? <FaMinus /> : <FaPlus />,
+      onClick: handleToggleTipButton,
+      isLoading: isUpdatingArtist,
+    },
+    {
+      key: "addTier",
+      label: t("addNewTier"),
+      icon: <FaPlus />,
+      onClick: handleAddNewTier,
+      isLoading: isPending,
+    },
+    {
+      key: "addFundraiser",
+      label: tFundraiser("addFundraiser"),
+      icon: <FaPlus />,
+      onClick: handleAddFundraiser,
+      isLoading: isCreatingFundraiser,
+    },
+  ];
+
   return (
     <ManageSectionWrapper>
       <SectionActionStrip>
-        <ArtistButtonLink
-          to="supporters"
-          variant="dashed"
-          size="compact"
-          collapsible
-          startIcon={<FaWrench />}
-        >
-          {t("supporters")}
-        </ArtistButtonLink>
-        <ArtistButton
-          onClick={handleToggleTipButton}
-          startIcon={
-            artist.properties?.showTipOnSupportPage ? <FaMinus /> : <FaPlus />
-          }
-          size="compact"
-          variant="dashed"
-          collapsible
-          isLoading={isUpdatingArtist}
-          disabled={isUpdatingArtist}
-        >
-          {artist.properties?.showTipOnSupportPage
-            ? t("removeTipButton")
-            : t("addTipButton")}
-        </ArtistButton>
-        <ArtistButton
-          onClick={handleAddNewTier}
-          startIcon={<FaPlus />}
-          size="compact"
-          variant="dashed"
-          collapsible
-          isLoading={isPending}
-          disabled={isPending}
-        >
-          {t("addNewTier")}
-        </ArtistButton>
-        <ArtistButton
-          onClick={handleAddFundraiser}
-          startIcon={<FaPlus />}
-          size="compact"
-          variant="dashed"
-          collapsible
-          isLoading={isCreatingFundraiser}
-          disabled={isCreatingFundraiser}
-        >
-          {tFundraiser("addFundraiser")}
-        </ArtistButton>
+        <div className="flex items-center gap-2 max-md:hidden">
+          <SectionActionButtons actions={supportActions} />
+        </div>
+        <div className="md:hidden">
+          <SectionActionsMenu
+            label={t("supportOptions")}
+            actions={supportActions}
+          />
+        </div>
       </SectionActionStrip>
       <SubscriptionPayoutsWarning artistId={artist.id} />
       <ManageFundraisersList

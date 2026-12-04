@@ -4,19 +4,11 @@ import {
   ArtistButtonLink,
 } from "components/Artist/ArtistButtons";
 import DropdownMenu from "components/common/DropdownMenu";
-import {
-  DropdownMenuItemButton,
-  DropdownMenuItemLink,
-} from "components/common/DropdownMenuItem";
+import { DropdownMenuItemLink } from "components/common/DropdownMenuItem";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  FaChevronDown,
-  FaChevronUp,
-  FaEye,
-  FaPen,
-  FaTrash,
-} from "react-icons/fa";
+import { FaChevronDown, FaChevronUp, FaEdit, FaEye } from "react-icons/fa";
+import { Link } from "react-router-dom";
 import { useAuthContext } from "state/AuthContext";
 import { getManageReleaseUrl, getReleaseUrl } from "utils/artist";
 
@@ -63,7 +55,7 @@ export const albumRowSubgrid = css`
     grid-template-columns: subgrid;
     align-items: center;
     gap: 0.75rem;
-    padding: 0.25rem 0.75rem;
+    padding: 0.5rem;
   }
 `;
 
@@ -103,15 +95,11 @@ const MetadataCell: React.FC<{
 
 type ManageArtistAlbumRowProps = {
   release: TrackGroup;
-  isDeletePending: boolean;
-  onDelete: (trackGroupId: number) => void;
   showArtist?: boolean;
 };
 
 const ManageArtistAlbumRow: React.FC<ManageArtistAlbumRowProps> = ({
   release,
-  isDeletePending,
-  onDelete,
   showArtist,
 }) => {
   const { user } = useAuthContext();
@@ -142,14 +130,15 @@ const ManageArtistAlbumRow: React.FC<ManageArtistAlbumRowProps> = ({
           />
         )}
         <div className="min-w-0 flex-1">
-          <div
-            className="font-medium truncate"
+          <Link
+            to={getManageReleaseUrl(release.artist, release)}
+            className="block font-medium truncate text-(--mi-text-color)! no-underline! hover:underline!"
             title={release.title || t("untitledRelease")}
           >
             {release.title || (
               <span className="italic">{t("untitledRelease")}</span>
             )}
-          </div>
+          </Link>
           {showArtist && release.artist?.name && (
             <div
               className="text-xs truncate md:hidden text-(--mi-secondary-text-color)"
@@ -165,7 +154,7 @@ const ManageArtistAlbumRow: React.FC<ManageArtistAlbumRowProps> = ({
               <li>
                 <DropdownMenuItemLink
                   to={getManageReleaseUrl(release.artist, release)}
-                  startIcon={<FaPen />}
+                  startIcon={<FaEdit />}
                 >
                   {t("manageAlbum")}
                 </DropdownMenuItemLink>
@@ -190,16 +179,6 @@ const ManageArtistAlbumRow: React.FC<ManageArtistAlbumRowProps> = ({
                   </DropdownMenuItemLink>
                 </li>
               )}
-              <li>
-                <DropdownMenuItemButton
-                  type="button"
-                  startIcon={<FaTrash />}
-                  onClick={() => onDelete(release.id)}
-                  isLoading={isDeletePending}
-                >
-                  {t("delete")}
-                </DropdownMenuItemButton>
-              </li>
             </ul>
           </DropdownMenu>
           <ArtistButton
@@ -273,7 +252,9 @@ const ManageArtistAlbumRow: React.FC<ManageArtistAlbumRowProps> = ({
         <ArtistButtonLink
           to={getManageReleaseUrl(release.artist, release)}
           size="compact"
-          variant="outlined"
+          variant="transparent"
+          startIcon={<FaEdit />}
+          onlyIcon
         >
           {t("manageAlbum")}
         </ArtistButtonLink>
@@ -281,7 +262,7 @@ const ManageArtistAlbumRow: React.FC<ManageArtistAlbumRowProps> = ({
           <ArtistButtonLink
             to={getReleaseUrl(release.artist, release)}
             size="compact"
-            variant="outlined"
+            variant="transparent"
             startIcon={<FaEye />}
             onlyIcon
           >
@@ -299,16 +280,6 @@ const ManageArtistAlbumRow: React.FC<ManageArtistAlbumRowProps> = ({
             {t("preview")}
           </ArtistButtonLink>
         )}
-        <ArtistButton
-          size="compact"
-          variant="outlined"
-          startIcon={<FaTrash />}
-          onClick={() => onDelete(release.id)}
-          isLoading={isDeletePending}
-          onlyIcon
-        >
-          {t("delete")}
-        </ArtistButton>
       </div>
     </div>
   );
