@@ -37,7 +37,7 @@ const Index: React.FC = () => {
 
   return (
     <div className="mt-0 mb-8 max-md:mb-0 max-md:rounded-none">
-      <SpaceBetweenDiv>
+      <SpaceBetweenDiv className="max-md:hidden!">
         <div />
         {canEdit && <NewMerchButton artist={artist} />}
       </SpaceBetweenDiv>

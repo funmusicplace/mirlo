@@ -71,7 +71,12 @@ const SubscriptionTierReleases: React.FC<{
 
   const cards = items.map((release) =>
     isOwner ? (
-      <SortableGridItem key={release.id} id={release.id} showHandle>
+      <SortableGridItem
+        key={release.id}
+        id={release.id}
+        showHandle
+        hideHandleOnTouch
+      >
         <ReleaseCard
           trackGroup={release.trackGroup}
           showArtist
