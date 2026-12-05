@@ -11,7 +11,7 @@ import { useUpload } from "state/UploadContext";
 import { isTrackGroupPublished } from "utils/artist";
 import { useMatchMedia } from "utils/useMatchMedia";
 
-import { bp } from "../../../../constants";
+import { bp, TEMPORARY_SLUG_PREFIX } from "../../../../constants";
 import UploadArtistImage from "../../UploadArtistImage";
 
 import AlbumFormActions from "./AlbumFormActions";
@@ -42,7 +42,7 @@ const AlbumFormContent: React.FC<{
   );
 
   const urlSlug = watch("urlSlug");
-  const isTempSlug = urlSlug?.startsWith("mi-temp-slug");
+  const isTempSlug = urlSlug?.startsWith(TEMPORARY_SLUG_PREFIX);
   const releaseDateValue = watch("releaseDate");
 
   const hasReleaseDate = Boolean(releaseDateValue);

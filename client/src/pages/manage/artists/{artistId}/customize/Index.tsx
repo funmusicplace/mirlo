@@ -17,6 +17,7 @@ import FederatedStreamingToggle from "components/ManageArtist/ManageArtistDetail
 import LabelConfirmation from "components/ManageArtist/ManageArtistDetails/LabelConfirmation";
 import LayoutSettings from "components/ManageArtist/ManageArtistDetails/LayoutSettings";
 import ProfileExport from "components/ManageArtist/ManageArtistDetails/ProfileExport";
+import ProfileImportPanel from "components/ManageArtist/ManageArtistDetails/ProfileImportPanel";
 import ThankYouMessageEditors from "components/ManageArtist/ManageArtistDetails/ThankYouMessageEditors";
 import PaymentSlider from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/PaymentSlider";
 import SavingInput from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/SavingInput";
@@ -423,6 +424,12 @@ export const Index: React.FC = () => {
 
       {hasOwnerRights && !artist.isLabelProfile && (
         <ArtistPaymentReceiver artist={artist} />
+      )}
+
+      {user?.id === artist.userId && !artist.isLabelProfile && (
+        <ArtistFormSection>
+          <ProfileImportPanel artistId={artist.id} />
+        </ArtistFormSection>
       )}
 
       <ArtistFormSection>
