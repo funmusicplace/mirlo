@@ -1,6 +1,7 @@
 import prisma from "@mirlo/prisma";
+import { YearGridKind } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
-import { compact } from "lodash";
+import { keyBy } from "lodash";
 
 import { serializeProfile } from "../../../../../../serializers/artist";
 import { processSingleTrackGroup } from "../../../../../../serializers/trackGroup";
@@ -10,35 +11,24 @@ import {
 } from "../../../../../../utils/artist";
 import { AppError } from "../../../../../../utils/error";
 import { layoutGrid } from "../../../../../../utils/grid";
-import { trackGroupArtistsInclude } from "../../../../../../utils/releaseArtists";
-import { whereForPublishedTrackGroups } from "../../../../../../utils/trackGroup";
+import {
+  findPublishedReleases,
+  findVisibleProfiles,
+} from "../../../../../../utils/supportedProfiles";
 
-const findItems = async (kind: "ARTISTS" | "RELEASES", ids: number[]) => {
-  if (kind === "ARTISTS") {
-    const profiles = await prisma.profile.findMany({
-      where: {
-        ...whereForVisibleProfile(),
-        id: { in: ids },
-        isListenerProfile: false,
-      },
-      include: { avatar: true },
-    });
-    return compact(ids.map((id) => profiles.find((p) => p.id === id))).map(
-      (p) => serializeProfile(p)
-    );
-  }
-  const trackGroups = await prisma.trackGroup.findMany({
-    where: { ...whereForPublishedTrackGroups(), id: { in: ids } },
-    include: {
-      trackGroupArtists: trackGroupArtistsInclude,
-      profile: true,
-      cover: true,
-    },
-  });
-  return compact(ids.map((id) => trackGroups.find((tg) => tg.id === id))).map(
-    (tg) => processSingleTrackGroup(tg)
-  );
+const inOrder = <T extends { id: number }>(ids: number[], rows: T[]) => {
+  const byId = keyBy(rows, "id");
+  return ids.flatMap((id) => byId[id] ?? []);
 };
+
+const findItems = async (kind: YearGridKind, ids: number[]) =>
+  kind === "ARTISTS"
+    ? inOrder(ids, await findVisibleProfiles(ids)).map((p) =>
+        serializeProfile(p)
+      )
+    : inOrder(ids, await findPublishedReleases(ids)).map((tg) =>
+        processSingleTrackGroup(tg)
+      );
 
 export default function () {
   const operations = {
@@ -47,22 +37,20 @@ export default function () {
 
   async function GET(req: Request, res: Response, next: NextFunction) {
     try {
-      const year = Number(req.params.year);
       const profileId = await findProfileIdForURLSlug(req.params.id);
       const grid =
-        profileId && Number.isInteger(year)
-          ? await prisma.yearGrid.findFirst({
-              where: {
-                year,
-                publishedAt: { not: null },
-                profile: {
-                  ...whereForVisibleProfile(),
-                  id: profileId,
-                  isListenerProfile: true,
-                },
-              },
-            })
-          : null;
+        profileId &&
+        (await prisma.yearGrid.findFirst({
+          where: {
+            year: Number(req.params.year),
+            publishedAt: { not: null },
+            profile: {
+              ...whereForVisibleProfile(),
+              id: profileId,
+              isListenerProfile: true,
+            },
+          },
+        }));
       if (!grid) {
         throw new AppError({ httpCode: 404, description: "Grid not found" });
       }
@@ -97,7 +85,7 @@ export default function () {
         in: "path",
         name: "year",
         required: true,
-        type: "string",
+        type: "integer",
       },
     ],
     responses: {

@@ -17,6 +17,8 @@ import {
   createTrackGroup,
   createTrackPlay,
   createUser,
+  createUserTrackGroupPurchase,
+  createUserTrackPurchase,
 } from "../../utils";
 import { requestApp } from "../utils";
 
@@ -25,25 +27,6 @@ const getSupported = (userId: number, accessToken: string, query = "") =>
     .get(`users/${userId}/supportedProfiles${query}`)
     .set("Cookie", [`jwt=${accessToken}`])
     .set("Accept", "application/json");
-
-const purchase = async (
-  userId: number,
-  trackGroupId: number,
-  amount: number,
-  createdAt = new Date()
-) => {
-  const transaction = await prisma.userTransaction.create({
-    data: { userId, amount, currency: "usd", paymentStatus: "COMPLETED" },
-  });
-  return prisma.userTrackGroupPurchase.create({
-    data: {
-      userId,
-      trackGroupId,
-      userTransactionId: transaction.id,
-      createdAt,
-    },
-  });
-};
 
 describe("users/{userId}/supportedProfiles", () => {
   beforeEach(async () => {
@@ -70,8 +53,8 @@ describe("users/{userId}/supportedProfiles", () => {
       title: "Claimed",
       urlSlug: "claimed",
     });
-    await purchase(fan.id, bought.id, 1000);
-    await purchase(fan.id, claimed.id, 0);
+    await createUserTrackGroupPurchase(fan.id, bought.id, { amount: 1000 });
+    await createUserTrackGroupPurchase(fan.id, claimed.id, { amount: 0 });
 
     const response = await getSupported(fan.id, accessToken);
 
@@ -164,16 +147,7 @@ describe("users/{userId}/supportedProfiles", () => {
       urlSlug: "single",
     });
     const singleTrack = await createTrack(trackRelease.id);
-    const transaction = await prisma.userTransaction.create({
-      data: { userId: fan.id, amount: 100, currency: "usd" },
-    });
-    await prisma.userTrackPurchase.create({
-      data: {
-        userId: fan.id,
-        trackId: singleTrack.id,
-        transactionId: transaction.id,
-      },
-    });
+    await createUserTrackPurchase(fan.id, singleTrack.id, { amount: 100 });
 
     const response = await getSupported(fan.id, accessToken);
 
@@ -220,8 +194,12 @@ describe("users/{userId}/supportedProfiles", () => {
     const olderRelease = await createTrackGroup(older.id);
     const newerRelease = await createTrackGroup(newer.id);
     const lastYearRelease = await createTrackGroup(lastYear.id);
-    await purchase(fan.id, olderRelease.id, 500, new Date("2026-02-01"));
-    await purchase(fan.id, newerRelease.id, 500, new Date("2026-11-01"));
+    await createUserTrackGroupPurchase(fan.id, olderRelease.id, {
+      createdAt: new Date("2026-02-01"),
+    });
+    await createUserTrackGroupPurchase(fan.id, newerRelease.id, {
+      createdAt: new Date("2026-11-01"),
+    });
     await prisma.userProfileTip.create({
       data: {
         userId: fan.id,
@@ -229,7 +207,9 @@ describe("users/{userId}/supportedProfiles", () => {
         datePurchased: new Date("2026-03-01"),
       },
     });
-    await purchase(fan.id, lastYearRelease.id, 500, new Date("2025-12-31"));
+    await createUserTrackGroupPurchase(fan.id, lastYearRelease.id, {
+      createdAt: new Date("2025-12-31"),
+    });
 
     const in2026 = await getSupported(fan.id, accessToken, "?year=2026");
     const allTime = await getSupported(fan.id, accessToken);
@@ -261,16 +241,13 @@ describe("users/{userId}/supportedProfiles", () => {
     const own = await createProfile(fan.id, { urlSlug: "own" });
     const listener = await createProfile(artistUser.id, {
       urlSlug: "listener",
-    });
-    await prisma.profile.update({
-      where: { id: listener.id },
-      data: { isListenerProfile: true },
+      isListenerProfile: true,
     });
     const artist = await createProfile(artistUser.id, { urlSlug: "artist" });
     const ownRelease = await createTrackGroup(own.id);
     const draft = await createTrackGroup(artist.id, { publishedAt: null });
-    await purchase(fan.id, ownRelease.id, 500);
-    await purchase(fan.id, draft.id, 500);
+    await createUserTrackGroupPurchase(fan.id, ownRelease.id);
+    await createUserTrackGroupPurchase(fan.id, draft.id);
     await prisma.userProfileTip.create({
       data: { userId: fan.id, profileId: listener.id },
     });

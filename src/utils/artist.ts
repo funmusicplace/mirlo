@@ -320,9 +320,7 @@ export const createProfileForUser = async (
             isDefaultTier: true,
           },
         },
-      }),
-      ...(user.isLabelAccount &&
-        !isListenerProfile && {
+        ...(user.isLabelAccount && {
           artistLabels: {
             create: {
               labelUserId: user.id,
@@ -334,6 +332,7 @@ export const createProfileForUser = async (
             },
           },
         }),
+      }),
     },
     include: { artistLabels: true },
   });

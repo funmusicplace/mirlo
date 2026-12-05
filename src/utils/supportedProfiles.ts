@@ -1,6 +1,16 @@
 import prisma from "@mirlo/prisma";
 import { Prisma } from "@mirlo/prisma/client";
-import { compact, flatMap, max, min, orderBy, sumBy, uniq } from "lodash";
+import {
+  compact,
+  flatMap,
+  groupBy,
+  keyBy,
+  max,
+  min,
+  orderBy,
+  sumBy,
+  uniq,
+} from "lodash";
 
 import { serializeProfile } from "../serializers/artist";
 import { processSingleTrackGroup } from "../serializers/trackGroup";
@@ -58,6 +68,15 @@ const releaseSupport = (
   paid,
   at,
 });
+
+const purchaseSupport = (
+  trackGroup: ReleaseOwners,
+  transaction: { amount: number } | null,
+  at: Date
+) => {
+  const paid = isPaid(transaction);
+  return releaseSupport(trackGroup, paid ? "purchase" : "free", paid, at);
+};
 
 const yearRange = (year?: number) =>
   year === undefined
@@ -152,30 +171,19 @@ export const findSupport = async (
     }),
   ]);
 
+  const playsByTrack = keyBy(plays, "trackId");
   const playedTracks = await prisma.track.findMany({
     where: { id: { in: plays.map((p) => p.trackId) } },
     select: { id: true, trackGroup: { select: releaseOwnersSelect } },
   });
 
   return [
-    ...releasePurchases.map((p) => {
-      const paid = isPaid(p.transaction);
-      return releaseSupport(
-        p.trackGroup,
-        paid ? "purchase" : "free",
-        paid,
-        p.createdAt
-      );
-    }),
-    ...trackPurchases.map((p) => {
-      const paid = isPaid(p.transaction);
-      return releaseSupport(
-        p.track.trackGroup,
-        paid ? "purchase" : "free",
-        paid,
-        p.datePurchased
-      );
-    }),
+    ...releasePurchases.map((p) =>
+      purchaseSupport(p.trackGroup, p.transaction, p.createdAt)
+    ),
+    ...trackPurchases.map((p) =>
+      purchaseSupport(p.track.trackGroup, p.transaction, p.datePurchased)
+    ),
     ...merchPurchases.map(
       (p): Support => ({
         profileIds: [p.merch.profileId],
@@ -196,7 +204,7 @@ export const findSupport = async (
       (s): Support => ({
         profileIds: [s.profileSubscriptionTier.profileId],
         source: "subscription",
-        paid: s.amount > 0,
+        paid: isPaid(s),
         at: s.createdAt,
       })
     ),
@@ -215,15 +223,15 @@ export const findSupport = async (
       releaseSupport(f.track.trackGroup, "favorite", false, f.createdAt)
     ),
     ...playedTracks.map((track) => {
-      const play = plays.find((p) => p.trackId === track.id);
+      const play = playsByTrack[track.id];
       return {
         ...releaseSupport(
           track.trackGroup,
           "play",
           false,
-          play?._max.createdAt ?? new Date(0)
+          play._max.createdAt ?? new Date(0)
         ),
-        plays: play?._count._all ?? 0,
+        plays: play._count._all,
       };
     }),
   ];
@@ -239,42 +247,53 @@ export const summarizeSupport = (rows: Support[]) => ({
 
 const byLastAt = (r: { lastAt: Date }) => r.lastAt.getTime();
 
+export const findVisibleProfiles = (
+  ids: number[],
+  where?: Prisma.ProfileWhereInput
+) =>
+  prisma.profile.findMany({
+    where: {
+      ...whereForVisibleProfile(),
+      ...where,
+      id: { in: ids },
+      isListenerProfile: false,
+    },
+    include: { avatar: true },
+  });
+
+export const findPublishedReleases = (ids: number[]) =>
+  prisma.trackGroup.findMany({
+    where: { ...whereForPublishedTrackGroups(), id: { in: ids } },
+    include: {
+      trackGroupArtists: trackGroupArtistsInclude,
+      profile: true,
+      cover: true,
+    },
+  });
+
 export const findSupportedProfiles = async (userId: number, year?: number) => {
   const support = await findSupport(userId, year);
 
   const [profiles, trackGroups] = await Promise.all([
-    prisma.profile.findMany({
-      where: {
-        ...whereForVisibleProfile(),
-        id: { in: uniq(flatMap(support, "profileIds")) },
-        isListenerProfile: false,
-        userId: { not: userId },
-      },
-      include: { avatar: true },
+    findVisibleProfiles(uniq(flatMap(support, "profileIds")), {
+      userId: { not: userId },
     }),
-    prisma.trackGroup.findMany({
-      where: {
-        ...whereForPublishedTrackGroups(),
-        id: { in: compact(uniq(support.map((s) => s.trackGroupId))) },
-      },
-      include: {
-        trackGroupArtists: trackGroupArtistsInclude,
-        profile: true,
-        cover: true,
-      },
-    }),
+    findPublishedReleases(compact(uniq(support.map((s) => s.trackGroupId)))),
   ]);
+  const trackGroupsById = keyBy(trackGroups, "id");
 
   return orderBy(
     profiles.map((profile) => {
       const rows = support.filter((s) => s.profileIds.includes(profile.id));
+      const rowsByRelease = groupBy(
+        rows.filter((r) => r.trackGroupId && trackGroupsById[r.trackGroupId]),
+        "trackGroupId"
+      );
       const releases = orderBy(
-        trackGroups
-          .filter((tg) => rows.some((r) => r.trackGroupId === tg.id))
-          .map((tg) => ({
-            trackGroup: processSingleTrackGroup(tg),
-            ...summarizeSupport(rows.filter((r) => r.trackGroupId === tg.id)),
-          })),
+        Object.entries(rowsByRelease).map(([trackGroupId, releaseRows]) => ({
+          trackGroup: processSingleTrackGroup(trackGroupsById[trackGroupId]),
+          ...summarizeSupport(releaseRows),
+        })),
         byLastAt,
         "desc"
       );
