@@ -4,13 +4,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
+import { SideNavLayout } from "components/common/SideNav";
 import StickyActionsBar from "components/common/StickyActionsBar";
 import { Toggle } from "components/common/Toggle";
 import DeleteArtist from "components/ManageArtist/DeleteArtist";
+import ApplyPlatformFeeButton from "components/ManageArtist/ManageArtistDetails/ApplyPlatformFeeButton";
 import ArtistFormColors from "components/ManageArtist/ManageArtistDetails/ArtistFormColors";
 import ArtistIdentitySection from "components/ManageArtist/ManageArtistDetails/ArtistIdentitySection";
 import ArtistManagers from "components/ManageArtist/ManageArtistDetails/ArtistManagers";
 import ArtistPaymentReceiver from "components/ManageArtist/ManageArtistDetails/ArtistPaymentReceiver";
+import CustomizeSectionNav, {
+  customizeSectionId,
+  CustomizeSectionKey,
+  customizeSections,
+} from "components/ManageArtist/ManageArtistDetails/CustomizeSectionNav";
 import CustomNamesForTabs from "components/ManageArtist/ManageArtistDetails/CustomNamesForTabs";
 import ExportPanel from "components/ManageArtist/ManageArtistDetails/ExportPanel";
 import FederatedStreamingToggle from "components/ManageArtist/ManageArtistDetails/FederatedStreamingToggle";
@@ -27,7 +34,6 @@ import { QUERY_KEY_ARTISTS } from "queries/queryKeys";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
 import { useSnackbar } from "state/SnackbarContext";
 import useArtistRelationship from "utils/useArtistRelationship";
@@ -228,259 +234,249 @@ export const Index: React.FC = () => {
     return null;
   }
 
+  const sections = customizeSections(artist, hasOwnerRights);
+  const shows = (key: CustomizeSectionKey) =>
+    sections.some((section) => section.key === key);
+  const section = (key: CustomizeSectionKey, children: React.ReactNode) =>
+    shows(key) && (
+      <section id={customizeSectionId(key)} className="scroll-mt-32">
+        {children}
+      </section>
+    );
+
   return (
-    <div>
-      <FormProvider {...methods}>
-        <form onSubmit={handleSubmit(onValidSubmit)}>
-          <StickyActionsBar className="justify-end">
-            <ArtistButton
-              type="submit"
-              disabled={isPending}
-              isLoading={isPending}
-            >
-              {t("saveArtist")}
-            </ArtistButton>
-          </StickyActionsBar>
-          <div>
-            <ArtistIdentitySection artist={artist} />
-            <ArtistFormSection>
-              <div
-                className={css`
-                  display: flex;
-                  width: 100%;
-                  margin-bottom: 1rem;
-                  gap: 5%;
-                  @media (max-width: ${bp.medium}px) {
-                    flex-direction: column;
-                  }
-                `}
+    <SideNavLayout navWidth="12rem">
+      <CustomizeSectionNav sections={sections} />
+      <div className="min-w-0">
+        <FormProvider {...methods}>
+          <form onSubmit={handleSubmit(onValidSubmit)}>
+            <StickyActionsBar className="justify-end">
+              <ArtistButton
+                type="submit"
+                disabled={isPending}
+                isLoading={isPending}
               >
+                {t("saveArtist")}
+              </ArtistButton>
+            </StickyActionsBar>
+            {section("profile", <ArtistIdentitySection artist={artist} />)}
+            {section(
+              "appearance",
+              <ArtistFormSection>
                 <div
                   className={css`
-                    flex: 35%;
-                    flex-direction: column;
-                  `}
-                >
-                  <FormComponent>
-                    <ArtistFormColors />
-                  </FormComponent>
-                </div>
-                <div
-                  className={css`
-                    flex: 55%;
+                    display: flex;
+                    width: 100%;
+                    margin-bottom: 1rem;
+                    gap: 5%;
                     @media (max-width: ${bp.medium}px) {
                       flex-direction: column;
-                      padding-bottom: 2rem !important;
                     }
                   `}
                 >
-                  <FormComponent>
-                    <label>{t("backgroundImageLabel")}</label>
-                    <UploadArtistImage
-                      existing={artist}
-                      imageTypeDescription={t("backgroundImageDescription")}
-                      imageType="background"
-                      height="auto"
-                      width="100%"
-                      maxDimensions="2500x2500"
-                      maxSize="15mb"
-                    />
-                  </FormComponent>
-                  <FormComponent>
-                    <label htmlFor="input-tile-background-image">
-                      {t("tileImage")}
-                    </label>
-                    <InputEl
-                      aria-describedby="hint-tile-background-image"
-                      id="input-tile-background-image"
-                      type="checkbox"
-                      {...methods.register("properties.tileBackgroundImage")}
-                    />
-                    <small id="input-tile-background-image">
-                      {t("tileImageDescription")}
-                    </small>
-                  </FormComponent>
+                  <div
+                    className={css`
+                      flex: 35%;
+                      flex-direction: column;
+                    `}
+                  >
+                    <FormComponent>
+                      <ArtistFormColors />
+                    </FormComponent>
+                  </div>
+                  <div
+                    className={css`
+                      flex: 55%;
+                      @media (max-width: ${bp.medium}px) {
+                        flex-direction: column;
+                        padding-bottom: 2rem !important;
+                      }
+                    `}
+                  >
+                    <FormComponent>
+                      <label>{t("backgroundImageLabel")}</label>
+                      <UploadArtistImage
+                        existing={artist}
+                        imageTypeDescription={t("backgroundImageDescription")}
+                        imageType="background"
+                        height="auto"
+                        width="100%"
+                        maxDimensions="2500x2500"
+                        maxSize="15mb"
+                      />
+                    </FormComponent>
+                    <FormComponent>
+                      <label
+                        htmlFor="input-tile-background-image"
+                        className="flex items-center gap-2"
+                      >
+                        <InputEl
+                          aria-describedby="hint-tile-background-image"
+                          id="input-tile-background-image"
+                          type="checkbox"
+                          {...methods.register(
+                            "properties.tileBackgroundImage"
+                          )}
+                        />
+                        <span>{t("tileImage")}</span>
+                      </label>
+                      <small id="hint-tile-background-image">
+                        {t("tileImageDescription")}
+                      </small>
+                    </FormComponent>
+                  </div>
                 </div>
-              </div>
-            </ArtistFormSection>
-            <ArtistFormSection className="flex-col">
-              <FormComponent className="w-full max-w-[500px]">
-                <PaymentSlider
-                  label={t("defaultPlatformFee")}
-                  url={`manage/artists/${artist.id}`}
-                  ariaDescribedBy="hint-default-platform-fee"
-                  keyName="defaultPlatformFee"
-                  extraData={{
-                    artistId: 0,
-                  }}
-                />
-                <small id="hint-default-platform-fee">
-                  {t("defaultPlatformFeeDescription")}
-                </small>
-                <ApplyPlatformFeeButton artistId={artist.id} />
-              </FormComponent>
-              <FormComponent className="w-full max-w-[300px]">
-                <label>{t("maxFreePlays")}</label>
-                <SavingInput
-                  type="number"
-                  min={0}
-                  step={1}
-                  placeholder=""
-                  url={`manage/artists/${artist.id}`}
-                  formKey="maxFreePlays"
-                />
-                <small>{t("maxFreePlaysDescription")}</small>
-              </FormComponent>
-            </ArtistFormSection>
-            <ArtistFormSection
-              className={css`
-                flex-direction: column;
-              `}
-            >
-              <FormComponent>
-                <Toggle
-                  ariaDescribedBy="hint-enable-activity-pub"
-                  label={t("enableActivityPub")}
-                  toggled={activityPub}
-                  onClick={() => {
-                    methods.setValue("activityPub", !activityPub);
-                  }}
-                />
-                <small id="hint-enable-activity-pub">
-                  {t("makeSearchable")}
-                </small>
-              </FormComponent>
-              {activityPub && (
+              </ArtistFormSection>
+            )}
+            {section(
+              "sales",
+              <ArtistFormSection className="flex-col">
+                <FormComponent className="w-full max-w-[500px]">
+                  <PaymentSlider
+                    label={t("defaultPlatformFee")}
+                    url={`manage/artists/${artist.id}`}
+                    ariaDescribedBy="hint-default-platform-fee"
+                    keyName="defaultPlatformFee"
+                    extraData={{
+                      artistId: 0,
+                    }}
+                  />
+                  <small id="hint-default-platform-fee">
+                    {t("defaultPlatformFeeDescription")}
+                  </small>
+                  <ApplyPlatformFeeButton artistId={artist.id} />
+                </FormComponent>
+                <FormComponent className="w-full max-w-[300px]">
+                  <label>{t("maxFreePlays")}</label>
+                  <SavingInput
+                    type="number"
+                    min={0}
+                    step={1}
+                    placeholder=""
+                    url={`manage/artists/${artist.id}`}
+                    formKey="maxFreePlays"
+                  />
+                  <small>{t("maxFreePlaysDescription")}</small>
+                </FormComponent>
+              </ArtistFormSection>
+            )}
+            {section(
+              "socialWeb",
+              <ArtistFormSection className="flex-col">
                 <FormComponent>
                   <Toggle
-                    id="input-allow-fediverse-mentions"
-                    ariaDescribedBy="hint-allow-fediverse-mentions"
-                    label={t("allowFediverseMentions")}
-                    toggled={allowFediverseMentions}
+                    ariaDescribedBy="hint-enable-activity-pub"
+                    label={t("enableActivityPub")}
+                    toggled={activityPub}
+                    onClick={() => {
+                      methods.setValue("activityPub", !activityPub);
+                    }}
+                  />
+                  <small id="hint-enable-activity-pub">
+                    {t("makeSearchable")}
+                  </small>
+                </FormComponent>
+                {activityPub && (
+                  <FormComponent>
+                    <Toggle
+                      id="input-allow-fediverse-mentions"
+                      ariaDescribedBy="hint-allow-fediverse-mentions"
+                      label={t("allowFediverseMentions")}
+                      toggled={allowFediverseMentions}
+                      onClick={() => {
+                        methods.setValue(
+                          "allowFediverseMentions",
+                          !allowFediverseMentions
+                        );
+                      }}
+                    />
+                    <small id="hint-allow-fediverse-mentions">
+                      {t("allowFediverseMentionsDescription")}
+                    </small>
+                  </FormComponent>
+                )}
+                {!artist.isListenerProfile && <FederatedStreamingToggle />}
+                {!artist.isListenerProfile && (
+                  <FormComponent>
+                    <Toggle
+                      ariaDescribedBy="hint-allow-direct-messages"
+                      label={t("allowDirectMessages")}
+                      toggled={allowDirectMessages}
+                      onClick={() => {
+                        methods.setValue(
+                          "allowDirectMessages",
+                          !allowDirectMessages
+                        );
+                      }}
+                    />
+                    <small id="hint-allow-direct-messages">
+                      {t("allowDirectMessagesDescription")}
+                    </small>
+                  </FormComponent>
+                )}
+              </ArtistFormSection>
+            )}
+            {section("tabs", <CustomNamesForTabs />)}
+            {section("layout", <LayoutSettings />)}
+            {section(
+              "messages",
+              <ArtistFormSection className="flex-col">
+                <ThankYouMessageEditors
+                  artist={artist}
+                  onArtistUpdated={refetchArtist}
+                />
+                <FormComponent>
+                  <Toggle
+                    ariaDescribedBy="hint-notify-on-subscription-end"
+                    label={t("notifyOnSubscriptionEnd")}
+                    toggled={notifyOnSubscriptionEnd}
                     onClick={() => {
                       methods.setValue(
-                        "allowFediverseMentions",
-                        !allowFediverseMentions
+                        "notifyOnSubscriptionEnd",
+                        !notifyOnSubscriptionEnd
                       );
                     }}
                   />
-                  <small id="hint-allow-fediverse-mentions">
-                    {t("allowFediverseMentionsDescription")}
+                  <small id="hint-notify-on-subscription-end">
+                    {t("notifyOnSubscriptionEndDescription")}
                   </small>
                 </FormComponent>
-              )}
-              <FederatedStreamingToggle />
-              <FormComponent>
-                <Toggle
-                  ariaDescribedBy="hint-allow-direct-messages"
-                  label={t("allowDirectMessages")}
-                  toggled={allowDirectMessages}
-                  onClick={() => {
-                    methods.setValue(
-                      "allowDirectMessages",
-                      !allowDirectMessages
-                    );
-                  }}
-                />
-                <small id="hint-allow-direct-messages">
-                  {t("allowDirectMessagesDescription")}
-                </small>
-              </FormComponent>{" "}
-            </ArtistFormSection>
-
-            <CustomNamesForTabs />
-            <LayoutSettings />
-            <ArtistFormSection className="flex-col">
-              <ThankYouMessageEditors
-                artist={artist}
-                onArtistUpdated={refetchArtist}
+              </ArtistFormSection>
+            )}
+          </form>
+        </FormProvider>
+        {section(
+          "team",
+          <ArtistFormSection>
+            <ArtistManagers artist={artist} />
+          </ArtistFormSection>
+        )}
+        {section(
+          "labels",
+          <>
+            <LabelConfirmation />
+            <ArtistPaymentReceiver artist={artist} />
+          </>
+        )}
+        {section(
+          "export",
+          <>
+            {userId === artist.userId && !artist.isLabelProfile && (
+              <ArtistFormSection>
+                <ProfileImportPanel artistId={artist.id} />
+              </ArtistFormSection>
+            )}
+            <ArtistFormSection>
+              <ExportPanel
+                artistId={artist.id}
+                isLabelProfile={artist.isLabelProfile}
               />
-              <FormComponent>
-                <Toggle
-                  ariaDescribedBy="hint-notify-on-subscription-end"
-                  label={t("notifyOnSubscriptionEnd")}
-                  toggled={notifyOnSubscriptionEnd}
-                  onClick={() => {
-                    methods.setValue(
-                      "notifyOnSubscriptionEnd",
-                      !notifyOnSubscriptionEnd
-                    );
-                  }}
-                />
-                <small id="hint-notify-on-subscription-end">
-                  {t("notifyOnSubscriptionEndDescription")}
-                </small>
-              </FormComponent>
             </ArtistFormSection>
-          </div>
-        </form>
-      </FormProvider>
-      <ArtistFormSection>
-        <ArtistManagers artist={artist} />
-      </ArtistFormSection>
-
-      {hasOwnerRights && !artist.isLabelProfile && <LabelConfirmation />}
-
-      {hasOwnerRights && !artist.isLabelProfile && (
-        <ArtistPaymentReceiver artist={artist} />
-      )}
-
-      {user?.id === artist.userId && !artist.isLabelProfile && (
-        <ArtistFormSection>
-          <ProfileImportPanel artistId={artist.id} />
-        </ArtistFormSection>
-      )}
-
-      <ArtistFormSection>
-        <ExportPanel
-          artistId={artist.id}
-          isLabelProfile={artist.isLabelProfile}
-        />
-      </ArtistFormSection>
-
-      {hasOwnerRights && !artist.isLabelProfile && <DeleteArtist />}
-    </div>
-  );
-};
-
-const ApplyPlatformFeeButton: React.FC<{ artistId: number }> = ({
-  artistId,
-}) => {
-  const { t } = useTranslation("translation", { keyPrefix: "artistForm" });
-  const snackbar = useSnackbar();
-  const [isPending, setIsPending] = React.useState(false);
-
-  const onClick = React.useCallback(async () => {
-    if (!window.confirm(t("applyPlatformFeeConfirm") ?? "")) {
-      return;
-    }
-    try {
-      setIsPending(true);
-      await api.post<unknown, unknown>(
-        `manage/artists/${artistId}/applyPlatformFee`,
-        {}
-      );
-      snackbar(t("applyPlatformFeeSuccess"), { type: "success" });
-    } catch (e) {
-      console.error(e);
-      snackbar(t("applyPlatformFeeError"), { type: "warning" });
-    } finally {
-      setIsPending(false);
-    }
-  }, [artistId, snackbar, t]);
-
-  return (
-    <ArtistButton
-      type="button"
-      variant="dashed"
-      onClick={onClick}
-      disabled={isPending}
-      isLoading={isPending}
-      wrap
-      className="mt-2 max-w-full"
-    >
-      {t("applyPlatformFeeToAll")}
-    </ArtistButton>
+          </>
+        )}
+        {section("danger", <DeleteArtist />)}
+      </div>
+    </SideNavLayout>
   );
 };
 

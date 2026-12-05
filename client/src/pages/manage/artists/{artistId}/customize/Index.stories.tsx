@@ -120,7 +120,13 @@ export const AsOwner: Story = {
     await expect(
       await canvas.findByLabelText("Invite someone by email")
     ).toBeVisible();
-    await expect(canvas.getByText("Artist page termination")).toBeVisible();
+    await expect(canvas.getByText("Close profile page")).toBeVisible();
+    const nav = canvas.getByRole("navigation", {
+      name: "Profile settings sections",
+    });
+    await expect(
+      within(nav).getByRole("link", { name: "Sales" })
+    ).toBeVisible();
   },
 };
 
@@ -145,8 +151,35 @@ export const AsManager: Story = {
       canvas.queryByLabelText("Invite someone by email")
     ).not.toBeInTheDocument();
     await expect(
-      canvas.queryByText("Artist page termination")
+      canvas.queryByText("Close profile page")
     ).not.toBeInTheDocument();
     await expect(canvas.getByLabelText("Display name")).toBeVisible();
+  },
+};
+
+export const AsListenerProfile: Story = {
+  beforeEach: () => {
+    serverArtist = { ...ARTIST, isListenerProfile: true };
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nav = await canvas.findByRole("navigation", {
+      name: "Profile settings sections",
+    });
+    const links = within(nav).getAllByRole("link");
+    await expect(links.map((link) => link.textContent)).toEqual([
+      "Profile",
+      "Look",
+      "Social web",
+      "Delete",
+    ]);
+    await expect(canvas.getByLabelText("Display name")).toBeVisible();
+    await expect(
+      canvas.queryByRole("heading", { name: "Team" })
+    ).not.toBeInTheDocument();
+    await expect(canvas.queryByText("Layout")).not.toBeInTheDocument();
+    await expect(
+      canvas.queryByText("Allow direct messages")
+    ).not.toBeInTheDocument();
   },
 };
