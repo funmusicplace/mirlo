@@ -10,30 +10,23 @@ import {
   createProfile,
   createTrackGroup,
   createUser,
+  createUserTrackGroupPurchase,
 } from "../../utils";
 import { requestApp } from "../utils";
 
 const supportedAt = new Date("2026-06-01");
 
-const purchase = async (userId: number, trackGroupId: number, amount = 500) => {
-  const transaction = await prisma.userTransaction.create({
-    data: { userId, amount, currency: "usd", paymentStatus: "COMPLETED" },
+const purchase = (userId: number, trackGroupId: number, amount = 500) =>
+  createUserTrackGroupPurchase(userId, trackGroupId, {
+    amount,
+    createdAt: supportedAt,
   });
-  return prisma.userTrackGroupPurchase.create({
-    data: {
-      userId,
-      trackGroupId,
-      userTransactionId: transaction.id,
-      createdAt: supportedAt,
-    },
-  });
-};
 
 const putGrid = (
   profileId: number | string,
   accessToken: string,
   body: object,
-  year = 2026
+  year: number | string = 2026
 ) =>
   requestApp
     .put(`manage/profiles/${profileId}/grid/year/${year}`)
@@ -41,13 +34,17 @@ const putGrid = (
     .set("Accept", "application/json")
     .send(body);
 
-const getDraft = (profileId: number, accessToken: string, year = 2026) =>
+const getDraft = (
+  profileId: number,
+  accessToken: string,
+  year: number | string = 2026
+) =>
   requestApp
     .get(`manage/profiles/${profileId}/grid/year/${year}`)
     .set("Cookie", [`jwt=${accessToken}`])
     .set("Accept", "application/json");
 
-const getGrid = (profileId: number | string, year = 2026) =>
+const getGrid = (profileId: number | string, year: number | string = 2026) =>
   requestApp
     .get(`profiles/${profileId}/grid/year/${year}`)
     .set("Accept", "application/json");
@@ -56,10 +53,9 @@ const setUp = async () => {
   const { user: fan, accessToken } = await createUser({
     email: "fan@test.com",
   });
-  const listener = await createProfile(fan.id, { urlSlug: "fan" });
-  await prisma.profile.update({
-    where: { id: listener.id },
-    data: { isListenerProfile: true },
+  const listener = await createProfile(fan.id, {
+    urlSlug: "fan",
+    isListenerProfile: true,
   });
   const { user: artistUser } = await createUser({
     email: "artist@test.com",
@@ -183,6 +179,20 @@ describe("profiles/{id}/grid/year/{year}", () => {
     assert.equal(notSupported.statusCode, 400);
     assert.equal(wrongYear.statusCode, 400);
     assert.equal(wrongKind.statusCode, 400);
+    assert.equal(await prisma.yearGrid.count(), 0);
+  });
+
+  it("rejects a year that isn't a number", async () => {
+    const { accessToken, listener, first } = await setUp();
+    const body = { kind: "ARTISTS", items: [first.id], published: true };
+
+    const put = await putGrid(listener.id, accessToken, body, "soon");
+    const draft = await getDraft(listener.id, accessToken, "soon");
+    const shown = await getGrid(listener.id, "soon");
+
+    assert.equal(put.statusCode, 400);
+    assert.equal(draft.statusCode, 400);
+    assert.equal(shown.statusCode, 400);
     assert.equal(await prisma.yearGrid.count(), 0);
   });
 

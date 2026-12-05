@@ -1,7 +1,7 @@
 import prisma from "@mirlo/prisma";
 import { YearGridKind } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
-import { flatMap, uniq } from "lodash";
+import { difference, flatMap, uniq } from "lodash";
 
 import {
   profileOwnedByLoggedInUser,
@@ -10,17 +10,6 @@ import {
 import { findProfileIdForURLSlug } from "../../../../../../../utils/artist";
 import { AppError } from "../../../../../../../utils/error";
 import { findSupportedProfiles } from "../../../../../../../utils/supportedProfiles";
-
-const parseYear = (req: Request) => {
-  const year = Number(req.params.year);
-  if (!Number.isInteger(year)) {
-    throw new AppError({
-      httpCode: 400,
-      description: '"year" must be an integer',
-    });
-  }
-  return year;
-};
 
 const pathParameters = [
   {
@@ -33,7 +22,7 @@ const pathParameters = [
     in: "path",
     name: "year",
     required: true,
-    type: "string",
+    type: "integer",
   },
 ];
 
@@ -56,10 +45,9 @@ export default function () {
 
   async function GET(req: Request, res: Response, next: NextFunction) {
     try {
-      const year = parseYear(req);
       const grid = await prisma.yearGrid.findFirst({
         where: {
-          year,
+          year: Number(req.params.year),
           profileId: await findProfileIdForURLSlug(req.params.profileId),
         },
       });
@@ -92,7 +80,7 @@ export default function () {
 
   async function PUT(req: Request, res: Response, next: NextFunction) {
     try {
-      const year = parseYear(req);
+      const year = Number(req.params.year);
       const { kind, items, headline, published } = req.body as {
         kind: YearGridKind;
         items: number[];
@@ -116,7 +104,7 @@ export default function () {
           ? supported.map((s) => s.profile.id)
           : flatMap(supported, (s) => s.releases.map((r) => r.trackGroup.id));
       const ids = uniq(items);
-      const unsupported = ids.filter((id) => !allowed.includes(id));
+      const unsupported = difference(ids, allowed);
       if (unsupported.length > 0) {
         throw new AppError({
           httpCode: 400,

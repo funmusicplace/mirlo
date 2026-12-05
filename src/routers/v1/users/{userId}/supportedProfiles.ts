@@ -5,6 +5,14 @@ import { userAuthenticated } from "../../../../auth/passport";
 import { AppError } from "../../../../utils/error";
 import { findSupportedProfiles } from "../../../../utils/supportedProfiles";
 
+const supportSummaryProps = {
+  paid: { type: "boolean" },
+  sources: { type: "array", items: { type: "string" } },
+  plays: { type: "integer" },
+  firstAt: { type: "string", format: "date-time" },
+  lastAt: { type: "string", format: "date-time" },
+};
+
 export default function () {
   const operations = {
     GET: [userAuthenticated, GET],
@@ -17,16 +25,10 @@ export default function () {
       if (userId !== req.user.id) {
         throw new AppError({ httpCode: 403, description: "Forbidden" });
       }
-      const year =
-        req.query.year === undefined ? undefined : Number(req.query.year);
-      if (year !== undefined && !Number.isInteger(year)) {
-        throw new AppError({
-          httpCode: 400,
-          description: '"year" must be an integer',
-        });
-      }
-
-      const results = await findSupportedProfiles(userId, year);
+      const results = await findSupportedProfiles(
+        userId,
+        req.query.year === undefined ? undefined : Number(req.query.year)
+      );
 
       res.json({ results });
     } catch (e) {
@@ -49,6 +51,7 @@ export default function () {
         name: "year",
         required: false,
         type: "string",
+        pattern: "^\\d{4}$",
         description: "Only count support from this calendar year (UTC)",
       },
     ],
@@ -64,22 +67,14 @@ export default function () {
                 type: "object",
                 properties: {
                   profile: { $ref: "#/definitions/Artist" },
-                  paid: { type: "boolean" },
-                  sources: { type: "array", items: { type: "string" } },
-                  plays: { type: "integer" },
-                  firstAt: { type: "string", format: "date-time" },
-                  lastAt: { type: "string", format: "date-time" },
+                  ...supportSummaryProps,
                   releases: {
                     type: "array",
                     items: {
                       type: "object",
                       properties: {
                         trackGroup: { $ref: "#/definitions/TrackGroup" },
-                        paid: { type: "boolean" },
-                        sources: { type: "array", items: { type: "string" } },
-                        plays: { type: "integer" },
-                        firstAt: { type: "string", format: "date-time" },
-                        lastAt: { type: "string", format: "date-time" },
+                        ...supportSummaryProps,
                       },
                     },
                   },

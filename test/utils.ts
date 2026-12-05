@@ -152,11 +152,12 @@ export const createProfile = async (
       urlSlug:
         data?.urlSlug ||
         (data?.name ? slug(data?.name) : `test-artist-${randomUUID()}`),
-      userId: userId,
+      userId,
       enabled: data?.enabled ?? true,
       subscriptionTiers: data?.subscriptionTiers,
       activityPub: data?.activityPub ?? false,
       isLabelProfile: data?.isLabelProfile ?? false,
+      isListenerProfile: data?.isListenerProfile ?? false,
       paymentToUserId: data?.paymentToUserId,
       allowDirectMessages: data?.allowDirectMessages ?? false,
       allowFediverseMentions: data?.allowFediverseMentions ?? true,
@@ -220,7 +221,7 @@ export const createPost = async (
   const post = await prisma.post.create({
     data: {
       title: data?.title ?? "Test title",
-      profileId: profileId,
+      profileId,
       isPublic: data?.isPublic ?? true,
       urlSlug: data?.urlSlug || (data?.title ? slug(data?.title) : "test-post"),
       content: data?.content ?? "The content",
@@ -260,7 +261,7 @@ export const createTier = async (
       defaultAmount: data?.defaultAmount,
       allowVariable: data?.allowVariable,
       name: data?.name ?? "Test title",
-      profileId: profileId,
+      profileId,
       isDefaultTier: data?.isDefaultTier,
       collectAddress: data?.collectAddress,
       platformPercent: data?.platformPercent,
@@ -363,7 +364,7 @@ export const createMerch = async (
       includePurchaseTrackGroupId: data?.includePurchaseTrackGroupId,
       isPublic: data?.isPublic ?? false,
       title: data?.title ?? "Test trackGroup",
-      profileId: profileId,
+      profileId,
       urlSlug: slug(data?.title ?? "test-merch"),
       platformPercent: data?.platformPercent,
     },
@@ -436,6 +437,7 @@ export const createUserTrackGroupPurchase = async (
       userId,
       trackGroupId,
       userTransactionId: transaction.id,
+      createdAt: data?.createdAt,
     },
   });
 
@@ -460,6 +462,7 @@ export const createUserTrackPurchase = async (
       userId,
       trackId,
       transactionId: transaction.id,
+      datePurchased: data?.createdAt,
     },
   });
   return purchase;
@@ -471,7 +474,7 @@ export const createTrackPlay = async (
 ) => {
   const trackPlay = await prisma.trackPlay.create({
     data: {
-      trackId: trackId,
+      trackId,
       userId: data?.userId,
       createdAt: data?.createdAt,
     },
