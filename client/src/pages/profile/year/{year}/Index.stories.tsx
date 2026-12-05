@@ -107,6 +107,9 @@ export const LookBack: Story = {
     await expect(canvas.getByText("0 kept")).toBeInTheDocument();
     await expect(canvas.getByText("Played 31 times")).toBeInTheDocument();
     await expect(canvas.getAllByText("Bought")[0]).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("link", { name: "Change your colors and pictures" })
+    ).toHaveAttribute("href", `/manage/artists/${LISTENER.id}/customize`);
   },
 };
 

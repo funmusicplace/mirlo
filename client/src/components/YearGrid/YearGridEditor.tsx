@@ -236,6 +236,14 @@ const YearGridEditorForm: React.FC<
               className="shadow-lg"
               isLinked={false}
             />
+            <ButtonLink
+              to={`/manage/artists/${profile.id}/customize`}
+              variant="link"
+              size="compact"
+              className="mt-3"
+            >
+              {t("changeLook")}
+            </ButtonLink>
           </aside>
         </div>
       </SideNavLayout>

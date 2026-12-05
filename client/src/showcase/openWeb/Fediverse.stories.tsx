@@ -158,7 +158,7 @@ const SETTINGS_ARTIST: Artist = {
 let serverArtist: Artist = SETTINGS_ARTIST;
 
 /**
- * Artist side: the "Enable The Social Web" toggle on the profile settings
+ * Artist side: the "Make this profile searchable on the social web" toggle on the profile settings
  * page, scrolled into view and switched off. Record flipping it on, then
  * "Save changes" at the bottom of the form.
  */
@@ -213,9 +213,13 @@ export const ArtistEnablesSocialWeb: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const toggle = await canvas.findByText("Enable The Social Web", undefined, {
-      timeout: 5000,
-    });
+    const toggle = await canvas.findByText(
+      "Make this profile searchable on the social web",
+      undefined,
+      {
+        timeout: 5000,
+      }
+    );
     toggle.scrollIntoView({ block: "center" });
   },
 };
