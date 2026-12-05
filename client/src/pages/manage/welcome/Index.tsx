@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import Button from "components/common/Button";
+import ContentPolicyConfirmationText from "components/common/ContentPolicyConfirmationText";
 import FormCheckbox from "components/common/FormCheckbox";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
@@ -124,16 +125,7 @@ function Index() {
               keyName="confirmContentPolicy"
               description={
                 <span>
-                  <Trans
-                    i18nKey="contentPolicyConfirmation"
-                    t={t}
-                    components={{
-                      strong: <strong></strong>,
-                      content: (
-                        <Link to="/pages/content-policy" target="_blank"></Link>
-                      ),
-                    }}
-                  />
+                  <ContentPolicyConfirmationText />
                 </span>
               }
               disabled={step > 0}
@@ -142,13 +134,22 @@ function Index() {
           </FormComponent>
 
           {step === 0 && (
-            <Button
-              isLoading={isLoading}
-              type="submit"
-              endIcon={<FaArrowRight />}
-            >
-              {t("next")}
-            </Button>
+            <>
+              <Button
+                isLoading={isLoading}
+                type="submit"
+                endIcon={<FaArrowRight />}
+              >
+                {t("next")}
+              </Button>
+              <p className="mt-6">
+                <Trans
+                  i18nKey="importProfile"
+                  t={t}
+                  components={{ importLink: <Link to="/manage/import" /> }}
+                />
+              </p>
+            </>
           )}
 
           {steps[step] === "urlSlug" && (

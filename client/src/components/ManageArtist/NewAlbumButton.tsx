@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { once } from "lodash";
 import { v4 as uuid } from "uuid";
 import { ArtistButton } from "components/Artist/ArtistButtons";
+import { TEMPORARY_SLUG_PREFIX } from "../../constants";
 
 interface NewAlbumButtonProps extends React.PropsWithChildren {
   artist: Pick<Artist, "id" | "userId">;
@@ -23,7 +24,7 @@ export function useCreateNewAlbum(artistId: number) {
         const newAlbum = await createTrackGroup({
           trackGroup: {
             title: "",
-            urlSlug: `mi-temp-slug-new-album-${uuid()}`,
+            urlSlug: `${TEMPORARY_SLUG_PREFIX}-new-album-${uuid()}`,
             artistId,
           },
         });

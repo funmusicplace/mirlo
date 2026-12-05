@@ -12,6 +12,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import api from "services/api";
 import { useSnackbar } from "state/SnackbarContext";
+import { sendTrackAudio } from "utils/tracks";
 
 const timeInBetweenUploads = 5000;
 
@@ -372,27 +373,11 @@ export const UploadContextProvider: React.FC<{
         newTrack = response.result;
         setQueue((q) => produceNewStatus(q, firstTrack.t.title, 25));
 
-        const uploadedDirectly = response.uploadUrl
-          ? await fetch(response.uploadUrl, {
-              method: "PUT",
-              body: firstTrack.t.file,
-            })
-              .then((result) => result.ok)
-              .catch((err) => {
-                console.error("Direct upload to storage failed", err);
-                return false;
-              })
-          : false;
-
-        if (uploadedDirectly) {
-          await api.put(`manage/tracks/${newTrack.id}/process`, {
-            source: "upload",
-          });
-        } else {
-          await api.uploadFile(`manage/tracks/${newTrack.id}/audio`, [
-            firstTrack.t.file,
-          ]);
-        }
+        await sendTrackAudio(
+          newTrack.id,
+          firstTrack.t.file,
+          response.uploadUrl
+        );
         if (firstTrack.artwork) {
           enqueueImage({
             name: tTrack("trackImageAlt", { title: firstTrack.t.title }),
