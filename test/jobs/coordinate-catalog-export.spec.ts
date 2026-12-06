@@ -6,7 +6,6 @@ import prisma from "@mirlo/prisma";
 import archiver from "archiver";
 import * as dotenv from "dotenv";
 dotenv.config();
-import JSZip from "jszip";
 import { afterEach, beforeEach, describe, it } from "mocha";
 import sinon from "sinon";
 
@@ -37,6 +36,7 @@ import {
   mockJob,
   seedTrackAudio,
 } from "../utils";
+import { unzip } from "../zip";
 
 const buildBigZip = (content: Buffer) => {
   const archive = archiver("zip", { store: true });
@@ -139,24 +139,19 @@ describe("coordinate-catalog-export job", () => {
     );
     assert.ok(buffer);
     assert.equal(BigInt(buffer.length), catalogExport.archiveSize);
-    const zip = await JSZip.loadAsync(buffer, { checkCRC32: true });
-    const names = Object.keys(zip.files);
+    const zip = await unzip(buffer);
+    const names = [...zip.keys()];
     assert.ok(names.some((name) => name.endsWith(" - Small/1-Song.flac")));
-    assert.ok(
-      (await zip.files["Big - Release/big.bin"].async("nodebuffer")).equals(
-        bigContent
-      )
-    );
-    const bigManifest =
-      await zip.files["Big - Release/multitrack.eno"].async("string");
+    assert.ok(zip.get("Big - Release/big.bin")?.equals(bigContent));
+    const bigManifest = String(zip.get("Big - Release/multitrack.eno"));
     assert.match(bigManifest, /^title: Big$/m);
     const smallFolder = names
       .find((name) => name.endsWith(" - Small/1-Song.flac"))
       ?.split("/")[0];
-    assert.ok(zip.files[`${smallFolder}/multitrack.eno`]);
-    assert.ok(zip.files["Test artist/artist.eno"]);
-    assert.ok(zip.files["site.eno"]);
-    const exported = JSON.parse(await zip.files["mirlo.json"].async("string"));
+    assert.ok(zip.has(`${smallFolder}/multitrack.eno`));
+    assert.ok(zip.has("Test artist/artist.eno"));
+    assert.ok(zip.has("site.eno"));
+    const exported = JSON.parse(String(zip.get("mirlo.json")));
     assert.equal(exported.profile.name, profile.name);
     assert.deepEqual(
       exported.releases.map((release: { folder: string }) => release.folder),

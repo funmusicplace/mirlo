@@ -7,6 +7,7 @@ import type {
   ITag,
 } from "music-metadata";
 import { normalizeArtistName } from "utils/artist";
+import { readZipEntries } from "utils/zip";
 
 import { ACCEPTED_AUDIO } from "./ManageTrackGroup/AlbumFormComponents/ReplaceTrackAudioInput";
 import { DOWNLOADABLE_CONTENT_MIME_TYPES } from "./Merch/DownloadableContent";
@@ -392,21 +393,14 @@ export const extractZipFiles = async (
   zipFile: File
 ): Promise<{ files: File[]; errorMessage?: string }> => {
   try {
-    const JSZip = (await import("jszip")).default;
-    const zip = new JSZip();
-    const loaded = await zip.loadAsync(zipFile);
-
     const files: File[] = [];
 
-    for (const [filename, fileData] of Object.entries(loaded.files)) {
-      // Skip directories and macOS system files
-      if (fileData.dir || filename.includes("__MACOSX")) {
+    for (const entry of await readZipEntries(zipFile)) {
+      if (entry.path.includes("__MACOSX")) {
         continue;
       }
-
-      const blob = await fileData.async("blob");
-      const file = new File([blob], filename, { type: blob.type });
-      files.push(file);
+      const blob = await entry.read();
+      files.push(new File([blob], entry.path, { type: blob.type }));
     }
 
     return { files };
