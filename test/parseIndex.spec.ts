@@ -232,6 +232,46 @@ describe("analyzePathAndGenerateHTML", () => {
       assert.equal(ogTitle, "My Artist");
     });
 
+    it("links back to the profile's http links with rel=me", async () => {
+      const { user } = await createUser({ email: "artist@example.com" });
+      await createProfile(user.id, {
+        name: "My Artist",
+        urlSlug: "test-artist",
+        linksJson: [
+          {
+            url: "https://mastodon.social/@myartist",
+            linkType: "Mastodon",
+            linkLabel: "Mastodon",
+            name: "Mastodon",
+          },
+          {
+            url: "mailto:me@example.com",
+            linkType: "Email",
+            linkLabel: "Email",
+            name: "Email",
+          },
+          {
+            url: "javascript:alert(1)",
+            linkType: "Website",
+            linkLabel: "Site",
+            name: "Site",
+          },
+        ],
+      });
+
+      for (const path of ["/test-artist", "/test-artist/releases"]) {
+        const $ = cheerio.load("<html><head></head></html>");
+        await analyzePathAndGenerateHTML(path, $);
+
+        assert.deepEqual(
+          $('link[rel="me"]')
+            .map((_, el) => $(el).attr("href"))
+            .get(),
+          ["https://mastodon.social/@myartist"]
+        );
+      }
+    });
+
     it("should not describe or hydrate a disabled artist", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
       await createProfile(user.id, {

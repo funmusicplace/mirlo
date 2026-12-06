@@ -155,6 +155,7 @@ export const createProfile = async (
       userId,
       enabled: data?.enabled ?? true,
       subscriptionTiers: data?.subscriptionTiers,
+      linksJson: data?.linksJson,
       activityPub: data?.activityPub ?? false,
       isLabelProfile: data?.isLabelProfile ?? false,
       isListenerProfile: data?.isListenerProfile ?? false,

@@ -144,6 +144,17 @@ const instanceShareImageUrl = (settings: SettingsType, client: Client) => {
   );
 };
 
+const appendRelMeLinks = (
+  $: cheerio.CheerioAPI,
+  links: PrismaJson.ArtistLink[]
+) => {
+  links
+    .filter((link) => /^https?:\/\//i.test(link?.url ?? ""))
+    .forEach((link) => {
+      $("head").append($("<link>").attr({ rel: "me", href: link.url }));
+    });
+};
+
 const buildOpenGraphTags = (
   $: cheerio.CheerioAPI,
   instanceName: string,
@@ -1101,6 +1112,7 @@ export const analyzePathAndGenerateHTML = async (
     });
     if (profile) {
       avatarUrl = resolveProfileImageUrl(profile);
+      appendRelMeLinks($, profile.linksJson);
     }
 
     // Match against route patterns using shared matcher
