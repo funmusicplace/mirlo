@@ -9,8 +9,18 @@ const SortableGridItem: React.FC<{
   showHandle?: boolean;
   handleLabel?: string;
   hideHandleOnTouch?: boolean;
+  dragWholeItem?: boolean;
+  className?: string;
   children: React.ReactNode;
-}> = ({ id, showHandle, handleLabel, hideHandleOnTouch, children }) => {
+}> = ({
+  id,
+  showHandle,
+  handleLabel,
+  hideHandleOnTouch,
+  dragWholeItem,
+  className,
+  children,
+}) => {
   const {
     attributes,
     listeners,
@@ -30,7 +40,8 @@ const SortableGridItem: React.FC<{
       ref={setNodeRef}
       style={style}
       {...attributes}
-      className="relative [&_button]:opacity-0 hover:[&_button]:opacity-100 focus-within:[&_button]:opacity-100 pointer-coarse:[&_button]:opacity-100"
+      {...(dragWholeItem && { ...listeners, "aria-label": handleLabel })}
+      className={`relative [&_button]:opacity-0 hover:[&_button]:opacity-100 focus-within:[&_button]:opacity-100 pointer-coarse:[&_button]:opacity-100 ${className ?? ""}`}
     >
       {showHandle && (
         <ArtistButton

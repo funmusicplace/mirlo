@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, within } from "@storybook/test";
+import { expect, userEvent, waitFor, within } from "@storybook/test";
+import React from "react";
 import { layoutGrid } from "utils/layoutGrid";
 import {
   ARTIST_THEME_PROFILE,
@@ -85,5 +86,48 @@ export const Artists: Story = {
         { ...SHOWCASE_ARTIST, id: 9, name: "Theo Marsh" },
       ],
     },
+  },
+};
+
+/** In the editor: drag a tile, or focus it and use space and the arrow keys */
+export const Rearrange: Story = {
+  render: function Render({ colors, grid: initial, ...props }) {
+    const [grid, setGrid] = React.useState(initial);
+    return (
+      <div
+        className="w-[360px]"
+        style={
+          deriveThemeVariables(
+            colors ?? THEMES.tide,
+            ARTIST_THEME_PROFILE
+          ) as React.CSSProperties
+        }
+      >
+        <YearGridCard
+          {...props}
+          grid={grid}
+          isLinked={false}
+          onReorder={(ids) =>
+            setGrid({
+              ...grid,
+              items: ids.flatMap((id) => grid.items.filter((i) => i.id === id)),
+            } as YearGrid)
+          }
+        />
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const moveButtons = () => canvas.getAllByRole("button", { name: /^Move/ });
+    const first = moveButtons()[0];
+    const firstLabel = first.getAttribute("aria-label");
+    first.focus();
+    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{ArrowRight}");
+    await userEvent.keyboard(" ");
+    await waitFor(() =>
+      expect(moveButtons()[1]).toHaveAttribute("aria-label", firstLabel)
+    );
   },
 };

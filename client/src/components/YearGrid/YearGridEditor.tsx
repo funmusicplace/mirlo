@@ -235,7 +235,9 @@ const YearGridEditorForm: React.FC<
               profile={profile}
               className="shadow-lg"
               isLinked={false}
+              onReorder={setKeptIds}
             />
+            <p className="mt-2 mb-0 text-sm">{t("dragTiles")}</p>
             <ButtonLink
               to={`/manage/artists/${profile.id}/customize`}
               variant="link"
