@@ -150,9 +150,15 @@ export const ThirtyAlbums: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: /2\. Sort/ })
     );
+    const preview = await canvas.findByRole("complementary", {
+      name: "Preview",
+    });
     await expect(
-      await canvas.findAllByRole("button", { name: /^Move / })
+      within(preview).getAllByRole("button", { name: /^Move / })
     ).toHaveLength(30);
+    await expect(
+      canvas.getAllByRole("button", { name: /^Move / })
+    ).toHaveLength(60);
   },
 };
 

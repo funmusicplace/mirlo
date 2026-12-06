@@ -1,23 +1,27 @@
+import { DndContext } from "@dnd-kit/core";
+import { SortableContext } from "@dnd-kit/sortable";
+import SortableGridItem from "components/common/SortableGridItem";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getArtistUrl, getReleaseUrl } from "utils/artist";
 import { GRID_HEIGHT_TO_WIDTH, heightOf } from "utils/layoutGrid";
+import useSortableReorder from "utils/useSortableReorder";
 
-type Tile = { key: number; to: string; src?: string; label: string };
+type Tile = { id: number; to: string; src?: string; label: string };
 
 const useTiles = (grid: YearGrid): Tile[] => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   if (grid.kind === "ARTISTS") {
     return grid.items.map((artist) => ({
-      key: artist.id,
+      id: artist.id,
       to: getArtistUrl(artist),
       src: artist.avatar?.sizes?.[600],
       label: artist.name,
     }));
   }
   return grid.items.map((release) => ({
-    key: release.id,
+    id: release.id,
     to: getReleaseUrl(release.artist, release),
     src: release.cover?.sizes?.[600],
     label: t("releaseAlt", {
@@ -34,7 +38,9 @@ const YearGridTile: React.FC<{
   tile: Tile;
   perRow: number;
   isLinked: boolean;
-}> = ({ tile, perRow, isLinked }) => {
+  isSortable?: boolean;
+}> = ({ tile, perRow, isLinked, isSortable }) => {
+  const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const content = tile.src ? (
     <img
       src={tile.src}
@@ -53,14 +59,51 @@ const YearGridTile: React.FC<{
       className="aspect-square p-[0.75cqw]"
       style={{ width: `${100 / perRow}%` }}
     >
-      {isLinked ? (
+      {isSortable && (
+        <SortableGridItem
+          id={tile.id}
+          dragWholeItem
+          handleLabel={t("move", { name: tile.label })}
+          className="h-full w-full cursor-grab touch-none"
+        >
+          <div className={tileClass}>{content}</div>
+        </SortableGridItem>
+      )}
+      {!isSortable && isLinked && (
         <Link to={tile.to} className={tileClass}>
           {content}
         </Link>
-      ) : (
-        <div className={tileClass}>{content}</div>
       )}
+      {!isSortable && !isLinked && <div className={tileClass}>{content}</div>}
     </li>
+  );
+};
+
+const SortableTiles: React.FC<{
+  tiles: Tile[];
+  perRow: number[];
+  onReorder: (ids: number[]) => void;
+}> = ({ tiles, perRow, onReorder }) => {
+  const {
+    items = [],
+    sensors,
+    onDragEnd,
+  } = useSortableReorder(tiles, async (ids) => onReorder(ids));
+
+  return (
+    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+      <SortableContext items={items}>
+        {items.map((tile, index) => (
+          <YearGridTile
+            key={tile.id}
+            tile={tile}
+            perRow={perRow[index]}
+            isLinked={false}
+            isSortable
+          />
+        ))}
+      </SortableContext>
+    </DndContext>
   );
 };
 
@@ -69,7 +112,8 @@ const YearGridCard: React.FC<{
   profile: Pick<Artist, "name" | "urlSlug" | "id" | "avatar">;
   className?: string;
   isLinked?: boolean;
-}> = ({ grid, profile, className, isLinked = true }) => {
+  onReorder?: (ids: number[]) => void;
+}> = ({ grid, profile, className, isLinked = true, onReorder }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const tiles = useTiles(grid);
 
@@ -102,14 +146,22 @@ const YearGridCard: React.FC<{
           className="m-0 flex list-none flex-wrap p-[0.75cqw]"
           style={{ width: `${width * 100}%` }}
         >
-          {tiles.map((tile, index) => (
-            <YearGridTile
-              key={tile.key}
-              tile={tile}
-              perRow={perRow[index]}
-              isLinked={isLinked}
+          {onReorder ? (
+            <SortableTiles
+              tiles={tiles}
+              perRow={perRow}
+              onReorder={onReorder}
             />
-          ))}
+          ) : (
+            tiles.map((tile, index) => (
+              <YearGridTile
+                key={tile.id}
+                tile={tile}
+                perRow={perRow[index]}
+                isLinked={isLinked}
+              />
+            ))
+          )}
         </ul>
       </div>
     </figure>

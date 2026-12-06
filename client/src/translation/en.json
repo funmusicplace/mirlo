@@ -3470,6 +3470,7 @@
     "sortMostPlayed": "Most played",
     "sortFirstFound": "First found",
     "sortMostRecent": "Most recent",
-    "changeLook": "Change your colors and pictures"
+    "changeLook": "Change your colors and pictures",
+    "dragTiles": "Drag the pictures to rearrange them."
   }
 }
