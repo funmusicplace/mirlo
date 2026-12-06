@@ -2598,6 +2598,7 @@
     "showInTheURL": "What should the artist page's URL be?",
     "thisWillLookLikeURL": "Preview of URL: <span>{{ url }}</span>.",
     "looksGood": "Looks good!",
+    "addPictures": "Add a profile picture and a background image. You can also do this later.",
     "customizeYourPage": "Customize what the artist page will look like.",
     "next": "Next",
     "takeMeToTheArtistPage": "Skip this! Take me to the new artist page.",

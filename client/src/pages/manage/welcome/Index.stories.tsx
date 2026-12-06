@@ -35,7 +35,8 @@ const welcomeHandlers = [
 
 /**
  * The new-artist onboarding at /manage/welcome: pick a name (which creates the
- * artist), then choose the URL slug before customizing or viewing the page.
+ * artist), choose the URL slug, then add pictures before customizing or
+ * viewing the page.
  */
 const meta = {
   title: "Features/Artist management/Welcome",
@@ -86,14 +87,10 @@ export const UrlSlugStep: Story = {
   },
 };
 
-export const SavesEditedSlugBeforeCustomizing: Story = {
+export const SavesEditedSlug: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await createArtistAndEditSlug(canvasElement);
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Customize what the artist page will look like.",
-      })
-    );
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
     await waitFor(() =>
       expect(savedArtistBodies).toEqual([
         { name: "Foo Bar", urlSlug: "foobar", federatedStreaming: false },
@@ -102,19 +99,26 @@ export const SavesEditedSlugBeforeCustomizing: Story = {
   },
 };
 
-export const SavesEditedSlugBeforeSkipping: Story = {
+export const PicturesStep: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await createArtistAndEditSlug(canvasElement);
-    await userEvent.click(
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+    await expect(
+      await canvas.findByText("Profile picture")
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByLabelText("First, what's your public artist name?")
+    ).not.toBeInTheDocument();
+    await expect(
+      canvas.getByRole("button", {
+        name: "Customize what the artist page will look like.",
+      })
+    ).toBeInTheDocument();
+    await expect(
       canvas.getByRole("button", {
         name: "Skip this! Take me to the new artist page.",
       })
-    );
-    await waitFor(() =>
-      expect(savedArtistBodies).toEqual([
-        { name: "Foo Bar", urlSlug: "foobar", federatedStreaming: false },
-      ])
-    );
+    ).toBeInTheDocument();
   },
 };
 
@@ -122,11 +126,7 @@ export const SavesFederatedStreamingOptIn: Story = {
   play: async ({ canvasElement }) => {
     const canvas = await createArtistAndEditSlug(canvasElement);
     await userEvent.click(canvas.getByRole("switch", { name: "Discovery" }));
-    await userEvent.click(
-      canvas.getByRole("button", {
-        name: "Customize what the artist page will look like.",
-      })
-    );
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
     await waitFor(() =>
       expect(savedArtistBodies).toEqual([
         { name: "Foo Bar", urlSlug: "foobar", federatedStreaming: true },
