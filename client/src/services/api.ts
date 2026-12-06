@@ -1,6 +1,9 @@
 import { API_ROOT } from "../constants";
 // import APIInstance from "@mirlo/mirlo-api-client";
-import APIInstance, { APIResponseError } from "./APIInstance";
+import APIInstance, {
+  APIResponseError,
+  LoginExpiredError,
+} from "./APIInstance";
 
 const api = APIInstance(
   API_ROOT?.replace(" ", "") ?? "",
@@ -8,4 +11,4 @@ const api = APIInstance(
 );
 
 export default api;
-export { APIResponseError };
+export { APIResponseError, LoginExpiredError };

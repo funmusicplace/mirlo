@@ -216,7 +216,7 @@ export const listSeparators = (count: number, locale?: string) =>
         .filter((part) => part.type === "literal")
         .map((part) => part.value);
 
-const formatNameList = (names: string[], locale?: string) =>
+export const formatNameList = (names: string[], locale?: string) =>
   names.length < 2 ? (names[0] ?? "") : getListFormatter(locale).format(names);
 
 export const getArtistLinkUrl = (link: ArtistLink) => {

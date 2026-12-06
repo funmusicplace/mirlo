@@ -3,6 +3,7 @@ import { ArtistButton } from "components/Artist/ArtistButtons";
 import FormComponent from "components/common/FormComponent";
 import Pill from "components/common/Pill";
 import { SelectEl } from "components/common/Select";
+import { ArtistFormSection } from "pages/manage/artists/{artistId}/customize/Index";
 import { querySubscriptionPayouts, useUpdateArtistMutation } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -65,51 +66,53 @@ const ArtistPaymentReceiver: React.FC<{ artist: Artist }> = ({ artist }) => {
   }
 
   return (
-    <FormComponent>
-      <label htmlFor="select-artist-payment-receiver">
-        {t("artistPaymentReceiver")}
-      </label>
-      <small className="block mb-2">{t("artistPaymentReceiverHint")}</small>
-      <SubscriptionPayoutsWarning artistId={artist.id} />
-      {currentReceiver && (
-        <Pill variant="tint">
-          {currentReceiver.labelUser.artists?.[0]?.name ??
-            currentReceiver.labelUser.name}{" "}
-          <ArtistButton
-            variant="dashed"
-            startIcon={<FaTimes />}
-            isLoading={isPending}
-            onClick={() => setReceiver(null)}
-          />
-        </Pill>
-      )}
-      {!currentReceiver && (
-        <div className="flex flex-wrap gap-2 items-center">
-          <SelectEl
-            id="select-artist-payment-receiver"
-            className="w-auto!"
-            value={chosenLabelUserId}
-            onChange={(e) => setChosenLabelUserId(e.target.value)}
-          >
-            <option value="">{t("chooseALabel")}</option>
-            {approvedLabels.map((al) => (
-              <option value={al.labelUserId} key={al.labelUserId}>
-                {al.labelUser.artists?.[0]?.name ?? al.labelUser.name}
-              </option>
-            ))}
-          </SelectEl>
-          <ArtistButton
-            type="button"
-            variant="outlined"
-            disabled={!chosenLabelUserId}
-            isLoading={isPending}
-            onClick={() => setReceiver(Number(chosenLabelUserId))}
-          >
-            {t("savePaymentReceiver")}
-          </ArtistButton>
-        </div>
-      )}
-    </FormComponent>
+    <ArtistFormSection>
+      <FormComponent>
+        <label htmlFor="select-artist-payment-receiver">
+          {t("artistPaymentReceiver")}
+        </label>
+        <small className="block mb-2">{t("artistPaymentReceiverHint")}</small>
+        <SubscriptionPayoutsWarning artistId={artist.id} />
+        {currentReceiver && (
+          <Pill variant="tint">
+            {currentReceiver.labelUser.artists?.[0]?.name ??
+              currentReceiver.labelUser.name}{" "}
+            <ArtistButton
+              variant="dashed"
+              startIcon={<FaTimes />}
+              isLoading={isPending}
+              onClick={() => setReceiver(null)}
+            />
+          </Pill>
+        )}
+        {!currentReceiver && (
+          <div className="flex flex-wrap gap-2 items-center">
+            <SelectEl
+              id="select-artist-payment-receiver"
+              className="w-auto!"
+              value={chosenLabelUserId}
+              onChange={(e) => setChosenLabelUserId(e.target.value)}
+            >
+              <option value="">{t("chooseALabel")}</option>
+              {approvedLabels.map((al) => (
+                <option value={al.labelUserId} key={al.labelUserId}>
+                  {al.labelUser.artists?.[0]?.name ?? al.labelUser.name}
+                </option>
+              ))}
+            </SelectEl>
+            <ArtistButton
+              type="button"
+              variant="outlined"
+              disabled={!chosenLabelUserId}
+              isLoading={isPending}
+              onClick={() => setReceiver(Number(chosenLabelUserId))}
+            >
+              {t("savePaymentReceiver")}
+            </ArtistButton>
+          </div>
+        )}
+      </FormComponent>
+    </ArtistFormSection>
   );
 };
 

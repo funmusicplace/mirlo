@@ -639,6 +639,239 @@ describe("manage/trackGroups/{trackGroupId}", () => {
       assert.equal(notifications.length, 1);
     });
 
+    const setupQuietRelease = async (
+      email: string,
+      data: Parameters<typeof createTrackGroup>[1],
+      autoPurchaseAlbums = false
+    ) => {
+      const { user, accessToken } = await createUser({ email });
+      const profile = await createProfile(user.id);
+      const trackGroup = await createTrackGroup(profile.id, data);
+      const tier = await prisma.profileSubscriptionTier.create({
+        data: { profileId: profile.id, name: "Tier", autoPurchaseAlbums },
+      });
+      const { user: follower } = await createUser({
+        email: `follower-${email}`,
+      });
+      await prisma.profileUserSubscription.create({
+        data: {
+          userId: follower.id,
+          profileSubscriptionTierId: tier.id,
+          amount: 10,
+          stripeSubscriptionKey: `sub-${email}`,
+        },
+      });
+      const put = (body: object) =>
+        requestApp
+          .put(`manage/trackGroups/${trackGroup.id}`)
+          .send(body)
+          .set("Cookie", [`jwt=${accessToken}`])
+          .set("Accept", "application/json");
+      const notifications = () =>
+        prisma.notification.count({ where: { trackGroupId: trackGroup.id } });
+      const grants = () =>
+        prisma.userTrackGroupPurchase.count({
+          where: { trackGroupId: trackGroup.id },
+        });
+      return { trackGroup, accessToken, put, notifications, grants };
+    };
+
+    it("should never notify followers about a release published with notifyFollowers false", async () => {
+      const { trackGroup, put, notifications } = await setupQuietRelease(
+        "artist-quiet@example.com",
+        { publishedAt: null, isPublic: true }
+      );
+
+      const response = await put({
+        publishedAt: new Date("2024-01-01").toISOString(),
+        notifyFollowers: false,
+      });
+      assert.equal(response.status, 200);
+      await put({ isPublic: false });
+      await put({ isPublic: true });
+
+      const updated = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.ok(updated.notifiedFollowersAt);
+      assert.equal(await notifications(), 0);
+    });
+
+    it("should ignore notifyFollowers false when the request doesn't publish the release", async () => {
+      const { trackGroup, put } = await setupQuietRelease(
+        "artist-quiet-draft@example.com",
+        { publishedAt: null }
+      );
+
+      assert.equal((await put({ notifyFollowers: false })).status, 200);
+
+      const updated = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.equal(updated.notifiedFollowersAt, null);
+    });
+
+    it("should announce and grant an unlisted release once it is made public", async () => {
+      const { trackGroup, put, grants } = await setupQuietRelease(
+        "artist-quiet-unlisted@example.com",
+        { publishedAt: null, isPublic: false },
+        true
+      );
+
+      await put({
+        publishedAt: new Date("2024-01-01").toISOString(),
+        notifyFollowers: false,
+        grantToSubscribers: true,
+      });
+      const unlisted = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.equal(unlisted.notifiedFollowersAt, null);
+
+      await put({ isPublic: true });
+
+      const updated = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.ok(updated.notifiedFollowersAt);
+      assert.equal(await grants(), 1);
+    });
+
+    it("should ignore notifyFollowers false on a release published before", async () => {
+      const { trackGroup, put } = await setupQuietRelease(
+        "artist-quiet-published@example.com",
+        { publishedAt: new Date("2024-01-01"), isPublic: false }
+      );
+
+      await put({
+        publishedAt: new Date("2024-01-01").toISOString(),
+        isPublic: true,
+        notifyFollowers: false,
+      });
+
+      const updated = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.ok(updated.notifiedFollowersAt);
+      assert.equal(
+        await prisma.notification.count({
+          where: { trackGroupId: trackGroup.id },
+        }),
+        1
+      );
+    });
+
+    it("should date a quiet release that has no release date on its publication", async () => {
+      const { trackGroup, put } = await setupQuietRelease(
+        "artist-quiet-date@example.com",
+        { publishedAt: null, releaseDate: null }
+      );
+
+      await put({
+        publishedAt: new Date("2024-01-01").toISOString(),
+        notifyFollowers: false,
+      });
+
+      const updated = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.equal(
+        updated.releaseDate?.toISOString(),
+        new Date("2024-01-01").toISOString()
+      );
+      assert.ok(updated.notifiedFollowersAt);
+    });
+
+    it("should leave a quiet release out of auto-purchase tiers", async () => {
+      const { trackGroup, put, grants } = await setupQuietRelease(
+        "artist-quiet-tiers@example.com",
+        { publishedAt: null, isPublic: false },
+        true
+      );
+
+      await put({
+        publishedAt: new Date("2024-01-01").toISOString(),
+        isPublic: true,
+        notifyFollowers: false,
+      });
+
+      const updated = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.ok(updated.notifiedFollowersAt);
+      assert.equal(await grants(), 0);
+    });
+
+    it("should grant a quiet release to auto-purchase tiers with grantToSubscribers", async () => {
+      const { put, grants, notifications } = await setupQuietRelease(
+        "artist-quiet-grant@example.com",
+        { publishedAt: null },
+        true
+      );
+
+      await put({
+        publishedAt: new Date("2024-01-01").toISOString(),
+        notifyFollowers: false,
+        grantToSubscribers: true,
+      });
+
+      assert.equal(await grants(), 1);
+      assert.equal(await notifications(), 0);
+    });
+
+    it("should grant a quiet release dated a few seconds ahead by the browser", async () => {
+      const { trackGroup, put, grants } = await setupQuietRelease(
+        "artist-quiet-ahead@example.com",
+        { publishedAt: null },
+        true
+      );
+
+      await put({
+        publishedAt: new Date(Date.now() + 60 * 1000).toISOString(),
+        notifyFollowers: false,
+        grantToSubscribers: true,
+      });
+
+      const updated = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.ok(updated.publishedAt && updated.publishedAt <= new Date());
+      assert.equal(await grants(), 1);
+    });
+
+    it("should ignore notifyFollowers false on a release scheduled in the future", async () => {
+      const { trackGroup, put } = await setupQuietRelease(
+        "artist-quiet-scheduled@example.com",
+        { publishedAt: null }
+      );
+
+      await put({
+        publishedAt: new Date(Date.now() + 86400000).toISOString(),
+        notifyFollowers: false,
+      });
+
+      const updated = await prisma.trackGroup.findUniqueOrThrow({
+        where: { id: trackGroup.id },
+      });
+      assert.equal(updated.notifiedFollowersAt, null);
+    });
+
+    it("should reject a notifyFollowers that isn't a boolean", async () => {
+      const { user, accessToken } = await createUser({
+        email: "artist-quiet-string@example.com",
+      });
+      const profile = await createProfile(user.id);
+      const trackGroup = await createTrackGroup(profile.id);
+
+      const response = await requestApp
+        .put(`manage/trackGroups/${trackGroup.id}`)
+        .send({ notifyFollowers: "false" })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.status, 400);
+    });
+
     it("should find a new slug for a trackGroup", async () => {
       const { user, accessToken } = await createUser({ email: "test@testcom" });
       const profile = await createProfile(user.id);
@@ -661,7 +894,7 @@ describe("manage/trackGroups/{trackGroupId}", () => {
         .set("Accept", "application/json");
 
       assert.equal(response.status, 200);
-      assert.equal(response.body.result.urlSlug, "a-title-1");
+      assert.equal(response.body.result.urlSlug, "a-title-2");
     });
 
     it("should update coverImageAlt on a track group", async () => {

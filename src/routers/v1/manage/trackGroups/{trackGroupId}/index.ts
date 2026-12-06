@@ -9,6 +9,7 @@ import {
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
+import { logger } from "../../../../../logger";
 import { processSingleTrackGroup } from "../../../../../serializers/trackGroup";
 import { clearTrackGroupDownloads } from "../../../../../utils/downloadCache";
 import { AppError } from "../../../../../utils/error";
@@ -20,6 +21,9 @@ import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
 import {
   deleteTrackGroup,
   finalizeTrackGroupPublication,
+  findFreeTrackGroupSlug,
+  grantReleaseToAutoPurchaseTiers,
+  isTrackGroupSlugTaken,
   trackGroupSingleInclude,
   assertValidTrackGroupArtists,
   updateTrackGroupArtists,
@@ -28,6 +32,74 @@ import {
 type Params = {
   trackGroupId: string;
   userId: string;
+};
+
+const assertOptionalBooleans = (
+  data: Record<string, unknown>,
+  keys: string[]
+) => {
+  for (const key of keys) {
+    if (data[key] !== undefined && typeof data[key] !== "boolean") {
+      throw new AppError({
+        httpCode: 400,
+        description: `${key} must be a boolean`,
+      });
+    }
+  }
+};
+
+const CLIENT_CLOCK_TOLERANCE_MS = 5 * 60 * 1000;
+
+const shouldSilenceFollowers = (
+  notifyFollowers: unknown,
+  existing: {
+    notifiedFollowersAt: Date | null;
+    publishedAt: Date | null;
+    isPublic: boolean;
+  },
+  updated: { publishedAt?: string | Date | null; isPublic?: boolean }
+) =>
+  notifyFollowers === false &&
+  !existing.notifiedFollowersAt &&
+  !existing.publishedAt &&
+  (updated.isPublic ?? existing.isPublic) &&
+  !!updated.publishedAt &&
+  new Date(updated.publishedAt).getTime() <=
+    Date.now() + CLIENT_CLOCK_TOLERANCE_MS;
+
+const quietPublishedAt = (
+  silenceFollowers: boolean,
+  publishedAt: string | Date | null | undefined
+) =>
+  silenceFollowers && publishedAt && new Date(publishedAt) > new Date()
+    ? new Date()
+    : publishedAt;
+
+const isPublicationToFinalize = (
+  existing: { isPublic: boolean },
+  updated: { isPublic: boolean; publishedAt: Date | null },
+  silenceFollowers: boolean
+) =>
+  !!updated.publishedAt &&
+  updated.publishedAt <= new Date() &&
+  (silenceFollowers || (!existing.isPublic && updated.isPublic));
+
+const grantQuietReleaseIfAsked = async (
+  silenceFollowers: boolean,
+  grantToSubscribers: unknown,
+  trackGroupId: number
+) => {
+  if (silenceFollowers && grantToSubscribers === true) {
+    try {
+      await grantReleaseToAutoPurchaseTiers(trackGroupId, {
+        emailSubscribers: false,
+      });
+    } catch (e) {
+      logger.error(
+        `PUT trackGroup: failed to grant trackGroup ${trackGroupId} to auto-purchase tiers: ${e}`
+      );
+    }
+  }
 };
 
 const resolveTargetProfileId = async (
@@ -81,24 +153,6 @@ const resolveTargetProfileId = async (
   }
 
   return destination.id;
-};
-
-const findNewSlug = async (
-  slug: string,
-  counter: number,
-  profileId: number
-): Promise<string> => {
-  const verifySlug = await prisma.trackGroup.findFirst({
-    where: {
-      urlSlug: `${slug}`,
-      profileId: profileId,
-    },
-  });
-  if (verifySlug) {
-    return await findNewSlug(`${slug}-${counter + 1}`, counter + 1, profileId);
-  } else {
-    return slug;
-  }
 };
 
 export default function () {
@@ -162,12 +216,11 @@ export default function () {
     try {
       assertValidTrackGroupArtists(data.trackGroupArtists);
 
-      if (data.isPublic !== undefined && typeof data.isPublic !== "boolean") {
-        throw new AppError({
-          httpCode: 400,
-          description: "isPublic must be a boolean",
-        });
-      }
+      assertOptionalBooleans(data, [
+        "isPublic",
+        "notifyFollowers",
+        "grantToSubscribers",
+      ]);
 
       for (const key of [
         "minPrice",
@@ -297,24 +350,21 @@ export default function () {
         (movingToNewProfile || slugToCheck !== existingTrackGroup.urlSlug)
       ) {
         newValues.urlSlug = slugToCheck;
-        const slugConflict = await prisma.trackGroup.findFirst({
-          where: {
-            profileId: targetProfileId,
-            urlSlug: slugToCheck,
-            id: { not: Number(trackGroupId) },
-            deletedAt: null,
-          },
-        });
-        if (slugConflict) {
+        if (
+          await isTrackGroupSlugTaken(
+            slugToCheck,
+            targetProfileId,
+            Number(trackGroupId)
+          )
+        ) {
           if (!movingToNewProfile) {
             throw new AppError({
               httpCode: 400,
               description: "Can't re-use URL for existing album",
             });
           }
-          newValues.urlSlug = await findNewSlug(
+          newValues.urlSlug = await findFreeTrackGroupSlug(
             slugToCheck,
-            0,
             targetProfileId
           );
         }
@@ -354,11 +404,22 @@ export default function () {
         });
       }
 
+      const silenceFollowers = shouldSilenceFollowers(
+        data.notifyFollowers,
+        existingTrackGroup,
+        newValues
+      );
+      newValues.publishedAt = quietPublishedAt(
+        silenceFollowers,
+        newValues.publishedAt
+      );
+
       await prisma.trackGroup.updateMany({
         where: { id: Number(trackGroupId) },
         data: {
           ...newValues,
           ...(movingToNewProfile ? { profileId: targetProfileId } : {}),
+          ...(silenceFollowers ? { notifiedFollowersAt: new Date() } : {}),
         },
       });
 
@@ -366,6 +427,12 @@ export default function () {
         Number(trackGroupId),
         data.trackGroupArtists,
         Number(req.user?.id)
+      );
+
+      await grantQuietReleaseIfAsked(
+        silenceFollowers,
+        data.grantToSubscribers,
+        Number(trackGroupId)
       );
 
       if (movingToNewProfile && existingTrackGroup.fundraiserId) {
@@ -380,13 +447,14 @@ export default function () {
         include: { trackGroupArtists: trackGroupArtistsInclude, profile: true },
       });
 
-      const isPublishedNow =
-        trackGroup?.publishedAt && trackGroup.publishedAt <= new Date();
-      const flippedToPublic =
-        existingTrackGroup.isPublic === false &&
-        trackGroup?.isPublic === true &&
-        isPublishedNow;
-      if (flippedToPublic && trackGroup?.publishedAt) {
+      if (
+        trackGroup?.publishedAt &&
+        isPublicationToFinalize(
+          existingTrackGroup,
+          trackGroup,
+          silenceFollowers
+        )
+      ) {
         trackGroup = await finalizeTrackGroupPublication(
           trackGroup,
           trackGroup.publishedAt
@@ -398,7 +466,10 @@ export default function () {
         if (slug === "") {
           slug = "blank";
         }
-        const newSlug = await findNewSlug(slug, 0, trackGroup.profileId);
+        const newSlug = await findFreeTrackGroupSlug(
+          slug,
+          trackGroup.profileId
+        );
         await prisma.trackGroup.update({
           where: { id: trackGroup.id },
           data: {
@@ -452,6 +523,8 @@ export default function () {
       {
         in: "body",
         name: "trackGroup",
+        description:
+          "Also accepts notifyFollowers: false, for back catalogue rather than a new release. It only applies in the request that first publishes a public release with a publishedAt in the past: the release is then marked as already announced, so it never notifies followers, never goes to ActivityPub and is not granted to auto-purchase subscription tiers, unless grantToSubscribers: true is sent along, which grants it to those tiers right away, without emailing their subscribers. Elsewhere it is ignored.",
         schema: {
           $ref: "#/definitions/TrackGroup",
         },

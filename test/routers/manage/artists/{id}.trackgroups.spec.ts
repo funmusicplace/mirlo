@@ -359,6 +359,49 @@ describe("manage/artists/{artistId}/trackGroups", () => {
       );
     });
 
+    it("should fail to POST an album over the slug of a deleted one", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const artist = await createArtist(user.id);
+      const trackGroup = await createTrackGroup(artist.id, {
+        urlSlug: "a-title",
+      });
+      await prisma.trackGroup.delete({ where: { id: trackGroup.id } });
+
+      const response = await requestApp
+        .post(`manage/artists/${artist.id}/trackGroups`)
+        .send({ title: "A title", urlSlug: "a-title" })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+      assert.equal(response.status, 400);
+    });
+
+    it("should POST an imported album with a free slug and record its origin", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const artist = await createArtist(user.id);
+      await createTrackGroup(artist.id, { urlSlug: "a-title" });
+      const deleted = await createTrackGroup(artist.id, {
+        urlSlug: "a-title-2",
+      });
+      await prisma.trackGroup.delete({ where: { id: deleted.id } });
+
+      const response = await requestApp
+        .post(`manage/artists/${artist.id}/trackGroups`)
+        .send({
+          title: "A title",
+          urlSlug: "a-title",
+          importOrigin: "faircamp:site/a-title",
+        })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+      assert.equal(response.status, 200);
+      assert.equal(response.body.result.urlSlug, "a-title-3");
+
+      const imported = await prisma.importedRelease.findUnique({
+        where: { trackGroupId: response.body.result.id },
+      });
+      assert.equal(imported?.origin, "faircamp:site/a-title");
+    });
+
     it("should POST an album with an empty string title", async () => {
       const { user, accessToken } = await createUser({ email: "test@testcom" });
       const artist = await createArtist(user.id);
