@@ -1,4 +1,4 @@
-const GRID_HEIGHT_TO_WIDTH = 4 / 3;
+export const GRID_HEIGHT_TO_WIDTH = 4 / 3;
 
 const splitIntoRows = (count: number, rowCount: number) => {
   const base = Math.floor(count / rowCount);
@@ -9,7 +9,7 @@ const splitIntoRows = (count: number, rowCount: number) => {
   ] as number[];
 };
 
-const heightOf = (rows: number[]) =>
+export const heightOf = (rows: number[]) =>
   rows.reduce((height, tiles) => height + 1 / tiles, 0);
 
 export const layoutGrid = (count: number): number[] => {
