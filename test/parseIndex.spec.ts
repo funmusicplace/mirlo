@@ -396,6 +396,49 @@ describe("analyzePathAndGenerateHTML", () => {
       assert(ogTitle?.includes("releases"));
     });
 
+    it("describes a published year grid with its headline", async () => {
+      const { user } = await createUser({ email: "fan@example.com" });
+      const listener = await createProfile(user.id, {
+        name: "Fan",
+        urlSlug: "fan",
+        isListenerProfile: true,
+      });
+      const grid = await prisma.yearGrid.create({
+        data: {
+          profileId: listener.id,
+          year: 2026,
+          headline: "Tapes and tides",
+          publishedAt: new Date(),
+        },
+      });
+
+      const tags = async (path: string) => {
+        const $ = cheerio.load("<html><head></head></html>");
+        await analyzePathAndGenerateHTML(path, $);
+        return {
+          title: $('meta[property="og:title"]').attr("content"),
+          url: $('meta[property="og:url"]').attr("content"),
+        };
+      };
+
+      const published = await tags("/fan/2026");
+      assert.equal(published.title, "Tapes and tides");
+      assert.ok(published.url?.endsWith("/fan/2026"));
+
+      await prisma.yearGrid.update({
+        where: { id: grid.id },
+        data: { headline: null },
+      });
+      assert.equal((await tags("/fan/2026")).title, "My 2026 in music");
+
+      assert.equal((await tags("/fan/2025")).title, undefined);
+      await prisma.yearGrid.update({
+        where: { id: grid.id },
+        data: { publishedAt: null },
+      });
+      assert.equal((await tags("/fan/2026")).title, undefined);
+    });
+
     it("should handle artist/posts route listing all posts", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
       await createProfile(user.id, {

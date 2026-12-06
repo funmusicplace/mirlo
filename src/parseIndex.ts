@@ -817,6 +817,40 @@ const handleProfileReleases: RouteHandler<ProfileReleasesParams> = async ({
   });
 };
 
+type YearGridParams = { profileSlug: string; year: number };
+const handleYearGrid: RouteHandler<YearGridParams> = async ({
+  $,
+  client,
+  instanceName,
+  defaultImageUrl,
+  avatarUrl,
+  params: { profileSlug, year },
+}) => {
+  const grid = await prisma.yearGrid.findFirst({
+    where: {
+      year,
+      publishedAt: { not: null },
+      profile: {
+        ...whereForVisibleProfile(),
+        urlSlug: profileSlug,
+        isListenerProfile: true,
+      },
+    },
+    include: { profile: { select: { name: true, urlSlug: true } } },
+  });
+  if (!grid) return;
+
+  const profileName = grid.profile.name || grid.profile.urlSlug;
+  buildOpenGraphTags($, instanceName, {
+    title: grid.headline ?? `My ${year} in music`,
+    description: `${profileName}'s ${year} in music on ${instanceName}`,
+    url: `${client.applicationUrl}/${grid.profile.urlSlug}/${year}`,
+    imageUrl: avatarUrl,
+    profileName,
+    defaultImageUrl,
+  });
+};
+
 type AuthPageType = "login" | "signup";
 type AuthParams = { pageType: AuthPageType };
 const handleAuthPage: RouteHandler<AuthParams> = async ({
@@ -936,6 +970,26 @@ const handleTrackGroupWidget: RouteHandler<TrackGroupWidgetParams> = async ({
   }
 };
 
+const routeHandlers: {
+  [K in MatchedRoute["type"]]: RouteHandler<Extract<MatchedRoute, { type: K }>>;
+} = {
+  releases: handleReleasesPage,
+  auth: handleAuthPage,
+  track: handleAlbum,
+  album: handleAlbum,
+  post: handlePost,
+  "posts-index": handlePost,
+  merch: handleMerch,
+  "merch-index": handleMerch,
+  fundraiser: handleFundraiser,
+  support: handleSupport,
+  "profile-releases": handleProfileReleases,
+  "year-grid": handleYearGrid,
+  profile: handleProfile,
+  "widget-track": handleTrackWidget,
+  "widget-trackgroup": handleTrackGroupWidget,
+};
+
 const dispatchRoute = async (
   routeParams: MatchedRoute,
   context: Omit<RouteContext, "params" | "hydrations">
@@ -943,112 +997,8 @@ const dispatchRoute = async (
   const hydrations: HydrationData[] = [];
   const contextWithHydrations = { ...context, hydrations };
 
-  switch (routeParams.type) {
-    case "releases":
-      await handleReleasesPage(contextWithHydrations as RouteContext);
-      break;
-    case "auth":
-      await handleAuthPage({
-        ...contextWithHydrations,
-        params: { pageType: routeParams.pageType },
-      });
-      break;
-    case "track":
-      await handleAlbum({
-        ...contextWithHydrations,
-        params: {
-          profileSlug: routeParams.profileSlug,
-          albumSlug: routeParams.albumSlug,
-          trackId: routeParams.trackId,
-        },
-      });
-      break;
-    case "album":
-      await handleAlbum({
-        ...contextWithHydrations,
-        params: {
-          profileSlug: routeParams.profileSlug,
-          albumSlug: routeParams.albumSlug,
-        },
-      });
-      break;
-    case "post":
-      await handlePost({
-        ...contextWithHydrations,
-        params: {
-          profileSlug: routeParams.profileSlug,
-          postId: routeParams.postId,
-          postSlug: routeParams.postSlug,
-        },
-      });
-      break;
-    case "posts-index":
-      await handlePost({
-        ...contextWithHydrations,
-        params: { profileSlug: routeParams.profileSlug },
-      });
-      break;
-    case "merch":
-      await handleMerch({
-        ...contextWithHydrations,
-        params: {
-          profileSlug: routeParams.profileSlug,
-          merchId: routeParams.merchId,
-        },
-      });
-      break;
-    case "merch-index":
-      await handleMerch({
-        ...contextWithHydrations,
-        params: { profileSlug: routeParams.profileSlug },
-      });
-      break;
-    case "fundraiser":
-      await handleFundraiser({
-        ...contextWithHydrations,
-        params: {
-          profileSlug: routeParams.profileSlug,
-          fundraiserSlug: routeParams.fundraiserSlug,
-        },
-      });
-      break;
-    case "support":
-      await handleSupport({
-        ...contextWithHydrations,
-        params: {
-          profileSlug: routeParams.profileSlug,
-          tierId: routeParams.tierId,
-        },
-      });
-      break;
-    case "profile-releases":
-      await handleProfileReleases({
-        ...contextWithHydrations,
-        params: { profileSlug: routeParams.profileSlug },
-      });
-      break;
-    case "profile":
-      await handleProfile({
-        ...contextWithHydrations,
-        params: { profileSlug: routeParams.profileSlug },
-      });
-      break;
-    case "widget-track":
-      await handleTrackWidget({
-        ...contextWithHydrations,
-        params: { trackId: routeParams.trackId },
-      });
-      break;
-    case "widget-trackgroup":
-      await handleTrackGroupWidget({
-        ...contextWithHydrations,
-        params: { trackGroupId: routeParams.trackGroupId },
-      });
-      break;
-    default:
-      // Unknown route type
-      break;
-  }
+  const handler = routeHandlers[routeParams.type] as RouteHandler<MatchedRoute>;
+  await handler({ ...contextWithHydrations, params: routeParams });
 
   // Apply all registered hydrations
   hydrations.forEach((hydration) => {
