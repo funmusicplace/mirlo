@@ -836,6 +836,16 @@ export const uploadFontFile = async (
   );
 };
 
+export const getFontFileBuffer = (
+  fontId: string,
+  fileId: string,
+  extension: string
+) =>
+  getBufferFromStorage(
+    getImagesBucket(),
+    `${fontFolder(fontId)}${fileId}.${extension}`
+  );
+
 export const removeFontFile = (
   fontId: string,
   fileId: string,
