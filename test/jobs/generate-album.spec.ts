@@ -7,7 +7,6 @@ import { Readable } from "node:stream";
 import prisma from "@mirlo/prisma";
 import * as dotenv from "dotenv";
 dotenv.config();
-import JSZip from "jszip";
 import { afterEach, beforeEach, describe, it } from "mocha";
 import sharp from "sharp";
 import sinon from "sinon";
@@ -37,6 +36,7 @@ import {
   mockJob,
   seedTrackAudio,
 } from "../utils";
+import { unzip } from "../zip";
 
 const create24BitWavBuffer = (sampleCount = 4000) => {
   const channels = 2;
@@ -87,13 +87,11 @@ const readZip = async (target: ZipTarget, format: string) => {
     `${target.type === "track" ? "track" : "trackgroup"}/${target.id}/${format}-v${target.version}.zip`
   );
   assert.ok(buffer, "the zip should be stored");
-  return JSZip.loadAsync(buffer);
+  return unzip(buffer);
 };
 
-const audioEntries = (zip: JSZip) =>
-  Object.keys(zip.files).filter(
-    (name) => !zip.files[name].dir && !/\/cover\.(jpg|webp)$/.test(name)
-  );
+const audioEntries = (zip: Map<string, Buffer>) =>
+  [...zip.keys()].filter((name) => !/\/cover\.(jpg|webp)$/.test(name));
 
 const job = (target: ZipTarget, format: string) =>
   mockJob({ target, format, requestedByUserIds: [] });
@@ -274,10 +272,7 @@ describe("generate-album job", () => {
     const [entry] = audioEntries(zip);
     tempDir = await fsPromises.mkdtemp(path.join(os.tmpdir(), "mirlo-zip-"));
     const extracted = path.join(tempDir, "track.wav");
-    await fsPromises.writeFile(
-      extracted,
-      await zip.files[entry].async("nodebuffer")
-    );
+    await fsPromises.writeFile(extracted, zip.get(entry)!);
     assert.equal((await probeAudio(extracted)).codec, "pcm_s24le");
   });
 
@@ -313,8 +308,8 @@ describe("generate-album job", () => {
       return width(Buffer.from(picture.data));
     };
 
-    const entry = (zip: JSZip, name: string) =>
-      zip.file(new RegExp(name))[0].async("nodebuffer");
+    const entry = (zip: Map<string, Buffer>, name: string) =>
+      [...zip].find(([path]) => path.includes(name))![1];
 
     const releaseWithArtwork = async () => {
       await createBucketIfNotExists(getImagesBucket());
@@ -343,12 +338,12 @@ describe("generate-album job", () => {
       await generateAlbumJob(job(target, "flac"));
 
       const zip = await readZip(target, "flac");
-      assert.equal(await pictureWidth(await entry(zip, "Track 1")), 16);
-      assert.equal(await pictureWidth(await entry(zip, "Track 2")), 8);
-      assert.equal(await width(await entry(zip, "cover.jpg")), 8);
+      assert.equal(await pictureWidth(entry(zip, "Track 1")), 16);
+      assert.equal(await pictureWidth(entry(zip, "Track 2")), 8);
+      assert.equal(await width(entry(zip, "cover.jpg")), 8);
       assert.deepEqual(
-        Object.keys(zip.files)
-          .filter((name) => !zip.files[name].dir && !name.endsWith(".flac"))
+        [...zip.keys()]
+          .filter((name) => !name.endsWith(".flac"))
           .map((name) => name.split("/").pop())
           .sort(),
         ["cover.jpg", "cover.webp"]
@@ -363,8 +358,8 @@ describe("generate-album job", () => {
       await generateAlbumJob(job(target, "flac"));
 
       const zip = await readZip(target, "flac");
-      assert.equal(await pictureWidth(await entry(zip, "Track 1")), 16);
-      assert.equal(await width(await entry(zip, "cover.jpg")), 16);
+      assert.equal(await pictureWidth(entry(zip, "Track 1")), 16);
+      assert.equal(await width(entry(zip, "cover.jpg")), 16);
     });
   });
 });
