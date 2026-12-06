@@ -5,6 +5,17 @@ import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { isTrackGroupPublished } from "utils/artist";
 
+const publicHintKey = (trackGroup: TrackGroup, isPublished: boolean) => {
+  if (!isPublished) {
+    return trackGroup.hasNotifiedFollowers
+      ? "visibilityPublicHintAlreadyNotified"
+      : "visibilityPublicHint";
+  }
+  return trackGroup.isPublic || trackGroup.hasNotifiedFollowers
+    ? "visibilityPublicHintPublished"
+    : "visibilityPublicHintPublishedNotYetNotified";
+};
+
 const VisibilityRadio: React.FC<{
   existingObject: TrackGroup;
 }> = ({ existingObject }) => {
@@ -39,14 +50,7 @@ const VisibilityRadio: React.FC<{
           <div>
             <span className="font-medium">{t("visibilityPublicLabel")}</span>
             <small id="hint-visibility-public" className="block mt-0.5">
-              {t(
-                !isPublished
-                  ? "visibilityPublicHint"
-                  : existingObject.isPublic ||
-                      existingObject.hasNotifiedFollowers
-                    ? "visibilityPublicHintPublished"
-                    : "visibilityPublicHintPublishedNotYetNotified"
-              )}
+              {t(publicHintKey(existingObject, isPublished))}
             </small>
           </div>
         </label>

@@ -375,6 +375,15 @@ const routes: RouteObject[] = [
             },
           },
           {
+            path: "import",
+            handle: { title: "manageImport" },
+            async lazy() {
+              const { default: Component } =
+                await import("pages/manage/import/Index");
+              return { Component };
+            },
+          },
+          {
             path: "bulk-track-upload",
             handle: { title: "bulkTrackUpload" },
             async lazy() {

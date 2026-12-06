@@ -17,6 +17,26 @@ export const determineNewTrackOrder = produce(
   }
 );
 
+export const sendTrackAudio = async (
+  trackId: number,
+  file: File,
+  uploadUrl?: string | null
+) => {
+  const uploadedDirectly = uploadUrl
+    ? await fetch(uploadUrl, { method: "PUT", body: file })
+        .then((result) => result.ok)
+        .catch((err) => {
+          console.error("Direct upload to storage failed", err);
+          return false;
+        })
+    : false;
+  if (uploadedDirectly) {
+    await api.put(`manage/tracks/${trackId}/process`, { source: "upload" });
+  } else {
+    await api.uploadFile(`manage/tracks/${trackId}/audio`, [file]);
+  }
+};
+
 export const sendToPlayableEndpoint = async (trackIds: number[]) => {
   const params = new URLSearchParams();
   for (const id of trackIds ?? []) {

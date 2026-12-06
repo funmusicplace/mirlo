@@ -222,6 +222,7 @@ export function queryManagedArtistSubscriptionTiers(opts: {
       QUERY_KEY_TRACK_GROUPS,
     ],
     queryFn: fetchManagedArtistSubscriptionTiers,
+    enabled: !!opts.artistId,
   });
 }
 

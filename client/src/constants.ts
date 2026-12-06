@@ -3,6 +3,8 @@ export const API_ROOT =
 
 export const CLIENT_ROOT = window.location.origin;
 
+export const TEMPORARY_SLUG_PREFIX = "mi-temp-slug";
+
 export const bp = {
   small: "576",
   medium: "768",

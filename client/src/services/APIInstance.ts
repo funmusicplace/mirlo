@@ -12,6 +12,12 @@ export class APIResponseError<T = unknown> extends Error {
   }
 }
 
+export class LoginExpiredError extends Error {
+  constructor() {
+    super("Log in expired");
+  }
+}
+
 const APIInstance = (apiRoot: string, mirloApiKey: string) => {
   const api = `${apiRoot}/v1/`;
   const auth = `${apiRoot}/auth/`;
@@ -55,14 +61,19 @@ const APIInstance = (apiRoot: string, mirloApiKey: string) => {
       if (options?.text) {
         return resp.text() as R;
       }
-      const json = await resp.json();
-      if (resp.status === 401 && json.error === "jwt expired") {
+      const json = await resp.json().catch((e) => {
+        if (resp.status >= 400) {
+          return null;
+        }
+        throw e;
+      });
+      if (resp.status === 401 && json?.error === "jwt expired") {
         try {
           await apiRequest("refresh", { method: "POST" });
-          return await apiRequest(endpoint, requestOptions);
         } catch (e) {
-          throw new Error("Log in expired");
+          throw e instanceof APIResponseError ? new LoginExpiredError() : e;
         }
+        return await apiRequest(endpoint, requestOptions);
       }
 
       if (resp.status >= 400) {

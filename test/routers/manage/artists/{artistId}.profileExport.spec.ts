@@ -2,11 +2,11 @@ import assert from "node:assert";
 
 import * as dotenv from "dotenv";
 dotenv.config();
-import JSZip from "jszip";
 import { beforeEach, describe, it } from "mocha";
 import request from "supertest";
 
 import { clearTables, createProfile, createUser } from "../../../utils";
+import { unzip } from "../../../zip";
 
 const requestApp = request(`${process.env.API_DOMAIN}/v1/`);
 
@@ -42,10 +42,10 @@ describe("manage/artists/{artistId}/profileExport", () => {
       response.headers["content-disposition"],
       /attachment; filename=".*Alice.* profile\.zip"/
     );
-    const zip = await JSZip.loadAsync(response.body);
-    const exported = JSON.parse(await zip.files["mirlo.json"].async("string"));
+    const zip = await unzip(response.body);
+    const exported = JSON.parse(String(zip.get("mirlo.json")));
     assert.equal(exported.profile.name, "Alice");
-    assert.ok(zip.files["Alice/artist.eno"]);
+    assert.ok(zip.has("Alice/artist.eno"));
   });
 
   it("refuses someone else's profile", async () => {

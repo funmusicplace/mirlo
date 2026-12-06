@@ -168,6 +168,7 @@ const exportedRelease = (
 ) => {
   const fileNames = folder ? audioFileNames(release, profile) : new Map();
   return {
+    id: release.id,
     folder,
     title: release.title,
     urlSlug: release.urlSlug,
@@ -178,6 +179,8 @@ const exportedRelease = (
     isPublic: release.isPublic,
     isGettable: release.isGettable,
     isPreorder: release.isPreorder,
+    scheduleEndOnReleaseDate: release.scheduleEndOnReleaseDate,
+    makeTracksPreviewableOnRelease: release.makeTracksPreviewableOnRelease,
     defaultIsPreview: release.defaultIsPreview,
     about: release.about,
     credits: release.credits,

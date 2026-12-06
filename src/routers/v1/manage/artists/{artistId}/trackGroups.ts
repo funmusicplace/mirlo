@@ -13,7 +13,25 @@ import {
   getPlatformFeeForArtist,
   whereForAllProfilesUserCanAddReleasesFor,
 } from "../../../../../utils/artist";
+import { AppError } from "../../../../../utils/error";
+import { importedReleaseData } from "../../../../../utils/importedRelease";
 import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
+import {
+  alreadyReleasedData,
+  findFreeTrackGroupSlug,
+  isTrackGroupSlugTaken,
+} from "../../../../../utils/trackGroup";
+
+const slugForNewRelease = async (
+  urlSlug: string,
+  profileId: number,
+  isImported: boolean
+) => {
+  if (!(await isTrackGroupSlugTaken(urlSlug, profileId))) {
+    return urlSlug;
+  }
+  return isImported ? findFreeTrackGroupSlug(urlSlug, profileId) : null;
+};
 
 export default function () {
   const operations = {
@@ -119,6 +137,8 @@ export default function () {
       minPrice,
       suggestedPrice,
       urlSlug,
+      importOrigin,
+      alreadyReleased,
     } = req.body;
     const artistId = Number(req.params.artistId);
     assertLoggedIn(req);
@@ -131,16 +151,13 @@ export default function () {
     }
 
     try {
-      const existingSlug = await prisma.trackGroup.findFirst({
-        where: {
-          profileId: Number(artistId),
-          urlSlug,
-        },
-      });
-
-      if (existingSlug) {
-        return res.status(400).json({
-          error: "Can't create a trackGroup with an existing urlSlug",
+      const announcement = alreadyReleasedData(alreadyReleased);
+      const imported = importedReleaseData(importOrigin);
+      const freeSlug = await slugForNewRelease(urlSlug, artistId, !!imported);
+      if (!freeSlug) {
+        throw new AppError({
+          httpCode: 400,
+          description: "Can't create a trackGroup with an existing urlSlug",
         });
       }
 
@@ -189,7 +206,9 @@ export default function () {
           platformPercent: await getPlatformFeeForArtist(artist.id),
           releaseDate: releaseDate ? new Date(releaseDate) : undefined,
           adminEnabled: true,
-          urlSlug,
+          urlSlug: freeSlug,
+          ...announcement,
+          ...(imported ? { importedRelease: { create: imported } } : {}),
         },
         include: { trackGroupArtists: trackGroupArtistsInclude, profile: true },
       });
@@ -215,6 +234,8 @@ export default function () {
       {
         in: "body",
         name: "trackGroup",
+        description:
+          "Also accepts alreadyReleased: true for back catalogue, which marks the release as already announced so publishing it never notifies followers, never goes to ActivityPub and never grants it to auto-purchase subscription tiers on its own. Also accepts importOrigin, the identifier of the release in the archive it is imported from. It is recorded so a later import recognises the release, and when urlSlug is already taken a free one is picked instead of failing.",
         schema: {
           $ref: "#/definitions/TrackGroup",
         },

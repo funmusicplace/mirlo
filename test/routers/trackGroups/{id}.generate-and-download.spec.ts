@@ -2,7 +2,6 @@ import assert from "node:assert";
 
 import * as dotenv from "dotenv";
 dotenv.config();
-import JSZip from "jszip";
 import { describe, it } from "mocha";
 
 import generateAlbumJob from "../../../src/jobs/generate-album";
@@ -23,6 +22,7 @@ import {
   mockJob,
   seedTrackAudio,
 } from "../../utils";
+import { unzip } from "../../zip";
 import { requestApp } from "../utils";
 
 describe("trackGroups/{id}: generate-album job + download route", () => {
@@ -62,10 +62,8 @@ describe("trackGroups/{id}: generate-album job + download route", () => {
     );
     assert(buffer, "Zip should have been written to storage");
 
-    const zip = await JSZip.loadAsync(buffer);
-    const audioFiles = Object.keys(zip.files).filter(
-      (f) => !zip.files[f].dir && f.endsWith(".wav")
-    );
+    const zip = await unzip(buffer);
+    const audioFiles = [...zip.keys()].filter((f) => f.endsWith(".wav"));
 
     assert.equal(audioFiles.length, 1, "Zip should contain one WAV file");
     assert(
@@ -104,10 +102,8 @@ describe("trackGroups/{id}: generate-album job + download route", () => {
       `trackgroup/${tg.id}/wav-v0.zip`
     );
     assert(buffer, "Zip should have been written to storage");
-    const zip = await JSZip.loadAsync(buffer);
-    const audioFiles = Object.keys(zip.files).filter(
-      (f) => !zip.files[f].dir && f.endsWith(".wav")
-    );
+    const zip = await unzip(buffer);
+    const audioFiles = [...zip.keys()].filter((f) => f.endsWith(".wav"));
 
     assert.equal(audioFiles.length, 2, "Zip should contain one file per track");
   });
@@ -155,8 +151,8 @@ describe("trackGroups/{id}: generate-album job + download route", () => {
     );
 
     // Verify the response body is a valid non-empty zip
-    const zip = await JSZip.loadAsync(response.body as Buffer);
-    const files = Object.keys(zip.files).filter((f) => !zip.files[f].dir);
+    const zip = await unzip(response.body as Buffer);
+    const files = [...zip.keys()];
     assert(files.length > 0, "Downloaded zip should contain files");
   });
 });

@@ -359,6 +359,83 @@ describe("manage/artists/{artistId}/trackGroups", () => {
       );
     });
 
+    it("should mark an album POSTed as already released as announced", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const artist = await createArtist(user.id);
+      const post = (body: object) =>
+        requestApp
+          .post(`manage/artists/${artist.id}/trackGroups`)
+          .send(body)
+          .set("Cookie", [`jwt=${accessToken}`])
+          .set("Accept", "application/json");
+
+      const released = await post({
+        title: "Old",
+        urlSlug: "old",
+        alreadyReleased: true,
+      });
+      const fresh = await post({ title: "New", urlSlug: "new" });
+      const refused = await post({
+        title: "Odd",
+        urlSlug: "odd",
+        alreadyReleased: "yes",
+      });
+
+      const stored = await prisma.trackGroup.findMany({
+        where: { profileId: artist.id },
+        orderBy: { id: "asc" },
+      });
+      assert.equal(released.status, 200);
+      assert.equal(fresh.status, 200);
+      assert.equal(refused.status, 400);
+      assert.ok(stored[0].notifiedFollowersAt);
+      assert.equal(stored[1].notifiedFollowersAt, null);
+      assert.equal(stored.length, 2);
+    });
+
+    it("should fail to POST an album over the slug of a deleted one", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const artist = await createArtist(user.id);
+      const trackGroup = await createTrackGroup(artist.id, {
+        urlSlug: "a-title",
+      });
+      await prisma.trackGroup.delete({ where: { id: trackGroup.id } });
+
+      const response = await requestApp
+        .post(`manage/artists/${artist.id}/trackGroups`)
+        .send({ title: "A title", urlSlug: "a-title" })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+      assert.equal(response.status, 400);
+    });
+
+    it("should POST an imported album with a free slug and record its origin", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const artist = await createArtist(user.id);
+      await createTrackGroup(artist.id, { urlSlug: "a-title" });
+      const deleted = await createTrackGroup(artist.id, {
+        urlSlug: "a-title-2",
+      });
+      await prisma.trackGroup.delete({ where: { id: deleted.id } });
+
+      const response = await requestApp
+        .post(`manage/artists/${artist.id}/trackGroups`)
+        .send({
+          title: "A title",
+          urlSlug: "a-title",
+          importOrigin: "faircamp:site/a-title",
+        })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+      assert.equal(response.status, 200);
+      assert.equal(response.body.result.urlSlug, "a-title-3");
+
+      const imported = await prisma.importedRelease.findUnique({
+        where: { trackGroupId: response.body.result.id },
+      });
+      assert.equal(imported?.origin, "faircamp:site/a-title");
+    });
+
     it("should POST an album with an empty string title", async () => {
       const { user, accessToken } = await createUser({ email: "test@testcom" });
       const artist = await createArtist(user.id);
