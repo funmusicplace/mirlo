@@ -26,6 +26,7 @@ export type MatchedRoute =
   | { type: "fundraiser"; profileSlug: string; fundraiserSlug: string }
   | { type: "support"; profileSlug: string; tierId?: string }
   | { type: "profile-releases"; profileSlug: string }
+  | { type: "year-grid"; profileSlug: string; year: number }
   | { type: "profile"; profileSlug: string }
   | { type: "widget-track"; trackId: number }
   | { type: "widget-trackgroup"; trackGroupId: number };
@@ -157,6 +158,17 @@ const routePatterns: Array<RoutePattern> = [
     pattern: (segments) =>
       segments.length === 2 && segments[1] === "releases"
         ? { type: "profile-releases", profileSlug: segments[0] }
+        : null,
+  },
+  // /artistSlug/2026 - a listener's year grid
+  {
+    pattern: (segments) =>
+      segments.length === 2 && /^\d{4}$/.test(segments[1])
+        ? {
+            type: "year-grid",
+            profileSlug: segments[0],
+            year: Number(segments[1]),
+          }
         : null,
   },
   // /artistSlug - artist profile
