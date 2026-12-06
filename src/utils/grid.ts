@@ -1,4 +1,4 @@
-export const GRID_HEIGHT_TO_WIDTH = 4 / 3;
+const GRID_HEIGHT_TO_WIDTH = 4 / 3;
 
 const splitIntoRows = (count: number, rowCount: number) => {
   const base = Math.floor(count / rowCount);
