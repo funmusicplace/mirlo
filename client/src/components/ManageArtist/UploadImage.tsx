@@ -43,42 +43,36 @@ export const UploadPrompt: React.FC<{
 
   return (
     <div
-      className={
-        css`
-          flex-direction: column;
-          padding: 1rem;
-          text-align: center;
-          font-size: 1rem;
-          aspect-ratio: 1 / 1;
-          background: radial-gradient(
-            circle,
-            rgba(96, 96, 96, 0.1) 3%,
-            rgba(125, 125, 125, 0.25) 90%
-          );
-          width: ${width};
-          height: ${height};
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          border: 1px solid var(--mi-tint-x-color);
-          ${rounded ? "border-radius: 100%;" : ""}
-          transition: .25s background-color;
-          cursor: pointer;
+      className={`flex-col p-3 flex ${css`
+        text-align: center;
+        font-size: 1rem;
+        aspect-ratio: 1 / 1;
+        background: radial-gradient(
+          circle,
+          rgba(96, 96, 96, 0.1) 3%,
+          rgba(125, 125, 125, 0.25) 90%
+        );
+        width: ${width};
+        height: ${height};
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--mi-tint-x-color);
+        ${rounded ? "border-radius: 100%;" : ""}
+        transition: .25s background-color;
+        cursor: pointer;
 
-          > svg {
-            font-size: 2rem;
-            margin-bottom: 1rem;
-          }
+        > svg {
+          font-size: 2rem;
+          margin-bottom: 1rem;
+        }
 
-          &:hover {
-            background-color: var(--mi-tint-color);
-          }
-          @media (max-width: ${bp.medium}px) {
-            padding: 0.2rem;
-            font-size: var(--mi-font-size-small);
-          }
-        ` + ` ${className ?? ""}`
-      }
+        &:hover {
+          background-color: var(--mi-tint-color);
+        }
+        @media (max-width: ${bp.medium}px) {
+          font-size: var(--mi-font-size-small);
+        }
+      `} ${className ?? ""}`}
     >
       <FaFileUpload />
       {t("clickToUploadType", { imageType: imageTypeDescription })}

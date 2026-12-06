@@ -128,7 +128,7 @@ const UploadImageField: React.FC<{
       className={
         horizontal
           ? "flex w-full flex-col items-start gap-4 md:flex-row"
-          : "flex h-full w-full flex-col flex-wrap items-start"
+          : "flex h-full w-full flex-col flex-wrap items-start gap-2"
       }
       style={horizontal ? undefined : { maxWidth }}
     >
@@ -168,7 +168,7 @@ const UploadImageField: React.FC<{
           horizontal ? "flex min-w-0 flex-col items-start gap-2" : "contents"
         }
       >
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-2">
           <InputEl
             type="file"
             id={inputId}

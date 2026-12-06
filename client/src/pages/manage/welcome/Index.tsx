@@ -2,13 +2,14 @@ import styled from "@emotion/styled";
 import Button from "components/common/Button";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
+import WelcomePicturesStep from "components/ManageArtist/Welcome/WelcomePicturesStep";
 import WelcomeUrlSlugStep from "components/ManageArtist/Welcome/WelcomeUrlSlugStep";
 import ContentPolicyCheckbox from "components/ProfileSetup/ContentPolicyCheckbox";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
 import { FaArrowRight } from "react-icons/fa";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
 
@@ -25,11 +26,14 @@ interface FormData {
   confirmContentPolicy: boolean;
 }
 
-const steps: ("name" | "urlSlug")[] = ["name", "urlSlug"];
+const steps: ("name" | "urlSlug" | "pictures")[] = [
+  "name",
+  "urlSlug",
+  "pictures",
+];
 
 function Index() {
   const { user } = useAuthContext();
-  const navigate = useNavigate();
   const userId = user?.id;
   const [isLoading, setIsLoading] = React.useState(false);
   const [step, setStep] = React.useState(0);
@@ -76,7 +80,7 @@ function Index() {
           setStep((s) => s + 1);
         } else if (localArtist && steps[step] === "urlSlug") {
           await saveArtist(localArtist, data);
-          navigate(`/manage/artists/${localArtist.id}/customize`);
+          setStep((s) => s + 1);
         }
       } catch (e) {
         console.error(e);
@@ -84,21 +88,8 @@ function Index() {
         setIsLoading(false);
       }
     },
-    [localArtist, navigate, reset, saveArtist, step, userId]
+    [localArtist, reset, saveArtist, step, userId]
   );
-
-  const onGoToArtistPage = handleSubmit(async (data: FormData) => {
-    if (!localArtist) return;
-    setIsLoading(true);
-    try {
-      const saved = await saveArtist(localArtist, data);
-      navigate(`/${saved.urlSlug}`);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsLoading(false);
-    }
-  });
 
   return (
     <FormProvider {...methods}>
@@ -106,20 +97,24 @@ function Index() {
         <PageWrapper>
           <h1>{t("welcome")}</h1>
 
-          <FormComponent>
-            <label htmlFor="input-name">{t("whatPublicName")}</label>
-            <InputEl
-              aria-describedby="hint-name"
-              autoComplete="off"
-              id="input-name"
-              {...register("name")}
-              placeholder={t("placeholderName") ?? ""}
-              required
-            />
-            <small id="hint-name">{t("youCanChangeThis")}</small>
-          </FormComponent>
+          {steps[step] !== "pictures" && (
+            <>
+              <FormComponent>
+                <label htmlFor="input-name">{t("whatPublicName")}</label>
+                <InputEl
+                  aria-describedby="hint-name"
+                  autoComplete="off"
+                  id="input-name"
+                  {...register("name")}
+                  placeholder={t("placeholderName") ?? ""}
+                  required
+                />
+                <small id="hint-name">{t("youCanChangeThis")}</small>
+              </FormComponent>
 
-          <ContentPolicyCheckbox disabled={step > 0} />
+              <ContentPolicyCheckbox disabled={step > 0} />
+            </>
+          )}
 
           {step === 0 && (
             <>
@@ -144,8 +139,11 @@ function Index() {
             <WelcomeUrlSlugStep
               artistId={localArtist?.id}
               isLoading={isLoading}
-              onGoToArtistPage={onGoToArtistPage}
             />
+          )}
+
+          {steps[step] === "pictures" && localArtist && (
+            <WelcomePicturesStep artist={localArtist} />
           )}
         </PageWrapper>
       </form>

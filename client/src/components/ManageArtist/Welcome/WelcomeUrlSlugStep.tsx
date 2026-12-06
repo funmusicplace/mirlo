@@ -8,8 +8,7 @@ import { FaArrowRight } from "react-icons/fa";
 const WelcomeUrlSlugStep: React.FC<{
   artistId?: number;
   isLoading: boolean;
-  onGoToArtistPage: () => void;
-}> = ({ artistId, isLoading, onGoToArtistPage }) => {
+}> = ({ artistId, isLoading }) => {
   const { t } = useTranslation("translation", { keyPrefix: "welcome" });
   return (
     <>
@@ -23,18 +22,7 @@ const WelcomeUrlSlugStep: React.FC<{
       <FederatedStreamingToggle />
 
       <Button isLoading={isLoading} type="submit" endIcon={<FaArrowRight />}>
-        {t("customizeYourPage")}
-      </Button>
-
-      <Button
-        type="button"
-        variant="outlined"
-        endIcon={<FaArrowRight />}
-        className="mt-4"
-        disabled={isLoading}
-        onClick={onGoToArtistPage}
-      >
-        {t("takeMeToTheArtistPage")}
+        {t("next")}
       </Button>
     </>
   );
