@@ -105,12 +105,17 @@ export default defineConfig({
         createUserTrackGroupPurchase: async (query: {
           purchaserUserId: number;
           trackGroupId: number;
-          data?: { amount?: number; currency?: string };
+          data?: { amount?: number; currency?: string; createdAt?: string };
         }) => {
           return pkg.createUserTrackGroupPurchase(
             query.purchaserUserId,
             query.trackGroupId,
-            query.data
+            query.data && {
+              ...query.data,
+              createdAt: query.data.createdAt
+                ? new Date(query.data.createdAt)
+                : undefined,
+            }
           );
         },
         createUserTrackPurchase: async (query: {
