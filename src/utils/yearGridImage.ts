@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import satori, { type Font } from "satori";
 import sharp from "sharp";
 
-import { GRID_HEIGHT_TO_WIDTH, heightOf, layoutGrid } from "./grid";
+import { heightOf, layoutGrid } from "./grid";
 
 export const MAX_IMAGE_TILES = 30;
 
@@ -31,69 +31,77 @@ const el = (
 const asDataUri = async (image: Buffer) =>
   `data:image/jpeg;base64,${(await sharp(image).jpeg({ quality: 85 }).toBuffer()).toString("base64")}`;
 
-const tileEl = (tile: Tile, size: number, gap: number, colors: Colors) => {
-  const inner = size - gap * 2;
+const TILE_GAP = 6;
+
+const tileEl = (tile: Tile, size: number, colors: Colors) =>
+  tile.src
+    ? el("img", { objectFit: "cover" }, undefined, {
+        src: tile.src,
+        width: size,
+        height: size,
+      })
+    : el(
+        "div",
+        {
+          display: "flex",
+          boxSizing: "border-box",
+          width: size,
+          height: size,
+          alignItems: "center",
+          justifyContent: "center",
+          padding: size * 0.06,
+          backgroundColor: colors.text,
+          color: colors.background,
+          fontSize: size * 0.1,
+          textAlign: "center",
+        },
+        tile.label
+      );
+
+const gridHeight = (rows: number[], width: number) =>
+  sum(rows.map((count) => (width - TILE_GAP * (count - 1)) / count)) +
+  TILE_GAP * (rows.length - 1);
+
+const gridWidth = (rows: number[], height: number) =>
+  (height -
+    TILE_GAP * (rows.length - 1) +
+    TILE_GAP * sum(rows.map((count) => (count - 1) / count))) /
+  heightOf(rows);
+
+const gridEl = (
+  tiles: Tile[],
+  width: number,
+  colors: Colors,
+  style: Style = {}
+) => {
+  const rows = layoutGrid(tiles.length);
   return el(
     "div",
     {
       display: "flex",
-      boxSizing: "border-box",
-      width: size,
-      height: size,
-      padding: gap,
+      flexDirection: "column",
+      gap: TILE_GAP,
+      width,
+      backgroundColor: colors.background,
+      ...style,
     },
-    tile.src
-      ? el("img", { objectFit: "cover" }, undefined, {
-          src: tile.src,
-          width: inner,
-          height: inner,
-        })
-      : el(
-          "div",
-          {
-            display: "flex",
-            boxSizing: "border-box",
-            width: inner,
-            height: inner,
-            alignItems: "center",
-            justifyContent: "center",
-            padding: inner * 0.06,
-            backgroundColor: colors.text,
-            color: colors.background,
-            fontSize: inner * 0.1,
-            textAlign: "center",
-          },
-          tile.label
-        )
-  );
-};
-
-const gridEl = (tiles: Tile[], boxWidth: number, colors: Colors) => {
-  const shown = tiles.slice(0, MAX_IMAGE_TILES);
-  const rows = layoutGrid(shown.length);
-  const height = heightOf(rows);
-  const width =
-    boxWidth *
-    (height > GRID_HEIGHT_TO_WIDTH ? GRID_HEIGHT_TO_WIDTH / height : 1);
-  const gap = Math.round(boxWidth * 0.0075);
-  return el(
-    "div",
-    { display: "flex", flexDirection: "column", width },
     rows.map((count, index) => {
       const start = sum(rows.slice(0, index));
       return el(
         "div",
-        { display: "flex" },
-        shown
+        { display: "flex", gap: TILE_GAP },
+        tiles
           .slice(start, start + count)
-          .map((tile) => tileEl(tile, width / count, gap, colors))
+          .map((tile) =>
+            tileEl(tile, (width - TILE_GAP * (count - 1)) / count, colors)
+          )
       );
     })
   );
 };
 
 const bylineEl = (name: string, address: string, avatar?: string) =>
-  el("div", { display: "flex", alignItems: "center", gap: 24 }, [
+  el("div", { display: "flex", alignItems: "flex-end", gap: 24 }, [
     ...(avatar
       ? [
           el("img", { borderRadius: 48, objectFit: "cover" }, undefined, {
@@ -104,8 +112,8 @@ const bylineEl = (name: string, address: string, avatar?: string) =>
         ]
       : []),
     el("div", { display: "flex", flexDirection: "column" }, [
-      el("div", { fontSize: 40 }, name),
-      el("div", { fontSize: 30, opacity: 0.8 }, address),
+      el("div", { fontSize: 40, lineHeight: 1.2 }, name),
+      el("div", { fontSize: 30, lineHeight: 1, opacity: 0.8 }, address),
     ]),
   ]);
 
@@ -116,6 +124,8 @@ type Prepared = Omit<YearGridImageInput, "avatar" | "tiles" | "fonts"> & {
 
 const frame = (width: number, height: number, colors: Colors): Style => ({
   display: "flex",
+  position: "relative",
+  overflow: "hidden",
   boxSizing: "border-box",
   width,
   height,
@@ -124,63 +134,87 @@ const frame = (width: number, height: number, colors: Colors): Style => ({
   fontFamily: "body",
 });
 
-const storyEl = (card: Prepared) =>
-  el(
-    "div",
-    {
-      ...frame(1080, 1920, card.colors),
-      flexDirection: "column",
-      justifyContent: "center",
-      gap: 32,
-      padding: "250px 72px",
-    },
-    [
-      el(
-        "div",
-        { display: "flex", width: 936, fontFamily: "heading", fontSize: 64 },
-        card.headline
-      ),
-      el(
-        "div",
-        { display: "flex", width: 936, justifyContent: "center" },
-        gridEl(card.tiles, 750, card.colors)
-      ),
-      bylineEl(card.name, card.address, card.avatar),
-    ]
-  );
+const STORY = { width: 1080, height: 1920 };
 
-const ogEl = (card: Prepared) =>
-  el("div", { ...frame(1200, 630, card.colors), padding: 30 }, [
+const storyEl = (card: Prepared) => {
+  const rows = layoutGrid(card.tiles.length);
+  const width = Math.max(STORY.width, gridWidth(rows, STORY.height));
+  return el("div", frame(STORY.width, STORY.height, card.colors), [
+    gridEl(card.tiles, width, card.colors, {
+      position: "absolute",
+      left: (STORY.width - width) / 2,
+      top: (STORY.height - gridHeight(rows, width)) / 2,
+    }),
     el(
       "div",
       {
         display: "flex",
         flexDirection: "column",
-        justifyContent: "space-between",
+        justifyContent: "flex-end",
+        gap: 32,
+        position: "absolute",
+        left: 0,
+        bottom: 0,
         boxSizing: "border-box",
-        width: 650,
-        padding: 30,
+        width: STORY.width,
+        height: 1000,
+        padding: "0 72px 250px",
+        color: "#ffffff",
+        backgroundImage:
+          "linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.75) 55%, rgba(0,0,0,0.85))",
       },
       [
         el(
           "div",
-          { display: "flex", fontFamily: "heading", fontSize: 56 },
+          { display: "flex", fontFamily: "heading", fontSize: 72 },
           card.headline
         ),
         bylineEl(card.name, card.address, card.avatar),
       ]
     ),
-    el(
-      "div",
-      {
-        display: "flex",
-        width: 490,
-        alignItems: "center",
-        justifyContent: "center",
-      },
-      gridEl(card.tiles, 427, card.colors)
-    ),
   ]);
+};
+
+const OG = { width: 1200, height: 630, padding: 60, gap: 48 };
+
+const ogEl = (card: Prepared) => {
+  const rows = layoutGrid(card.tiles.length);
+  const height = OG.height - OG.padding * 2;
+  return el(
+    "div",
+    {
+      ...frame(OG.width, OG.height, card.colors),
+      padding: OG.padding,
+      gap: OG.gap,
+    },
+    [
+      el(
+        "div",
+        {
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          flex: 1,
+          height,
+        },
+        [
+          el(
+            "div",
+            {
+              display: "flex",
+              fontFamily: "heading",
+              fontSize: 56,
+              lineHeight: 1,
+            },
+            card.headline
+          ),
+          bylineEl(card.name, card.address, card.avatar),
+        ]
+      ),
+      gridEl(card.tiles, gridWidth(rows, height), card.colors),
+    ]
+  );
+};
 
 const toPng = async (
   node: ReactNode,
@@ -209,8 +243,8 @@ export const renderYearGridImages = async ({
     ),
   };
   const [story, og] = await Promise.all([
-    toPng(storyEl(prepared), 1080, 1920, fonts),
-    toPng(ogEl(prepared), 1200, 630, fonts),
+    toPng(storyEl(prepared), STORY.width, STORY.height, fonts),
+    toPng(ogEl(prepared), OG.width, OG.height, fonts),
   ]);
   return { story, og };
 };
