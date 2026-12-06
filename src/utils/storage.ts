@@ -858,6 +858,12 @@ export const getImageVariantBuffer = (
     storedImageKey(image, `${image.id}-${variant}`)
   );
 
+export const getStoredImageFileBuffer = (image: {
+  keyPrefix: string | null;
+  url: string[];
+}) =>
+  getBufferFromStorage(getImagesBucket(), storedImageKey(image, image.url[0]));
+
 export const getCoverBuffer = (
   cover: { id: string; keyPrefix: string | null },
   ext: "webp" | "jpg"

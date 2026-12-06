@@ -2,8 +2,7 @@ import prisma from "@mirlo/prisma";
 import { Prisma } from "@mirlo/prisma/client";
 import filenamify from "filenamify";
 
-import logger from "../logger";
-
+import { ExportFile, imageFile } from "./exportFiles";
 import {
   artistManifest,
   FaircampDownloadAccess,
@@ -21,7 +20,6 @@ import {
   trackGroupArtistsInclude,
 } from "./releaseArtists";
 import { getInstanceName } from "./settings";
-import { getImageVariantBuffer } from "./storage";
 import { trackFileStems } from "./tracks";
 
 const ARTIST_EXPORT_FORMAT_VERSION = 1;
@@ -34,7 +32,7 @@ const ARTIST_PERMALINK_FALLBACK = "artist";
 const UNTITLED_RELEASE_PERMALINK = "untitled";
 const TEMPORARY_SLUG_PREFIX = "mi-temp-slug";
 
-export type ExportFile = { name: string; data: Buffer | string };
+export type { ExportFile };
 
 const profileExportInclude = {
   avatar: true,
@@ -66,7 +64,6 @@ type ExportProfile = Prisma.ProfileGetPayload<{
 type ExportRelease = Prisma.TrackGroupGetPayload<{
   include: typeof releaseExportInclude;
 }>;
-type StoredImage = { id: string; keyPrefix: string | null; url: string[] };
 
 const loadProfile = (profileId: number) =>
   prisma.profile.findFirstOrThrow({
@@ -83,29 +80,6 @@ const loadReleases = (profileId: number) =>
     include: releaseExportInclude,
     orderBy: [{ releaseDate: "asc" }, { id: "asc" }],
   });
-
-const largestVariant = (image: StoredImage) =>
-  image.url
-    .map((url) => Number(url.match(/-x(\d+)$/)?.[1]))
-    .filter((size) => Number.isFinite(size))
-    .sort((a, b) => b - a)[0];
-
-const imageFile = async (
-  image: StoredImage | null,
-  name: string
-): Promise<ExportFile | null> => {
-  const size = image ? largestVariant(image) : undefined;
-  if (!image || !size) {
-    return null;
-  }
-  try {
-    const { buffer } = await getImageVariantBuffer(image, `x${size}.webp`);
-    return buffer ? { name, data: buffer } : null;
-  } catch (e) {
-    logger.error(`artist export: couldn't fetch image ${image.id}: ${e}`);
-    return null;
-  }
-};
 
 const exportedProfile = (
   profile: ExportProfile,
