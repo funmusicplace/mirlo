@@ -963,6 +963,7 @@ interface PreScanResult {
 type YearGrid = {
   year: number;
   headline: string | null;
+  description: string | null;
   rows: number[];
 } & (
   | { kind: "ARTISTS"; items: Artist[] }
@@ -996,6 +997,7 @@ type SavedYearGrid = {
   year: number;
   kind: YearGrid["kind"];
   headline: string | null;
+  description: string | null;
   items: number[];
   publishedAt: string | null;
 };

@@ -23,6 +23,7 @@ export const releaseGrid = (count: number): YearGrid => ({
   year: 2026,
   kind: "RELEASES",
   headline: null,
+  description: null,
   rows: layoutGrid(count),
   items: releases(count),
 });

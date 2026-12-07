@@ -3437,6 +3437,8 @@
     "headlineLabel": "Headline",
     "headlineHint": "One line, up to 80 characters. Leave it empty for “My {{year}} in music”.",
     "prompts": "Need a start?",
+    "descriptionLabel": "A few words about your year",
+    "descriptionHint": "{{length}}/{{max}}. Shown under your grid and when you share the link.",
     "prompt1": "The year I found…",
     "prompt2": "Mostly … honestly",
     "prompt3": "Songs for …",

@@ -144,10 +144,7 @@ const instanceShareImageUrl = (settings: SettingsType, client: Client) => {
   );
 };
 
-const appendRelMeLinks = (
-  $: cheerio.CheerioAPI,
-  links: PrismaJson.ArtistLink[]
-) => {
+const appendRelMeLinks = ($: cheerio.CheerioAPI, links: { url: string }[]) => {
   links
     .filter((link) => /^https?:\/\//i.test(link?.url ?? ""))
     .forEach((link) => {
@@ -843,7 +840,9 @@ const handleYearGrid: RouteHandler<YearGridParams> = async ({
   const profileName = grid.profile.name || grid.profile.urlSlug;
   buildOpenGraphTags($, instanceName, {
     title: grid.headline ?? `My ${year} in music`,
-    description: `${profileName}'s ${year} in music on ${instanceName}`,
+    description:
+      grid.description ??
+      `${profileName}'s ${year} in music on ${instanceName}`,
     url: `${client.applicationUrl}/${grid.profile.urlSlug}/${year}`,
     imageUrl: avatarUrl,
     profileName,

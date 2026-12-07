@@ -1415,6 +1415,7 @@ model YearGrid {
   year        Int
   kind        YearGridKind @default(ARTISTS)
   headline    String?
+  description String?      @db.VarChar(150)
   items       Int[]
   publishedAt DateTime?
   createdAt   DateTime     @default(now())

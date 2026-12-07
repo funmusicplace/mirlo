@@ -396,7 +396,7 @@ describe("analyzePathAndGenerateHTML", () => {
       assert(ogTitle?.includes("releases"));
     });
 
-    it("describes a published year grid with its headline", async () => {
+    it("describes a published year grid with its headline and description", async () => {
       const { user } = await createUser({ email: "fan@example.com" });
       const listener = await createProfile(user.id, {
         name: "Fan",
@@ -417,19 +417,23 @@ describe("analyzePathAndGenerateHTML", () => {
         await analyzePathAndGenerateHTML(path, $);
         return {
           title: $('meta[property="og:title"]').attr("content"),
+          description: $('meta[property="og:description"]').attr("content"),
           url: $('meta[property="og:url"]').attr("content"),
         };
       };
 
       const published = await tags("/fan/2026");
       assert.equal(published.title, "Tapes and tides");
+      assert.ok(published.description?.startsWith("Fan's 2026 in music on "));
       assert.ok(published.url?.endsWith("/fan/2026"));
 
       await prisma.yearGrid.update({
         where: { id: grid.id },
-        data: { headline: null },
+        data: { headline: null, description: "Mostly tapes, honestly" },
       });
-      assert.equal((await tags("/fan/2026")).title, "My 2026 in music");
+      const plain = await tags("/fan/2026");
+      assert.equal(plain.title, "My 2026 in music");
+      assert.equal(plain.description, "Mostly tapes, honestly");
 
       assert.equal((await tags("/fan/2025")).title, undefined);
       await prisma.yearGrid.update({

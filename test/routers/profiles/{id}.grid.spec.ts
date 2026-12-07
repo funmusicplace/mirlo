@@ -93,12 +93,14 @@ describe("profiles/{id}/grid/year/{year}", () => {
       kind: "ARTISTS",
       items: [second.id, first.id, second.id],
       headline: "  My year  ",
+      description: "  Mostly tapes  ",
       published: false,
     });
     const hidden = await getGrid(listener.id);
     const published = await putGrid(listener.id, accessToken, {
       kind: "ARTISTS",
       items: [second.id, first.id],
+      description: "Mostly tapes, honestly",
       published: true,
     });
     const shown = await getGrid("fan");
@@ -106,12 +108,14 @@ describe("profiles/{id}/grid/year/{year}", () => {
     assert.equal(draft.statusCode, 200);
     assert.deepEqual(draft.body.result.items, [second.id, first.id]);
     assert.equal(draft.body.result.headline, "My year");
+    assert.equal(draft.body.result.description, "Mostly tapes");
     assert.equal(draft.body.result.publishedAt, null);
     assert.equal(hidden.statusCode, 404);
     assert.equal(published.statusCode, 200);
     assert.equal(await prisma.yearGrid.count(), 1);
     assert.equal(shown.statusCode, 200);
     assert.deepEqual(Object.keys(shown.body.result).sort(), [
+      "description",
       "headline",
       "items",
       "kind",
@@ -124,6 +128,7 @@ describe("profiles/{id}/grid/year/{year}", () => {
     );
     assert.deepEqual(shown.body.result.rows, [1, 1]);
     assert.equal(shown.body.result.headline, null);
+    assert.equal(shown.body.result.description, "Mostly tapes, honestly");
   });
 
   it("drops releases that are no longer public", async () => {
@@ -196,7 +201,7 @@ describe("profiles/{id}/grid/year/{year}", () => {
     assert.equal(await prisma.yearGrid.count(), 0);
   });
 
-  it("only lets the owner save, only on a listener profile, with a short headline", async () => {
+  it("only lets the owner save, only on a listener profile, with a short headline and description", async () => {
     const { fan, accessToken, listener, first } = await setUp();
     const artistProfile = await createProfile(fan.id, { urlSlug: "band" });
     const { accessToken: otherToken } = await createUser({
@@ -210,6 +215,10 @@ describe("profiles/{id}/grid/year/{year}", () => {
       ...body,
       headline: "x".repeat(81),
     });
+    const longDescription = await putGrid(listener.id, accessToken, {
+      ...body,
+      description: "x".repeat(151),
+    });
     const badKind = await putGrid(listener.id, accessToken, {
       ...body,
       kind: "TRACKS",
@@ -218,6 +227,7 @@ describe("profiles/{id}/grid/year/{year}", () => {
     assert.equal(other.statusCode, 403);
     assert.equal(notListener.statusCode, 400);
     assert.equal(longHeadline.statusCode, 400);
+    assert.equal(longDescription.statusCode, 400);
     assert.equal(badKind.statusCode, 400);
     assert.equal(await prisma.yearGrid.count(), 0);
   });

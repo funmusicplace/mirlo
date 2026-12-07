@@ -70,6 +70,7 @@ export const toYearGrid = (
     year,
     kind,
     headline,
+    description: null,
     items: kept.map((c) => c.item),
     rows: layoutGrid(kept.length),
   }) as YearGrid;

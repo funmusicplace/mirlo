@@ -83,6 +83,7 @@ export function useSaveYearGridMutation() {
       kind: YearGrid["kind"];
       items: number[];
       headline: string | null;
+      description?: string | null;
       published: boolean;
     }) =>
       api
