@@ -1,7 +1,6 @@
 import prisma from "@mirlo/prisma";
 import { YearGridKind } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
-import { keyBy } from "lodash";
 
 import { serializeProfile } from "../../../../../../serializers/artist";
 import { processSingleTrackGroup } from "../../../../../../serializers/trackGroup";
@@ -11,15 +10,12 @@ import {
 } from "../../../../../../utils/artist";
 import { AppError } from "../../../../../../utils/error";
 import { layoutGrid } from "../../../../../../utils/grid";
+import { storedImageFileUrl } from "../../../../../../utils/images";
 import {
   findPublishedReleases,
   findVisibleProfiles,
+  inOrder,
 } from "../../../../../../utils/supportedProfiles";
-
-const inOrder = <T extends { id: number }>(ids: number[], rows: T[]) => {
-  const byId = keyBy(rows, "id");
-  return ids.flatMap((id) => byId[id] ?? []);
-};
 
 const findItems = async (kind: YearGridKind, ids: number[]) =>
   kind === "ARTISTS"
@@ -50,6 +46,7 @@ export default function () {
               isListenerProfile: true,
             },
           },
+          include: { storyImage: true, ogImage: true },
         }));
       if (!grid) {
         throw new AppError({ httpCode: 404, description: "Grid not found" });
@@ -65,6 +62,8 @@ export default function () {
           description: grid.description,
           items,
           rows: layoutGrid(items.length),
+          storyImageUrl: grid.storyImage && storedImageFileUrl(grid.storyImage),
+          ogImageUrl: grid.ogImage && storedImageFileUrl(grid.ogImage),
         },
       });
     } catch (e) {
@@ -104,6 +103,8 @@ export default function () {
                 description: { type: ["string", "null"] },
                 items: { type: "array", items: { type: "object" } },
                 rows: { type: "array", items: { type: "integer" } },
+                storyImageUrl: { type: ["string", "null"] },
+                ogImageUrl: { type: ["string", "null"] },
               },
             },
           },

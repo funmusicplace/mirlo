@@ -112,6 +112,7 @@ export type PageMetadata = {
   ogVideo?: PlayerEmbed;
   twitterPlayer?: PlayerEmbed;
   rss?: string;
+  largeImage?: boolean;
   color?: string;
   profileName?: string;
   profileUrl?: string;
@@ -120,6 +121,13 @@ export type PageMetadata = {
   trackCount?: number;
   tracks?: Array<{ title: string; duration?: number; url: string }>;
   schemas?: string[];
+};
+
+const twitterCard = (metadata: PageMetadata) => {
+  if (metadata.isAlbum || metadata.twitterPlayer) {
+    return "player";
+  }
+  return metadata.largeImage ? "summary_large_image" : "summary";
 };
 
 const determineType = (metadata: PageMetadata) => {
@@ -163,7 +171,6 @@ const buildOpenGraphTags = (
     url,
     imageUrl,
     rss,
-    isAlbum,
     ogVideo,
     twitterPlayer,
     profileName,
@@ -195,7 +202,7 @@ const buildOpenGraphTags = (
       "meta",
       {
         name: "twitter:card",
-        content: isAlbum || twitterPlayer ? "player" : "summary",
+        content: twitterCard(metadata),
       },
     ],
     ["meta", { property: "og:image", content: image }],
@@ -833,7 +840,10 @@ const handleYearGrid: RouteHandler<YearGridParams> = async ({
         isListenerProfile: true,
       },
     },
-    include: { profile: { select: { name: true, urlSlug: true } } },
+    include: {
+      profile: { select: { name: true, urlSlug: true } },
+      ogImage: true,
+    },
   });
   if (!grid) return;
 
@@ -844,7 +854,8 @@ const handleYearGrid: RouteHandler<YearGridParams> = async ({
       grid.description ??
       `${profileName}'s ${year} in music on ${instanceName}`,
     url: `${client.applicationUrl}/${grid.profile.urlSlug}/${year}`,
-    imageUrl: avatarUrl,
+    imageUrl: grid.ogImage ? storedImageFileUrl(grid.ogImage) : avatarUrl,
+    largeImage: !!grid.ogImage,
     profileName,
     defaultImageUrl,
   });

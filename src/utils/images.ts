@@ -138,6 +138,14 @@ export const deleteStoredImage = async (
     where: { splashImageId: imageId },
     data: { splashImageId: null },
   });
+  await prisma.yearGrid.updateMany({
+    where: { storyImageId: imageId },
+    data: { storyImageId: null },
+  });
+  await prisma.yearGrid.updateMany({
+    where: { ogImageId: imageId },
+    data: { ogImageId: null },
+  });
   await prisma.image.delete({ where: { id: imageId } });
 
   try {

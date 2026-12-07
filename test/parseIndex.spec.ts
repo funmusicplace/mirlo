@@ -419,6 +419,8 @@ describe("analyzePathAndGenerateHTML", () => {
           title: $('meta[property="og:title"]').attr("content"),
           description: $('meta[property="og:description"]').attr("content"),
           url: $('meta[property="og:url"]').attr("content"),
+          image: $('meta[property="og:image"]').attr("content"),
+          card: $('meta[name="twitter:card"]').attr("content"),
         };
       };
 
@@ -434,6 +436,18 @@ describe("analyzePathAndGenerateHTML", () => {
       const plain = await tags("/fan/2026");
       assert.equal(plain.title, "My 2026 in music");
       assert.equal(plain.description, "Mostly tapes, honestly");
+      assert.equal(plain.card, "summary");
+
+      const ogImage = await prisma.image.create({
+        data: { url: ["og.png"], dimensions: "og", profileId: listener.id },
+      });
+      await prisma.yearGrid.update({
+        where: { id: grid.id },
+        data: { ogImageId: ogImage.id },
+      });
+      const withImage = await tags("/fan/2026");
+      assert.ok(withImage.image?.endsWith("/og.png"));
+      assert.equal(withImage.card, "summary_large_image");
 
       assert.equal((await tags("/fan/2025")).title, undefined);
       await prisma.yearGrid.update({

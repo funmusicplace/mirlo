@@ -23,6 +23,8 @@ const unlinked = {
   imageOfTrack: { is: null },
   splashOf: { is: null },
   pendingFor: { is: null },
+  storyOfYearGrid: { is: null },
+  ogOfYearGrid: { is: null },
 } satisfies Required<Pick<Prisma.ImageWhereInput, ImageLinkRelation>>;
 
 const cleanUpOrphanedImages = async () => {
