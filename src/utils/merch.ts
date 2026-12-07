@@ -230,16 +230,20 @@ export const calculateMerchShippingCost = (
 };
 
 /**
- * Throws 400 if the requested quantity exceeds the merch item's (or any
- * selected option's) remaining stock. Takes the resolved options from
- * `resolveMerchOptionIds` rather than option ids.
+ * Throws 400 if the merch item is sold out or the quantity exceeds stock.
+ * Check the selected options when present, otherwise use the item's stock.
+ * Takes the resolved options from `resolveMerchOptionIds` rather than option ids.
  */
 export const checkMerchStock = (
   merch: MerchWithOptionsAndShipping,
   options: MerchOption[],
   quantity: number
 ) => {
-  if (merch.quantityRemaining !== null && quantity > merch.quantityRemaining) {
+  if (
+    (options.length === 0 || merch.quantityRemaining === 0) &&
+    merch.quantityRemaining !== null &&
+    quantity > merch.quantityRemaining
+  ) {
     throw new AppError({
       httpCode: 400,
       description: "Not enough stock remaining for this merch item",

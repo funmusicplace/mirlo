@@ -168,6 +168,30 @@ describe("utils/merch", () => {
       );
     });
 
+    it("uses the selected option's stock instead of the item's positive limit", () => {
+      const merch = baseMerch({ quantityRemaining: 1 });
+      const option = { id: "opt-small", quantityRemaining: 2 } as any;
+
+      assert.doesNotThrow(() => checkMerchStock(merch, [option], 2));
+    });
+
+    it("does not cap an unlimited option at the item's positive limit", () => {
+      const merch = baseMerch({ quantityRemaining: 1 });
+      const option = { id: "opt-small", quantityRemaining: null } as any;
+
+      assert.doesNotThrow(() => checkMerchStock(merch, [option], 2));
+    });
+
+    it("rejects purchases when the whole item is marked sold out", () => {
+      const merch = baseMerch({ quantityRemaining: 0 });
+      const option = { id: "opt-small", quantityRemaining: 2 } as any;
+
+      assert.throws(
+        () => checkMerchStock(merch, [option], 1),
+        (e: unknown) => e instanceof AppError && e.httpCode === 400
+      );
+    });
+
     it("does not throw when there's enough stock", () => {
       const merch = baseMerch({ quantityRemaining: 5 });
       assert.doesNotThrow(() => checkMerchStock(merch, [], 5));
