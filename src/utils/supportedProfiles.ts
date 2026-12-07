@@ -271,6 +271,11 @@ export const findPublishedReleases = (ids: number[]) =>
     },
   });
 
+export const inOrder = <T extends { id: number }>(ids: number[], rows: T[]) => {
+  const byId = keyBy(rows, "id");
+  return ids.flatMap((id) => byId[id] ?? []);
+};
+
 export const findSupportedProfiles = async (userId: number, year?: number) => {
   const support = await findSupport(userId, year);
 

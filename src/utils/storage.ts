@@ -859,14 +859,29 @@ export const removeFontFile = (
 export const removeFontFiles = (fontId: string) =>
   removeObjectsFromBucket(getImagesBucket(), fontFolder(fontId));
 
+export const getStoredImageBuffer = (
+  image: { keyPrefix: string | null },
+  fileName: string
+) => getBufferFromStorage(getImagesBucket(), storedImageKey(image, fileName));
+
 export const getImageVariantBuffer = (
   image: { id: string; keyPrefix: string | null },
   variant: string
-) =>
-  getBufferFromStorage(
-    getImagesBucket(),
-    storedImageKey(image, `${image.id}-${variant}`)
-  );
+) => getStoredImageBuffer(image, `${image.id}-${variant}`);
+
+export const uploadStoredImage = async (
+  image: { keyPrefix: string | null },
+  fileName: string,
+  buffer: Buffer,
+  contentType: string
+) => {
+  const bucket = getImagesBucket();
+  await ensureBucketCached(bucket, true);
+  return uploadWrapper(bucket, storedImageKey(image, fileName), buffer, {
+    contentType,
+    cacheControl: "public, max-age=31536000, immutable",
+  });
+};
 
 export const getStoredImageFileBuffer = (image: {
   keyPrefix: string | null;

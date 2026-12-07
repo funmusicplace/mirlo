@@ -635,6 +635,8 @@ model Image {
   imageOfTrack     Track?                  @relation("TrackImage")
   splashOf         Settings?               @relation("SettingsSplashImage")
   pendingFor       PendingImage?
+  storyOfYearGrid  YearGrid?               @relation("YearGridStoryImage")
+  ogOfYearGrid     YearGrid?               @relation("YearGridOgImage")
 
   @@index([profileId])
 }
@@ -1409,17 +1411,21 @@ model RecommendedTrackGroup {
 }
 
 model YearGrid {
-  id          String       @id @default(uuid()) @db.Uuid
-  profileId   Int
-  profile     Profile      @relation(fields: [profileId], references: [id])
-  year        Int
-  kind        YearGridKind @default(ARTISTS)
-  headline    String?
-  description String?      @db.VarChar(150)
-  items       Int[]
-  publishedAt DateTime?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id           String       @id @default(uuid()) @db.Uuid
+  profileId    Int
+  profile      Profile      @relation(fields: [profileId], references: [id])
+  year         Int
+  kind         YearGridKind @default(ARTISTS)
+  headline     String?
+  description  String?      @db.VarChar(150)
+  items        Int[]
+  publishedAt  DateTime?
+  storyImageId String?      @unique @db.Uuid
+  storyImage   Image?       @relation("YearGridStoryImage", fields: [storyImageId], references: [id])
+  ogImageId    String?      @unique @db.Uuid
+  ogImage      Image?       @relation("YearGridOgImage", fields: [ogImageId], references: [id])
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   @@unique([profileId, year])
 }

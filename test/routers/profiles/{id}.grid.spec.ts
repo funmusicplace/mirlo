@@ -3,8 +3,9 @@ import assert from "node:assert";
 import prisma from "@mirlo/prisma";
 import * as dotenv from "dotenv";
 dotenv.config();
-import { describe, it } from "mocha";
+import { after, describe, it } from "mocha";
 
+import { yearGridImagesQueue } from "../../../src/queues/year-grid-images-queue";
 import {
   clearTables,
   createProfile,
@@ -77,6 +78,11 @@ const setUp = async () => {
   };
 };
 
+const queuedGridIds = async () =>
+  (await yearGridImagesQueue.getJobs(["waiting", "delayed"])).map(
+    (job) => job.data.yearGridId
+  );
+
 describe("profiles/{id}/grid/year/{year}", () => {
   beforeEach(async () => {
     try {
@@ -84,6 +90,29 @@ describe("profiles/{id}/grid/year/{year}", () => {
     } catch (e) {
       console.error(e);
     }
+    await yearGridImagesQueue.drain();
+  });
+
+  after(async () => {
+    await yearGridImagesQueue.close();
+  });
+
+  it("queues the images when a grid is published", async () => {
+    const { accessToken, listener, first } = await setUp();
+
+    await putGrid(listener.id, accessToken, {
+      kind: "ARTISTS",
+      items: [first.id],
+      published: false,
+    });
+    assert.deepEqual(await queuedGridIds(), []);
+
+    const published = await putGrid(listener.id, accessToken, {
+      kind: "ARTISTS",
+      items: [first.id],
+      published: true,
+    });
+    assert.deepEqual(await queuedGridIds(), [published.body.result.id]);
   });
 
   it("saves an artist grid and shows it once published, in the saved order", async () => {
@@ -119,7 +148,9 @@ describe("profiles/{id}/grid/year/{year}", () => {
       "headline",
       "items",
       "kind",
+      "ogImageUrl",
       "rows",
+      "storyImageUrl",
       "year",
     ]);
     assert.deepEqual(

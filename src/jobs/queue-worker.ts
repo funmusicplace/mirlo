@@ -15,6 +15,7 @@ import coordinateCatalogExportJob, {
   onCoordinateCatalogExportFailed,
 } from "./coordinate-catalog-export";
 import generateAlbumJob from "./generate-album";
+import generateYearGridImagesJob from "./generate-year-grid-images";
 import moderateImage from "./moderate-image";
 import optimizeImage from "./optimize-image";
 import scheduledTasksJob, {
@@ -165,6 +166,7 @@ yargs
     verifyAudioQueue();
     imageQueue();
     moderateImageQueue();
+    yearGridImagesQueue();
     generateAlbumQueueWorker();
     catalogExportQueueWorker();
     sendMailQueue();
@@ -221,6 +223,15 @@ async function moderateImageQueue() {
     moderateImage,
     workerOptions,
     "Moderate Image worker started"
+  );
+}
+
+async function yearGridImagesQueue() {
+  createWorkerWithLogging(
+    "generate-year-grid-images",
+    generateYearGridImagesJob,
+    workerOptions,
+    "Generate year grid images worker started"
   );
 }
 

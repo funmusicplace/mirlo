@@ -7,6 +7,7 @@ import {
   profileOwnedByLoggedInUser,
   userAuthenticated,
 } from "../../../../../../../auth/passport";
+import { yearGridImagesQueue } from "../../../../../../../queues/year-grid-images-queue";
 import { findProfileIdForURLSlug } from "../../../../../../../utils/artist";
 import { AppError } from "../../../../../../../utils/error";
 import { findSupportedProfiles } from "../../../../../../../utils/supportedProfiles";
@@ -126,6 +127,11 @@ export default function () {
         create: { profileId: profile.id, year, ...data },
         update: data,
       });
+      if (published) {
+        await yearGridImagesQueue.add("generate-year-grid-images", {
+          yearGridId: grid.id,
+        });
+      }
 
       res.json({ result: grid });
     } catch (e) {
