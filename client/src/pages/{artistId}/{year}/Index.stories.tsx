@@ -65,6 +65,8 @@ export const CustomHeadline: Story = {
       handlers: handlersFor(LISTENER, {
         ...releaseGrid(12),
         headline: "Tapes, tides and a lot of moss",
+        description:
+          "Mostly tapes from the coast, and one record I played every morning.",
       }),
     },
   },

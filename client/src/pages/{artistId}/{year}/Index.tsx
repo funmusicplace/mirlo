@@ -34,6 +34,11 @@ const ProfileYearGrid: React.FC = () => {
         profile={profile}
         className="w-[min(100%,calc((100dvh-12rem)*9/16))] shadow-lg"
       />
+      {grid.description && (
+        <p className="m-0 max-w-[min(100%,calc((100dvh-12rem)*9/16))] text-center wrap-break-word">
+          {grid.description}
+        </p>
+      )}
       <div className="flex flex-wrap justify-center gap-2">
         <ShareButton
           showLabel

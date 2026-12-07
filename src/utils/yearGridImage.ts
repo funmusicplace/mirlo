@@ -9,6 +9,7 @@ export const MAX_IMAGE_TILES = 30;
 
 export type YearGridImageInput = {
   headline: string;
+  description?: string | null;
   name: string;
   address: string;
   colors: { background: string; text: string };
@@ -198,16 +199,27 @@ const ogEl = (card: Prepared) => {
           height,
         },
         [
-          el(
-            "div",
-            {
-              display: "flex",
-              fontFamily: "heading",
-              fontSize: 56,
-              lineHeight: 1,
-            },
-            card.headline
-          ),
+          el("div", { display: "flex", flexDirection: "column", gap: 24 }, [
+            el(
+              "div",
+              {
+                display: "flex",
+                fontFamily: "heading",
+                fontSize: 56,
+                lineHeight: 1,
+              },
+              card.headline
+            ),
+            ...(card.description
+              ? [
+                  el(
+                    "div",
+                    { display: "flex", fontSize: 28, lineHeight: 1.3 },
+                    card.description
+                  ),
+                ]
+              : []),
+          ]),
           bylineEl(card.name, card.address, card.avatar),
         ]
       ),

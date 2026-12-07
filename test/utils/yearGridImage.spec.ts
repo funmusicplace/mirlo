@@ -36,6 +36,7 @@ describe("year grid images", () => {
 
     const { story, og } = await renderYearGridImages({
       headline: "My 2026 in music",
+      description: "x ".repeat(75),
       name: "Fan",
       address: "mirlo.space/fan",
       colors: { background: "#f5f0f0", text: "#111111" },

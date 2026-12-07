@@ -123,6 +123,7 @@ const YearGridEditorForm: React.FC<
     ...(draft && { [draft.kind]: draft.items }),
   });
   const [headline, setHeadline] = React.useState(draft?.headline ?? "");
+  const [description, setDescription] = React.useState(draft?.description);
 
   const yearNumber = Number(year);
   const savedHeadline = headline.trim() || null;
@@ -147,6 +148,7 @@ const YearGridEditorForm: React.FC<
         kind,
         items: keptCandidates.map((c) => c.id),
         headline: savedHeadline,
+        description,
         published,
       });
       snackbar(t(published ? "publishedNotice" : "saved"), {
@@ -213,6 +215,8 @@ const YearGridEditorForm: React.FC<
                 year={yearNumber}
                 headline={headline}
                 onChange={setHeadline}
+                description={description}
+                onDescriptionChange={setDescription}
               />
             )}
             <EditorActions

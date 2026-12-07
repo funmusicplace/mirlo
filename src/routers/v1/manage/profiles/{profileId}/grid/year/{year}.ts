@@ -32,6 +32,7 @@ const gridSchema = {
     year: { type: "integer" },
     kind: { type: "string" },
     headline: { type: "string" },
+    description: { type: "string" },
     items: { type: "array", items: { type: "integer" } },
     publishedAt: { type: "string" },
   },
@@ -81,10 +82,11 @@ export default function () {
   async function PUT(req: Request, res: Response, next: NextFunction) {
     try {
       const year = Number(req.params.year);
-      const { kind, items, headline, published } = req.body as {
+      const { kind, items, headline, description, published } = req.body as {
         kind: YearGridKind;
         items: number[];
         headline?: string | null;
+        description?: string | null;
         published: boolean;
       };
       const profile = await prisma.profile.findUniqueOrThrow({
@@ -116,6 +118,7 @@ export default function () {
         kind,
         items: ids,
         headline: headline?.trim() || null,
+        description: description?.trim() || null,
         publishedAt: published ? new Date() : null,
       };
       const grid = await prisma.yearGrid.upsert({
@@ -146,6 +149,7 @@ export default function () {
             kind: { type: "string", enum: Object.values(YearGridKind) },
             items: { type: "array", items: { type: "integer" } },
             headline: { type: ["string", "null"], maxLength: 80 },
+            description: { type: ["string", "null"], maxLength: 150 },
             published: { type: "boolean" },
           },
         },

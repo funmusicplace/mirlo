@@ -1,16 +1,21 @@
 import Button from "components/common/Button";
 import { InputEl } from "components/common/Input";
+import TextArea from "components/common/TextArea";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
 const PROMPTS = ["prompt1", "prompt2", "prompt3"];
+const DESCRIPTION_MAX_LENGTH = 150;
 
 const SayItStep: React.FC<{
   year: number;
   headline: string;
   onChange: (headline: string) => void;
-}> = ({ year, headline, onChange }) => {
+  description?: string | null;
+  onDescriptionChange: (description: string) => void;
+}> = ({ year, headline, onChange, description, onDescriptionChange }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
+  const descriptionText = description ?? "";
 
   return (
     <div className="flex flex-col gap-3">
@@ -39,6 +44,23 @@ const SayItStep: React.FC<{
           </Button>
         ))}
       </div>
+      <label htmlFor="year-grid-description" className="font-bold">
+        {t("descriptionLabel")}
+      </label>
+      <TextArea
+        id="year-grid-description"
+        value={descriptionText}
+        maxLength={DESCRIPTION_MAX_LENGTH}
+        rows={3}
+        aria-describedby="year-grid-description-hint"
+        onChange={(e) => onDescriptionChange(e.target.value)}
+      />
+      <small id="year-grid-description-hint">
+        {t("descriptionHint", {
+          length: descriptionText.length,
+          max: DESCRIPTION_MAX_LENGTH,
+        })}
+      </small>
     </div>
   );
 };

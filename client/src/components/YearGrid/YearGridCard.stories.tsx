@@ -79,6 +79,7 @@ export const Artists: Story = {
       year: 2026,
       kind: "ARTISTS",
       headline: null,
+      description: null,
       rows: layoutGrid(3),
       items: [
         SHOWCASE_ARTIST,

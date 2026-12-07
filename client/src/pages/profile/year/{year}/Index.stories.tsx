@@ -69,6 +69,7 @@ const handlers = ({
             kind: body.kind,
             items: body.items,
             headline: body.headline,
+            description: body.description,
             publishedAt: body.published ? new Date().toISOString() : null,
           };
           return HttpResponse.json({ result: savedGrid });
@@ -140,6 +141,7 @@ export const ThirtyAlbums: Story = {
           kind: "RELEASES",
           items: Array.from({ length: 30 }, (_, i) => 1000 + i),
           headline: null,
+          description: null,
           publishedAt: null,
         },
       }),
@@ -172,6 +174,8 @@ export const Draft: Story = {
           kind: "RELEASES",
           items: [1006, 1000, 1001],
           headline: "Tapes, tides and a lot of moss",
+          description:
+            "Mostly tapes from the coast, and one record I played every morning.",
           publishedAt: null,
         },
       }),
@@ -189,6 +193,7 @@ export const Published: Story = {
           kind: "ARTISTS",
           items: [200, 201, 202],
           headline: null,
+          description: null,
           publishedAt: "2026-12-01T00:00:00Z",
         },
       }),
