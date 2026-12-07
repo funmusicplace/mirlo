@@ -15,12 +15,16 @@ export const prepareCatalogExport = async ({
   userId,
   asFaircampSite,
   linkPaymentsToInstance,
+  includeProfile = true,
+  includePosts = true,
 }: {
   profileId: number;
   format: LosslessDownloadFormat;
   userId: number;
   asFaircampSite: boolean;
   linkPaymentsToInstance: boolean;
+  includeProfile?: boolean;
+  includePosts?: boolean;
 }) => {
   const requestedAt = new Date();
 
@@ -44,6 +48,8 @@ export const prepareCatalogExport = async ({
       requestedAt,
       asFaircampSite,
       linkPaymentsToInstance,
+      includeProfile,
+      includePosts,
     };
     const upserted = await tx.catalogExport.upsert({
       where: { profileId_format: { profileId, format } },
@@ -109,6 +115,8 @@ export const getCatalogExport = async (
       format: true,
       asFaircampSite: true,
       linkPaymentsToInstance: true,
+      includeProfile: true,
+      includePosts: true,
       archiveSize: true,
       archiveExpiresAt: true,
       releases: {
@@ -142,6 +150,8 @@ export const getCatalogExport = async (
     format: catalogExport.format,
     asFaircampSite: catalogExport.asFaircampSite,
     linkPaymentsToInstance: catalogExport.linkPaymentsToInstance,
+    includeProfile: catalogExport.includeProfile,
+    includePosts: catalogExport.includePosts,
     archiveSize: archiveAvailable ? Number(catalogExport.archiveSize) : null,
     archiveExpiresAt: archiveAvailable ? catalogExport.archiveExpiresAt : null,
     releases: catalogExport.releases.map((release) => ({

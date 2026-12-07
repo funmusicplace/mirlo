@@ -1,5 +1,6 @@
 import { once } from "events";
 import { extname } from "path";
+import { Readable } from "stream";
 
 import { Archiver } from "archiver";
 
@@ -17,9 +18,19 @@ export type LazyExportFile = {
 
 export type ExportEntry = ExportFile | LazyExportFile;
 
+const STREAM_CHUNK_SIZE = 64 * 1024;
+
+function* chunksOf(data: Buffer | string) {
+  const buffer = typeof data === "string" ? Buffer.from(data) : data;
+  for (let start = 0; start < buffer.length; start += STREAM_CHUNK_SIZE) {
+    yield buffer.subarray(start, start + STREAM_CHUNK_SIZE);
+  }
+}
+
 export const appendEntries = async (
   archive: Archiver,
-  entries: ExportEntry[]
+  entries: ExportEntry[],
+  stopped: Promise<unknown>
 ) => {
   for (const entry of entries) {
     const data = "load" in entry ? await entry.load() : entry.data;
@@ -27,8 +38,8 @@ export const appendEntries = async (
       continue;
     }
     const written = once(archive, "entry");
-    archive.append(data, { name: entry.name });
-    await written;
+    archive.append(Readable.from(chunksOf(data)), { name: entry.name });
+    await Promise.race([written, stopped]);
   }
 };
 

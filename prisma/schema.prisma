@@ -1091,6 +1091,8 @@ model CatalogExport {
   archiveExpiresAt       DateTime?
   asFaircampSite         Boolean                @default(false)
   linkPaymentsToInstance Boolean                @default(false)
+  includeProfile         Boolean                @default(true)
+  includePosts           Boolean                @default(true)
   releases               CatalogExportRelease[]
 
   @@unique([profileId, format])

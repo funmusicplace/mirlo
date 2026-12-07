@@ -3,16 +3,20 @@ import { PassThrough, Readable } from "stream";
 import archiver from "archiver";
 import yauzl from "yauzl";
 
-import { ArchivedRelease, ExportFile } from "./artistExport";
+import { ArchivedRelease } from "./artistExport";
+import { appendEntries, ExportEntry, ExportFile } from "./exportFiles";
 import {
   abortArchiveUpload,
   catalogExportArchiveKey,
   completeArchiveUpload,
   copyArchivePart,
-  readZipRange,
+  readDownloadsRange,
+  removeDownloadsObject,
   startArchiveUpload,
   statZip,
   uploadArchivePart,
+  uploadDownloadsZip,
+  zipKey,
   ZipTarget,
 } from "./storage";
 import {
@@ -28,11 +32,15 @@ const MAX_COPY_RANGE = 512 * MIB;
 const SMALL_PART_FLUSH = 8 * MIB;
 const TAIL_FETCH_LENGTH = 0xffff + ZIP_TAIL_LENGTH;
 
+type StoredSource = { key: string; trackGroupId: number | null };
+
 type Block = {
-  source: { target: ZipTarget } | { body: Buffer };
+  source: { stored: StoredSource } | { body: Buffer };
   bodyLength: number;
   entries: CentralDirectoryEntry[];
 };
+
+type StoredExtraZip = { key: string; size: number };
 
 type ArchivedReleases = Map<number, ArchivedRelease>;
 
@@ -41,15 +49,13 @@ export type ExtraFilesBuilder = (
 ) => Promise<ExportFile[]>;
 
 class StoredZipReader extends yauzl.RandomAccessReader {
-  private target: ZipTarget;
-  private format: string;
+  private key: string;
   private size: number;
   private tail: Buffer;
 
-  constructor(target: ZipTarget, format: string, size: number, tail: Buffer) {
+  constructor(key: string, size: number, tail: Buffer) {
     super();
-    this.target = target;
-    this.format = format;
+    this.key = key;
     this.size = size;
     this.tail = tail;
   }
@@ -62,7 +68,7 @@ class StoredZipReader extends yauzl.RandomAccessReader {
       ]);
     }
     const stream = new PassThrough();
-    readZipRange(this.target, this.format, start, end - 1).then(
+    readDownloadsRange(this.key, start, end - 1).then(
       (buffer) => stream.end(buffer),
       (error) => stream.destroy(error)
     );
@@ -94,23 +100,21 @@ const readEntries = async (zipfile: yauzl.ZipFile) => {
 };
 
 const readBlock = async (
-  target: ZipTarget,
-  format: string,
+  stored: StoredSource,
   size: number
 ): Promise<Block> => {
-  const tail = await readZipRange(
-    target,
-    format,
+  const tail = await readDownloadsRange(
+    stored.key,
     Math.max(0, size - TAIL_FETCH_LENGTH),
     size - 1
   );
   const zipfile = await yauzl.fromRandomAccessReaderPromise(
-    new StoredZipReader(target, format, size, tail),
+    new StoredZipReader(stored.key, size, tail),
     size,
     { decodeStrings: false, validateEntrySizes: false }
   );
   return {
-    source: { target },
+    source: { stored },
     bodyLength: readCentralDirectoryOffset(tail),
     entries: await readEntries(zipfile),
   };
@@ -162,8 +166,10 @@ const archivedReleases = (blocks: Block[]): ArchivedReleases => {
   const releases: ArchivedReleases = new Map();
   for (const block of blocks) {
     const release = archivedRelease(block);
-    if ("target" in block.source && release) {
-      releases.set(block.source.target.trackGroupId, release);
+    const trackGroupId =
+      "stored" in block.source ? block.source.stored.trackGroupId : null;
+    if (trackGroupId !== null && release) {
+      releases.set(trackGroupId, release);
     }
   }
   return releases;
@@ -180,7 +186,6 @@ const copyRanges = (length: number) => {
 
 const uploadArchive = async (
   key: string,
-  format: string,
   blocks: Block[],
   centralDirectory: Buffer
 ) => {
@@ -194,12 +199,11 @@ const uploadArchive = async (
 
     for (const block of blocks) {
       const { source } = block;
-      if ("target" in source && block.bodyLength >= MIN_PART_SIZE) {
+      if ("stored" in source && block.bodyLength >= MIN_PART_SIZE) {
         for (const range of copyRanges(block.bodyLength)) {
           parts.push(
             await copyArchivePart(nextPart(), {
-              target: source.target,
-              format,
+              key: source.stored.key,
               ...range,
             })
           );
@@ -207,8 +211,8 @@ const uploadArchive = async (
         continue;
       }
       const body =
-        "target" in source
-          ? await readZipRange(source.target, format, 0, block.bodyLength - 1)
+        "stored" in source
+          ? await readDownloadsRange(source.stored.key, 0, block.bodyLength - 1)
           : source.body.subarray(0, block.bodyLength);
       pending.push(body);
       pendingLength += body.length;
@@ -246,21 +250,44 @@ const blocksStillStored = async (targets: ZipTarget[], format: string) => {
   return { missing, stored };
 };
 
-export const assembleArchive = async (
-  catalogExportId: number,
-  format: string,
-  targets: ZipTarget[],
-  buildExtraFiles: ExtraFilesBuilder
-): Promise<{ missing: ZipTarget[] } | { key: string; archiveSize: number }> => {
+export const assembleArchive = async ({
+  catalogExportId,
+  format,
+  targets,
+  buildExtraFiles,
+  storeExtras,
+}: {
+  catalogExportId: number;
+  format: string;
+  targets: ZipTarget[];
+  buildExtraFiles: ExtraFilesBuilder;
+  storeExtras: () => Promise<StoredExtraZip[]>;
+}): Promise<
+  { missing: ZipTarget[] } | { key: string; archiveSize: number }
+> => {
   const { missing, stored } = await blocksStillStored(targets, format);
   if (missing.length > 0) {
     return { missing };
   }
 
+  const storedExtras = await storeExtras();
   try {
     const blocks: Block[] = [];
-    for (const { target, size } of stored) {
-      const block = await readBlock(target, format, size);
+    const sources = [
+      ...stored.map(({ target, size }) => ({
+        source: {
+          key: zipKey(target, format),
+          trackGroupId: target.trackGroupId,
+        },
+        size,
+      })),
+      ...storedExtras.map(({ key, size }) => ({
+        source: { key, trackGroupId: null },
+        size,
+      })),
+    ];
+    for (const { source, size } of sources) {
+      const block = await readBlock(source, size);
       if (block.bodyLength > 0) {
         blocks.push(block);
       }
@@ -288,7 +315,7 @@ export const assembleArchive = async (
     const centralDirectory = writeCentralDirectory(entries, offset);
 
     const key = catalogExportArchiveKey(catalogExportId);
-    await uploadArchive(key, format, blocks, centralDirectory);
+    await uploadArchive(key, blocks, centralDirectory);
     return { key, archiveSize: offset + centralDirectory.length };
   } catch (e) {
     const afterFailure = await blocksStillStored(targets, format);
@@ -296,5 +323,38 @@ export const assembleArchive = async (
       return { missing: afterFailure.missing };
     }
     throw e;
+  } finally {
+    await Promise.all(
+      storedExtras.map(({ key }) =>
+        removeDownloadsObject(key).catch(() => undefined)
+      )
+    );
+  }
+};
+
+export const storeEntriesAsZip = async (
+  key: string,
+  entries: ExportEntry[]
+): Promise<StoredExtraZip> => {
+  const archive = archiver("zip", { store: true });
+  const pass = new PassThrough();
+  archive.on("error", (error) => pass.destroy(error));
+  archive.pipe(pass);
+  const uploadDone = uploadDownloadsZip(key, pass);
+
+  try {
+    await Promise.all([
+      uploadDone,
+      appendEntries(archive, entries, uploadDone).then(() =>
+        archive.finalize()
+      ),
+    ]);
+    return { key, size: archive.pointer() };
+  } catch (e) {
+    const error = e instanceof Error ? e : new Error(String(e));
+    pass.destroy(error);
+    archive.abort();
+    await uploadDone.catch(() => undefined);
+    throw error;
   }
 };

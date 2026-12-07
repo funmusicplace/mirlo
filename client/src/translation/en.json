@@ -2682,8 +2682,6 @@
     "thereWasAnError": "There was an error uploading this track."
   },
   "catalogExport": {
-    "title": "Download all your music",
-    "explain": "Get every release as lossless audio files in a single zip. Preparing a large catalog can take a while, so we'll email you when your archive is ready.",
     "asFaircampSite": "Prepare the archive as a Faircamp site",
     "asFaircampSiteHint": "Faircamp is a free tool that turns your music into a simple website that you can host yourself. <faircamp>Learn more about Faircamp</faircamp>",
     "linkPayments": "Redirect the Faircamp payment button of your paid releases to their {{instanceName}} page",
@@ -2705,6 +2703,7 @@
     "availability": "Your archive will remain available until {{date}}. If the download stops, you should be able to resume it from your browser.",
     "archiveReady": "Your archive is ready ({{size}}).",
     "archiveExpired": "Your archive has expired. Prepare it again to download your music.",
+    "contentsChanged": "Your archive was prepared with different choices. Prepare it again to apply them.",
     "releasesChanged": "Some releases changed since this archive was built. You need to prepare it again to include the changes.",
     "seeAllReleases": "See all {{count}} releases",
     "showFewerReleases": "Show fewer releases",
@@ -2713,11 +2712,15 @@
     "supportButton": "Support {{instanceName}}",
     "supportClose": "Close"
   },
-  "profileExport": {
-    "title": "Export your profile",
-    "explain": "Download your profile information without your music, to move it to another music platform powered by Mirlo, or to start a Faircamp site.",
-    "explainLabel": "Download your profile information without your music, to move it to another music platform powered by Mirlo.",
-    "download": "Download profile"
+  "exportPanel": {
+    "title": "Export",
+    "question": "What do you want to include?",
+    "profile": "Your profile information",
+    "posts": "All your posts",
+    "music": "All your music",
+    "directHint": "Your download will start right away.",
+    "download": "Download",
+    "musicHint": "Preparing a large catalog can take a while, so we'll email you when your archive is ready."
   },
   "manageArtistTools": {
     "downloadCodes": "Promo codes",

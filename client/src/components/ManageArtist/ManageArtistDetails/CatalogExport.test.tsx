@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { CatalogExportFormat } from "queries/catalogExport";
 import React from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -65,10 +66,27 @@ const exportWith = (
   })),
 });
 
+const WithFormat: React.FC<{ isLabelProfile?: boolean }> = ({
+  isLabelProfile,
+}) => {
+  const [format, setFormat] = React.useState<CatalogExportFormat>("flac");
+  return (
+    <CatalogExport
+      artistId={10}
+      isLabelProfile={isLabelProfile}
+      includeProfile
+      includePosts
+      format={format}
+      onFormatChange={setFormat}
+      onAsFaircampSiteChange={() => undefined}
+    />
+  );
+};
+
 const renderBlock = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <CatalogExport artistId={10} />
+      <WithFormat />
     </QueryClientProvider>
   );
 
@@ -187,6 +205,8 @@ describe("CatalogExport", () => {
       format: "wav",
       asFaircampSite: false,
       linkPaymentsToInstance: false,
+      includeProfile: true,
+      includePosts: true,
     });
     expect(await screen.findByText("statusQueued")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "prepare" })).toHaveFocus();
@@ -250,7 +270,7 @@ describe("CatalogExport", () => {
     get.mockResolvedValue({ result: null });
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <CatalogExport artistId={10} isLabelProfile />
+        <WithFormat isLabelProfile />
       </QueryClientProvider>
     );
 
@@ -285,6 +305,8 @@ describe("CatalogExport", () => {
       format: "flac",
       asFaircampSite: true,
       linkPaymentsToInstance: true,
+      includeProfile: true,
+      includePosts: true,
     });
   });
 

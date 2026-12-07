@@ -109,7 +109,7 @@ const routes = [
   "manage/artistInvites/{artistId}",
   "manage/artists/{artistId}/catalogExport",
   "manage/artists/{artistId}/catalogExport/download",
-  "manage/artists/{artistId}/profileExport",
+  "manage/artists/{artistId}/export",
   "manage/artists/{artistId}/importedReleases",
   "manage/artists/{artistId}/importedReleases/{trackGroupId}/complete",
   "manage/artists/{artistId}/codes",

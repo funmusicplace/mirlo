@@ -21,6 +21,7 @@ import { prepareCatalogExport } from "../../src/utils/catalogExport";
 import { clearTrackGroupDownloads } from "../../src/utils/downloadCache";
 import {
   createBucketIfNotExists,
+  forEachArchivePage,
   getAudioBucket,
   getBufferFromStorage,
   getDownloadsBucket,
@@ -28,6 +29,7 @@ import {
 } from "../../src/utils/storage";
 import {
   clearTables,
+  createPost,
   createProfile,
   createTrack,
   createTrackGroup,
@@ -98,6 +100,18 @@ const buildQueuedZip = async (trackGroupId: number) => {
   await generateAlbumQueue.remove(zipJobId(target, "flac"));
 };
 
+const readyArchive = async (profileId: number) => {
+  const catalogExport = await prisma.catalogExport.findFirstOrThrow({
+    where: { profileId },
+  });
+  assert.equal(catalogExport.state, "READY");
+  const { buffer } = await getBufferFromStorage(
+    getDownloadsBucket(),
+    catalogExport.archiveKey!
+  );
+  return unzip(buffer!);
+};
+
 describe("coordinate-catalog-export job", () => {
   let mail: sinon.SinonStub;
 
@@ -162,6 +176,68 @@ describe("coordinate-catalog-export job", () => {
       .getCalls()
       .find((call) => call.args[1]?.template === "catalog-export-ready");
     assert.equal(readyMail?.args[1].message.to, user.email);
+  });
+
+  it("adds the posts to the archive without keeping their zip around", async function () {
+    this.timeout(60_000);
+    const { profile, small } = await setup();
+    await createPost(profile.id, {
+      title: "Back in the studio",
+      urlSlug: "back-in-the-studio",
+      isDraft: false,
+      publishedAt: new Date("2025-06-10T10:00:00.000Z"),
+      content: "<p>New songs soon</p>",
+    });
+    const data = await firstTick();
+    await tick(data);
+    await buildQueuedZip(small.id);
+    await tick({ ...data, tick: 1 });
+
+    const zip = await readyArchive(profile.id);
+    const page = zip
+      .get("posts/2025-06-10 Back in the studio/index.md")
+      ?.toString();
+    assert.ok(page?.includes("New songs soon"));
+    const exported = JSON.parse(String(zip.get("mirlo.json")));
+    assert.equal(exported.posts[0].title, "Back in the studio");
+
+    const stored: string[] = [];
+    await forEachArchivePage(async (archives) => {
+      stored.push(...archives.map((archive) => archive.key));
+    });
+    assert.deepEqual(
+      stored.filter((key) => key.includes("/posts-")),
+      [],
+      "the posts zip is removed once the archive is assembled"
+    );
+  });
+
+  it("leaves the posts out when they were not asked for", async function () {
+    this.timeout(60_000);
+    const { user, profile, small } = await setup();
+    await createPost(profile.id, {
+      title: "Back in the studio",
+      urlSlug: "back-in-the-studio",
+      isDraft: false,
+    });
+    await catalogExportQueue.drain();
+    await prepareCatalogExport({
+      profileId: profile.id,
+      format: "flac",
+      userId: user.id,
+      asFaircampSite: false,
+      linkPaymentsToInstance: false,
+      includePosts: false,
+    });
+    const data = await firstTick();
+    await tick(data);
+    await buildQueuedZip(small.id);
+    await tick({ ...data, tick: 1 });
+
+    const zip = await readyArchive(profile.id);
+    assert.ok(![...zip.keys()].some((name) => name.startsWith("posts/")));
+    const exported = JSON.parse(String(zip.get("mirlo.json")));
+    assert.equal(exported.posts, undefined);
   });
 
   it("sends a release that changed before assembly back to preparation", async function () {
