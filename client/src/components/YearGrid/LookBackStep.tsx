@@ -1,6 +1,7 @@
 import Button from "components/common/Button";
 import { formatDate } from "components/TrackGroup/ReleaseDate";
 import { upperFirst } from "lodash";
+import { useInstanceSettings } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaCheck } from "react-icons/fa";
@@ -31,7 +32,7 @@ const LookBackTile: React.FC<{
   isFull: boolean;
   onToggle: () => void;
 }> = ({ candidate, isKept, isFull, onToggle }) => (
-  <li className="flex flex-col gap-1">
+  <li className="flex w-32 flex-col gap-1">
     <button
       type="button"
       aria-pressed={isKept}
@@ -64,6 +65,12 @@ const LookBackTile: React.FC<{
   </li>
 );
 
+const NothingYet: React.FC = () => {
+  const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
+  const { name } = useInstanceSettings();
+  return <p>{t("nothingYet", { instanceName: name })}</p>;
+};
+
 const LookBackStep: React.FC<{
   year: number;
   candidates: Candidate[];
@@ -81,7 +88,7 @@ const LookBackStep: React.FC<{
     });
 
   if (candidates.length === 0) {
-    return <p>{t("nothingYet")}</p>;
+    return <NothingYet />;
   }
 
   return (
@@ -114,22 +121,24 @@ const LookBackStep: React.FC<{
           {t("kept", { count: kept.length, max: MAX_GRID_ITEMS })}
         </span>
       </div>
-      {groups.map((group) => (
-        <section key={group.month}>
-          <h3 className="mb-2!">{monthName(group.month)}</h3>
-          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4 p-0">
-            {group.candidates.map((candidate) => (
-              <LookBackTile
-                key={candidate.id}
-                candidate={candidate}
-                isKept={kept.includes(candidate.id)}
-                isFull={kept.length >= MAX_GRID_ITEMS}
-                onToggle={() => onToggle(candidate.id)}
-              />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div className="flex flex-wrap gap-x-8 gap-y-6">
+        {groups.map((group) => (
+          <section key={group.month} className="max-w-full">
+            <h3 className="mb-2!">{monthName(group.month)}</h3>
+            <ul className="m-0 flex list-none flex-wrap gap-4 p-0">
+              {group.candidates.map((candidate) => (
+                <LookBackTile
+                  key={candidate.id}
+                  candidate={candidate}
+                  isKept={kept.includes(candidate.id)}
+                  isFull={kept.length >= MAX_GRID_ITEMS}
+                  onToggle={() => onToggle(candidate.id)}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 };

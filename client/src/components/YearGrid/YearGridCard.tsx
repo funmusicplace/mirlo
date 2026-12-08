@@ -140,6 +140,11 @@ const YearGridCard: React.FC<{
           )}
           {profile.name}
         </p>
+        {grid.description && (
+          <p className="m-0 line-clamp-4 text-[3.2cqw] leading-snug wrap-break-word">
+            {grid.description}
+          </p>
+        )}
       </figcaption>
       <div className="flex h-3/4 items-center justify-center">
         <ul
