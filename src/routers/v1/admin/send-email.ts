@@ -25,7 +25,9 @@ export default function () {
             profiles: true,
           },
         });
-        sendToUsers = users.filter((u) => u.profiles.length > 0);
+        sendToUsers = users.filter((u) =>
+          u.profiles.some((p) => !p.isListenerProfile)
+        );
       } else if (sendToOption === "emails") {
         const emails = sendTo.replace(/\s+/, "").split(",");
         sendToUsers = await prisma.user.findMany({

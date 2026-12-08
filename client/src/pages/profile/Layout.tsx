@@ -9,7 +9,7 @@ import { NavLink, Outlet } from "react-router-dom";
 
 const Layout: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "profile" });
-  const year = new Date().getFullYear();
+  const year = new Date().getUTCFullYear();
 
   return (
     <>

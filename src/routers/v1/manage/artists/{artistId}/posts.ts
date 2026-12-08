@@ -4,6 +4,7 @@ import { NextFunction, Request, Response } from "express";
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
 import {
   profileBelongsToLoggedInUser,
+  profileIsNotListenerProfile,
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
@@ -77,7 +78,12 @@ const mostRecentPostFor = (profileId: number, isImport: boolean) =>
 export default function () {
   const operations = {
     GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
-    POST: [userOrAppAuthenticated, profileBelongsToLoggedInUser, POST],
+    POST: [
+      userOrAppAuthenticated,
+      profileBelongsToLoggedInUser,
+      profileIsNotListenerProfile,
+      POST,
+    ],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {

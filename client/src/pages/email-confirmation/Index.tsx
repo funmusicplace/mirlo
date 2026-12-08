@@ -4,6 +4,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "services/api";
+import { useAuthContext } from "state/AuthContext";
 import { useSnackbar } from "state/SnackbarContext";
 import { safeRedirect } from "utils/safeRedirect";
 
@@ -33,6 +34,8 @@ function Index() {
     );
 
   const snackbar = useSnackbar();
+  const { refreshLoggedInUser } = useAuthContext();
+  const hasAutoConfirmed = React.useRef(false);
   const [isConfirming, setIsConfirming] = React.useState(false);
   const [confirmationError, setConfirmationError] = React.useState<
     string | null
@@ -56,6 +59,7 @@ function Index() {
         client: Number(client),
         accountType,
       });
+      await refreshLoggedInUser();
       snackbar(t("confirmed"), { type: "success" });
       setIsConfirmed(true);
       setTimeout(() => {
@@ -78,7 +82,17 @@ function Index() {
     } finally {
       setIsConfirming(false);
     }
-  }, [token, userId, client, accountType, redirect, navigate, snackbar, t]);
+  }, [
+    token,
+    userId,
+    client,
+    accountType,
+    redirect,
+    navigate,
+    snackbar,
+    t,
+    refreshLoggedInUser,
+  ]);
 
   const onResendEmail = React.useCallback(async () => {
     if (!email) {
@@ -120,7 +134,8 @@ function Index() {
   }, [isTokenExpired, isResending, resendCountdown]);
 
   React.useEffect(() => {
-    if (token && userId && client && !error) {
+    if (token && userId && client && !error && !hasAutoConfirmed.current) {
+      hasAutoConfirmed.current = true;
       onConfirmEmail();
     }
   }, [token, userId, client, error, onConfirmEmail]); // excluding onConfirmEmail but not sure why it's getting re-created. FIXME.

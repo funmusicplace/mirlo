@@ -2,7 +2,10 @@ import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../auth/getLoggedInUser";
-import { userAuthenticated } from "../../../auth/passport";
+import {
+  canUserCreateListenerProfiles,
+  userAuthenticated,
+} from "../../../auth/passport";
 import { serializeProfile } from "../../../serializers/artist";
 import {
   asSlugConflictError,
@@ -21,6 +24,12 @@ export default function () {
     assertLoggedIn(req);
     const user = req.user;
     try {
+      if (!(await canUserCreateListenerProfiles(user))) {
+        throw new AppError({
+          httpCode: 403,
+          description: "You can't create a listener profile",
+        });
+      }
       const urlSlug = generateSlug(String(req.body.urlSlug ?? "").trim());
       if (!urlSlug) {
         throw new AppError({

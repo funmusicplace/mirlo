@@ -4,6 +4,7 @@ import UnresolvedContentFlagsPill from "components/Admin/UnresolvedContentFlagsP
 import LoadingBlocks from "components/Artist/LoadingBlocks";
 import CanCreateArtists from "components/CanCreateArtists";
 import Button from "components/common/Button";
+import FeatureFlag from "components/common/FeatureFlag";
 import MenuLink from "components/Header/MenuLink";
 import {
   queryListenerProfile,
@@ -108,14 +109,16 @@ const Menu = forwardRef<
                 </MenuLink>
               </li>
               {listenerProfile?.urlSlug && (
-                <li>
-                  <MenuLink
-                    onClick={onClose}
-                    to={`/${listenerProfile.urlSlug}`}
-                  >
-                    {t("yourProfile")}
-                  </MenuLink>
-                </li>
+                <FeatureFlag flag="yearGrid">
+                  <li>
+                    <MenuLink
+                      onClick={onClose}
+                      to={`/${listenerProfile.urlSlug}`}
+                    >
+                      {t("yourProfile")}
+                    </MenuLink>
+                  </li>
+                </FeatureFlag>
               )}
               <li
                 aria-hidden
