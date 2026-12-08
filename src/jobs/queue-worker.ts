@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
-import { Job, Worker } from "bullmq";
+import { Job, Worker, WorkerOptions } from "bullmq";
 import * as dotenv from "dotenv";
 dotenv.config();
 import winston from "winston";
 import yargs from "yargs";
 
-import { REDIS_CONFIG } from "../config/redis";
 import { runPendingDataMigrations } from "../dataMigrations";
+import { QUEUE_CONNECTION } from "../queues/createQueue";
 import { getSiteSettings } from "../utils/settings";
 import { setBucketConfig, ensureAllBucketsExist } from "../utils/storage";
 
@@ -49,9 +49,9 @@ export const logger = winston.createLogger({
 const SETTINGS_RETRY_DELAY_MS = 5000;
 const SETTINGS_MAX_ATTEMPTS = 24;
 
-const workerOptions = {
-  prefix: "mirlo",
-  connection: REDIS_CONFIG,
+const LONG_LOCK = {
+  lockDuration: 10 * 60 * 1000,
+  lockRenewTime: 5 * 60 * 1000,
 };
 
 // change bucket config at runtime
@@ -89,18 +89,17 @@ const workers: Worker[] = [];
  */
 function createWorkerWithLogging(
   queueName: string,
-  processor: any,
-  options: any,
-  startupMessage: string,
+  processor: (job: Job) => Promise<unknown>,
+  options: Partial<WorkerOptions> = {},
   includeActiveEvent = false
 ): Worker {
   const worker = new Worker(
     queueName,
     withMemoryLogging(queueName, withFreshBucketConfig(processor)),
-    options
+    { ...QUEUE_CONNECTION, ...options }
   );
   workers.push(worker);
-  logger.info(startupMessage);
+  logger.info(`${queueName} worker started`);
 
   if (includeActiveEvent) {
     worker.on("active", (job: Job) => {
@@ -144,6 +143,7 @@ const shutdown = async (signal: string) => {
     process.exit(1);
   }
 };
+
 yargs
   .command("run", "starts file processing queue", async (argv: any) => {
     process.once("SIGTERM", () => shutdown("SIGTERM"));
@@ -161,16 +161,23 @@ yargs
     logger.info(
       `STARTING WORKER QUEUE (commit ${process.env.RENDER_GIT_COMMIT ?? "unknown"})`
     );
-    audioQueue();
-    // audioDurationQueue();
-    verifyAudioQueue();
-    imageQueue();
-    moderateImageQueue();
-    yearGridImagesQueue();
-    generateAlbumQueueWorker();
+    createWorkerWithLogging("upload-audio", uploadAudioJob, LONG_LOCK);
+    createWorkerWithLogging("verify-audio", verifyAudioJob);
+    createWorkerWithLogging("optimize-image", optimizeImage);
+    createWorkerWithLogging("moderate-image", moderateImage);
+    createWorkerWithLogging(
+      "generate-year-grid-images",
+      generateYearGridImagesJob
+    );
+    createWorkerWithLogging(
+      "generate-album",
+      generateAlbumJob,
+      LONG_LOCK,
+      true
+    );
     catalogExportQueueWorker();
-    sendMailQueue();
-    sendPostNotificationQueue();
+    createWorkerWithLogging("send-mail", sendMail);
+    createWorkerWithLogging("send-post-notification", sendPostNotification);
     scheduledTasksQueueWorker();
   })
   .help().argv;
@@ -208,98 +215,11 @@ function startDataMigrations() {
   });
 }
 
-async function imageQueue() {
-  createWorkerWithLogging(
-    "optimize-image",
-    optimizeImage,
-    workerOptions,
-    "Optimize Image worker started"
-  );
-}
-
-async function moderateImageQueue() {
-  createWorkerWithLogging(
-    "moderate-image",
-    moderateImage,
-    workerOptions,
-    "Moderate Image worker started"
-  );
-}
-
-async function yearGridImagesQueue() {
-  createWorkerWithLogging(
-    "generate-year-grid-images",
-    generateYearGridImagesJob,
-    workerOptions,
-    "Generate year grid images worker started"
-  );
-}
-
-async function sendMailQueue() {
-  createWorkerWithLogging(
-    "send-mail",
-    sendMail,
-    workerOptions,
-    "Send mail worker started"
-  );
-}
-
-async function sendPostNotificationQueue() {
-  createWorkerWithLogging(
-    "send-post-notification",
-    sendPostNotification,
-    workerOptions,
-    "Send post notification worker started"
-  );
-}
-
-async function audioQueue() {
-  createWorkerWithLogging(
-    "upload-audio",
-    uploadAudioJob,
-    {
-      ...workerOptions,
-      lockDuration: 10 * 60 * 1000, // 10 minutes
-      lockRenewTime: 5 * 60 * 1000, // Renew every 5 minutes
-    },
-    "Upload Audio worker started"
-  );
-}
-
-async function verifyAudioQueue() {
-  createWorkerWithLogging(
-    "verify-audio",
-    verifyAudioJob,
-    workerOptions,
-    "Verify Audio worker started"
-  );
-}
-
-export async function generateAlbumQueueWorker() {
-  createWorkerWithLogging(
-    "generate-album",
-    generateAlbumJob,
-    {
-      ...workerOptions,
-      lockDuration: 10 * 60 * 1000, // 10 minutes
-      lockRenewTime: 5 * 60 * 1000, // Renew every 5 minutes
-    },
-    "Generate Album worker started",
-    true // includeActiveEvent
-  );
-}
-
 export async function catalogExportQueueWorker() {
   const worker = createWorkerWithLogging(
     "catalog-export",
     coordinateCatalogExportJob,
-    {
-      ...workerOptions,
-      concurrency: 1,
-      lockDuration: 10 * 60 * 1000,
-      lockRenewTime: 5 * 60 * 1000,
-    },
-    "Catalog export worker started",
+    { ...LONG_LOCK, concurrency: 1 },
     true
   );
   worker.on("failed", (job?: Job) => {
@@ -325,16 +245,13 @@ export async function scheduledTasksQueueWorker() {
     "scheduled-tasks",
     scheduledTasksJob,
     {
-      ...workerOptions,
+      ...LONG_LOCK,
       concurrency: 1,
       // Never re-run a stalled task (it may have sent emails), and give it a
       // long lock so heavy jobs elsewhere in this process don't make it stall
       maxStalledCount: 0,
-      lockDuration: 10 * 60 * 1000, // 10 minutes
-      lockRenewTime: 5 * 60 * 1000, // Renew every 5 minutes
     },
-    "Scheduled tasks worker started",
-    true // includeActiveEvent
+    true
   );
   registerScheduledTasks().catch((e) => {
     // Exit so the platform restarts us, rather than running with nothing scheduled
