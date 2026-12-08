@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import LogInForm from "components/common/LogInForm";
+import { safeRedirect } from "utils/safeRedirect";
 
 function Index() {
   const { t } = useTranslation("translation", { keyPrefix: "logIn" });
@@ -12,9 +13,7 @@ function Index() {
   const [searchParams] = useSearchParams();
 
   const afterLogIn = React.useCallback(() => {
-    // Only allow relative redirects to avoid sending users off-site.
-    const redirect = searchParams.get("redirect");
-    navigate(redirect && redirect.startsWith("/") ? redirect : "/");
+    navigate(safeRedirect(searchParams.get("redirect")) ?? "/");
   }, [navigate, searchParams]);
 
   return (

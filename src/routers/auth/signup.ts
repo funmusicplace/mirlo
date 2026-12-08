@@ -28,6 +28,7 @@ const signup = async (req: Request, res: Response, next: NextFunction) => {
     inviteToken,
     language,
   } = req.body;
+  const { redirect } = req.body;
 
   if (!email || !password) {
     return next(
@@ -180,6 +181,7 @@ const signup = async (req: Request, res: Response, next: NextFunction) => {
         user: result,
         clientId: client.id,
         accountType: normalizeAccountType(accountType),
+        redirect,
       });
 
       return res.json(omit(result, ["emailConfirmationToken"]));

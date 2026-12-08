@@ -583,6 +583,67 @@ describe("send-mail job", () => {
       );
     });
 
+    it("adds the redirect to the new-user confirmation link", async () => {
+      await createSiteSettings({
+        emailProvider: {
+          provider: "mailgun",
+          fromEmail: "noreply@mirlo.test",
+          mailgun: { apiKey: "key-test", domain: "mg.mirlo.test" },
+        },
+      });
+
+      const sentHtml: string[] = [];
+      const transport = {
+        sendMail: (mail: { html?: string }) => {
+          sentHtml.push(mail.html ?? "");
+          return Promise.resolve({ messageId: "test-new-user" });
+        },
+      };
+      sandbox
+        .stub(nodemailer, "createTransport")
+        .returns(
+          transport as unknown as ReturnType<typeof nodemailer.createTransport>
+        );
+
+      const originalMailhog = process.env.MAILHOG_PORT;
+      process.env.MAILHOG_PORT = "1025";
+      try {
+        for (const redirect of ["/profile/year/2026?a=1&b=2", undefined]) {
+          await sendMail({
+            data: {
+              template: "new-user",
+              locals: {
+                user: {
+                  id: 1,
+                  email: "recipient@example.com",
+                  emailConfirmationToken: "tok",
+                },
+                clientDomain: "http://localhost",
+                client: "frontend",
+                accountType: "listener",
+                redirect,
+              },
+              message: { to: "recipient@example.com" },
+            },
+          } as Job);
+        }
+      } finally {
+        if (originalMailhog === undefined) {
+          delete process.env.MAILHOG_PORT;
+        } else {
+          process.env.MAILHOG_PORT = originalMailhog;
+        }
+      }
+
+      assert.ok(
+        sentHtml[0].includes(
+          "&redirect=%2Fprofile%2Fyear%2F2026%3Fa%3D1%26b%3D2"
+        ),
+        `expected the encoded redirect in the link, got: ${sentHtml[0]}`
+      );
+      assert.ok(!sentHtml[1].includes("redirect="));
+    });
+
     it("renders fundraiser-success with and without a release", async () => {
       await createSiteSettings({
         emailProvider: {

@@ -8,6 +8,8 @@ import YearGridShareActions from "components/YearGrid/YearGridShareActions";
 import { queryProfileYearGrid } from "queries/yearGrids";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
+import { useAuthContext } from "state/AuthContext";
+import { withRedirect } from "utils/safeRedirect";
 import useArtistQuery from "utils/useArtistQuery";
 
 import { CLIENT_ROOT } from "../../../constants";
@@ -15,6 +17,7 @@ import { CLIENT_ROOT } from "../../../constants";
 const ProfileYearGrid: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const { artistId: profileSlug = "", year = "" } = useParams();
+  const { user } = useAuthContext();
 
   const { data: profile } = useArtistQuery();
   const { data: grid, isError } = useQuery(
@@ -50,7 +53,14 @@ const ProfileYearGrid: React.FC = () => {
           modalTitle={t("shareTitle", { name: profile.name, year: grid.year })}
         />
         <FeatureFlag flag="yearGrid">
-          <ArtistButtonLink to={`/profile/year/${year}`} variant="outlined">
+          <ArtistButtonLink
+            to={
+              user
+                ? `/profile/year/${year}`
+                : withRedirect("/login", `/profile/year/${year}`)
+            }
+            variant="outlined"
+          >
             {t("makeYourOwn")}
           </ArtistButtonLink>
         </FeatureFlag>

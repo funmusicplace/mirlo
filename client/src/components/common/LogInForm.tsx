@@ -1,15 +1,16 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useLoginMutation } from "queries/auth";
+import React from "react";
+import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { Link, useSearchParams } from "react-router-dom";
+import { useSnackbar } from "state/SnackbarContext";
+import { safeRedirect, withRedirect } from "utils/safeRedirect";
+
+import Button from "./Button";
+import EmailVerification from "./EmailVerification";
 import FormComponent from "./FormComponent";
 import { InputEl } from "./Input";
-import Button from "./Button";
-import { css } from "@emotion/css";
-import { useForm } from "react-hook-form";
-import { useSnackbar } from "state/SnackbarContext";
-import React from "react";
-import { Link } from "react-router-dom";
-import { useLoginMutation } from "queries/auth";
-import { useQueryClient } from "@tanstack/react-query";
-import EmailVerification from "./EmailVerification";
 
 type SignupInputs = {
   email: string;
@@ -21,6 +22,8 @@ const LogInForm: React.FC<{ afterLogIn: () => void }> = ({ afterLogIn }) => {
   const { register, handleSubmit } = useForm<SignupInputs>();
   const snackbar = useSnackbar();
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
+  const redirect = safeRedirect(searchParams.get("redirect"));
 
   const { mutate: login, isPending } = useLoginMutation();
 
@@ -93,7 +96,7 @@ const LogInForm: React.FC<{ afterLogIn: () => void }> = ({ afterLogIn }) => {
       </p>
       <p className="mbs-4">
         <Link
-          to="/signup"
+          to={withRedirect("/signup", redirect)}
           onClick={() => {
             afterLogIn();
           }}

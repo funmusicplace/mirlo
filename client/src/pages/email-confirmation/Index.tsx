@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import api from "services/api";
 import { useSnackbar } from "state/SnackbarContext";
+import { safeRedirect } from "utils/safeRedirect";
 
 function Index() {
   const navigate = useNavigate();
@@ -13,21 +14,23 @@ function Index() {
   });
   const [search] = useSearchParams();
 
-  const { token, userId, client, accountType, email, error } = React.useMemo(
-    () => ({
-      token: search.get("token"),
-      userId: search.get("id"),
-      client: search.get("client"),
-      accountType: search.get("accountType") as
-        | "artist"
-        | "listener"
-        | "label"
-        | null,
-      email: search.get("email"),
-      error: search.get("error"),
-    }),
-    [search]
-  );
+  const { token, userId, client, accountType, email, error, redirect } =
+    React.useMemo(
+      () => ({
+        token: search.get("token"),
+        userId: search.get("id"),
+        client: search.get("client"),
+        accountType: search.get("accountType") as
+          | "artist"
+          | "listener"
+          | "label"
+          | null,
+        email: search.get("email"),
+        error: search.get("error"),
+        redirect: safeRedirect(search.get("redirect")),
+      }),
+      [search]
+    );
 
   const snackbar = useSnackbar();
   const [isConfirming, setIsConfirming] = React.useState(false);
@@ -57,9 +60,10 @@ function Index() {
       setIsConfirmed(true);
       setTimeout(() => {
         navigate(
-          accountType === "artist" || accountType === "label"
-            ? "/manage/"
-            : "/profile/collection"
+          redirect ??
+            (accountType === "artist" || accountType === "label"
+              ? "/manage/"
+              : "/profile/collection")
         );
       }, 3000);
     } catch (e: unknown) {
@@ -74,7 +78,7 @@ function Index() {
     } finally {
       setIsConfirming(false);
     }
-  }, [token, userId, client, accountType]);
+  }, [token, userId, client, accountType, redirect, navigate, snackbar, t]);
 
   const onResendEmail = React.useCallback(async () => {
     if (!email) {
@@ -89,6 +93,7 @@ function Index() {
         email,
         client: window.location.origin,
         accountType,
+        redirect,
       });
       snackbar(t("emailResent"), { type: "success" });
       setConfirmationError(null);
@@ -100,7 +105,7 @@ function Index() {
     } finally {
       setIsResending(false);
     }
-  }, [email, client, accountType, snackbar, t]);
+  }, [email, accountType, redirect, snackbar, t]);
 
   // Countdown timer for resend button
   React.useEffect(() => {

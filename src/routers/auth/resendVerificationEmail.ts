@@ -20,7 +20,8 @@ const resendVerificationEmail = async (
 ) => {
   const log = req.logger ?? logger;
   try {
-    let { email, client: clientURL, accountType } = req.body ?? {};
+    const { client: clientURL, accountType, redirect } = req.body ?? {};
+    let { email } = req.body ?? {};
 
     if (!email || !clientURL) {
       throw new AppError({
@@ -93,6 +94,7 @@ const resendVerificationEmail = async (
       user: updatedUser,
       clientId: client.id,
       accountType: accountTypeValue,
+      redirect,
     });
 
     return res.status(200).json({

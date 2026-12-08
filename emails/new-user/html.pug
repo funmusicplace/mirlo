@@ -6,5 +6,5 @@ block content
   p= t("emails.newUser.signedUp", { instanceName })
   p #{user.email}
   p 
-    a(href!=`${clientDomain}/email-confirmation?token=${user.emailConfirmationToken}&id=${user.id}&client=${client}&accountType=${accountType}&email=${encodeURIComponent(user.email)}`)= t("emails.newUser.confirm")
+    a(href!=`${clientDomain}/email-confirmation?token=${user.emailConfirmationToken}&id=${user.id}&client=${client}&accountType=${accountType}&email=${encodeURIComponent(user.email)}${redirect ? `&redirect=${encodeURIComponent(redirect)}` : ""}`)= t("emails.newUser.confirm")
   p= t("emails.common.ignore")

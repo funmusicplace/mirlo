@@ -16,6 +16,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import api, { APIResponseError } from "services/api";
 import useErrorHandler from "services/useErrorHandler";
 import { useSnackbar } from "state/SnackbarContext";
+import { safeRedirect, withRedirect } from "utils/safeRedirect";
 
 import { CLIENT_ROOT } from "../../constants";
 
@@ -106,6 +107,7 @@ function Index() {
   const errorHandler = useErrorHandler();
   const invitedBy = search.get("invitedBy");
   const accountType = search.get("accountType");
+  const redirect = safeRedirect(search.get("redirect"));
   const [hasRegistered, setHasRegistered] = React.useState(false);
   const [accountIncomplete, setAccountIncomplete] = React.useState(false);
   const {
@@ -162,6 +164,7 @@ function Index() {
             client: CLIENT_ROOT,
             cfTurnstile: cfTurnstile.current,
             language: i18n.resolvedLanguage,
+            redirect,
           },
           {
             credentials: undefined,
@@ -206,7 +209,7 @@ function Index() {
         setIsLoading(false);
       }
     },
-    [errorHandler, snackbar, t, i18n, resetSpamChallenge]
+    [errorHandler, snackbar, t, i18n, resetSpamChallenge, redirect, cfTurnstile]
   );
 
   const handleResendVerification = React.useCallback(async () => {
@@ -221,12 +224,14 @@ function Index() {
           email: string;
           client: string;
           accountType: SignupInputs["accountType"];
+          redirect?: string;
         },
         ResendVerificationResponse
       >("resend-verification-email", {
         email: pendingVerification.email,
         client: CLIENT_ROOT,
         accountType: pendingVerification.accountType,
+        redirect,
       });
       snackbar(
         t("pendingVerificationResent", { email: pendingVerification.email }),
@@ -249,7 +254,7 @@ function Index() {
     } finally {
       setIsResendingVerification(false);
     }
-  }, [errorHandler, pendingVerification, snackbar, t]);
+  }, [errorHandler, pendingVerification, snackbar, t, redirect]);
 
   if (accountIncomplete) {
     return (
@@ -468,7 +473,7 @@ function Index() {
           </Button>
         </form>
         <Link
-          to="/login"
+          to={withRedirect("/login", redirect)}
           className={css`
             margin: 0 auto;
             display: inline-block;
