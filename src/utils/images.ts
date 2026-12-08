@@ -75,8 +75,15 @@ export type StoredImage = {
 export const storedImageUrl = (
   image: Pick<StoredImage, "keyPrefix">,
   fileName: string,
-  extension?: string
-) => generateFullStaticImageUrl(fileName, storedImagePrefix(image), extension);
+  extension?: string,
+  options?: { throughApi?: boolean }
+) =>
+  generateFullStaticImageUrl(
+    fileName,
+    storedImagePrefix(image),
+    extension,
+    options
+  );
 
 export const storedImageVariantUrl = (
   image:
@@ -96,13 +103,15 @@ export const storedImageVariantUrl = (
 };
 
 export const storedImageFileUrl = (
-  image: Pick<StoredImage, "url" | "keyPrefix">
+  image: Pick<StoredImage, "url" | "keyPrefix">,
+  options?: { throughApi?: boolean }
 ) => {
   const extension = extname(image.url[0] ?? "");
   return storedImageUrl(
     image,
     basename(image.url[0] ?? "", extension),
-    extension.slice(1) || undefined
+    extension.slice(1) || undefined,
+    options
   );
 };
 

@@ -25,6 +25,7 @@ import SayItStep from "./SayItStep";
 import SortStep from "./SortStep";
 import { candidatesFor, toYearGrid } from "./yearGridCandidates";
 import YearGridCard from "./YearGridCard";
+import { PublishedYearGridShareActions } from "./YearGridShareActions";
 
 type Kind = YearGrid["kind"];
 const STEPS = ["lookBack", "sort", "sayIt"] as const;
@@ -36,7 +37,8 @@ const EditorActions: React.FC<{
   isSaving: boolean;
   canPublish: boolean;
   onSave: (published: boolean) => void;
-  publicUrl: string;
+  profileSlug?: string;
+  year: string;
 }> = ({
   step,
   onStep,
@@ -44,7 +46,8 @@ const EditorActions: React.FC<{
   isSaving,
   canPublish,
   onSave,
-  publicUrl,
+  profileSlug,
+  year,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const isLastStep = step === STEPS.length - 1;
@@ -86,10 +89,17 @@ const EditorActions: React.FC<{
       {isPublished && (
         <p className="m-0 flex items-center gap-2">
           {t("isLive")}
-          <ButtonLink to={publicUrl} variant="link" size="compact">
+          <ButtonLink
+            to={`/${profileSlug}/${year}`}
+            variant="link"
+            size="compact"
+          >
             {t("seeIt")}
           </ButtonLink>
         </p>
+      )}
+      {isPublished && profileSlug && (
+        <PublishedYearGridShareActions profileSlug={profileSlug} year={year} />
       )}
     </>
   );
@@ -226,7 +236,8 @@ const YearGridEditorForm: React.FC<
               isSaving={isSaving}
               canPublish={keptCandidates.length > 0}
               onSave={onSave}
-              publicUrl={`/${profile.urlSlug}/${year}`}
+              profileSlug={profile.urlSlug}
+              year={year}
             />
           </div>
           <aside
