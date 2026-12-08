@@ -965,6 +965,8 @@ type YearGrid = {
   headline: string | null;
   description: string | null;
   rows: number[];
+  storyImageUrl?: string | null;
+  ogImageUrl?: string | null;
 } & (
   | { kind: "ARTISTS"; items: Artist[] }
   | { kind: "RELEASES"; items: TrackGroup[] }

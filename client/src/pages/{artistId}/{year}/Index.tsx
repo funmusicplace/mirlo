@@ -3,6 +3,7 @@ import NotFound from "components/404";
 import { ArtistButtonLink } from "components/Artist/ArtistButtons";
 import ShareButton from "components/common/ShareButton";
 import YearGridCard from "components/YearGrid/YearGridCard";
+import YearGridShareActions from "components/YearGrid/YearGridShareActions";
 import { queryProfileYearGrid } from "queries/yearGrids";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -40,6 +41,7 @@ const ProfileYearGrid: React.FC = () => {
         </p>
       )}
       <div className="flex flex-wrap justify-center gap-2">
+        <YearGridShareActions profileSlug={profileSlug} grid={grid} />
         <ShareButton
           showLabel
           title={grid.headline || t("defaultHeadline", { year: grid.year })}

@@ -62,7 +62,9 @@ export default function () {
           description: grid.description,
           items,
           rows: layoutGrid(items.length),
-          storyImageUrl: grid.storyImage && storedImageFileUrl(grid.storyImage),
+          storyImageUrl:
+            grid.storyImage &&
+            storedImageFileUrl(grid.storyImage, { throughApi: true }),
           ogImageUrl: grid.ogImage && storedImageFileUrl(grid.ogImage),
         },
       });

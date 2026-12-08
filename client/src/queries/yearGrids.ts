@@ -99,3 +99,26 @@ export function useSaveYearGridMutation() {
     },
   });
 }
+
+const fetchYearGridImageFile: QueryFunction<
+  File,
+  ["fetchYearGridImageFile", { url: string; fileName: string }]
+> = async ({ queryKey: [_, { url, fileName }], signal }) => {
+  const response = await fetch(url, { signal });
+  if (!response.ok) {
+    throw new Error(`Could not fetch ${url}: ${response.status}`);
+  }
+  return new File([await response.blob()], fileName, { type: "image/png" });
+};
+
+export function queryYearGridImageFile(
+  opts: { url: string; fileName: string },
+  enabled = true
+) {
+  return queryOptions({
+    queryKey: ["fetchYearGridImageFile", opts],
+    queryFn: fetchYearGridImageFile,
+    staleTime: Infinity,
+    enabled,
+  });
+}

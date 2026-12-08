@@ -3416,6 +3416,8 @@
     "releaseAlt": "{{title}} by {{artist}}",
     "makeYourOwn": "Make your own",
     "shareTitle": "Share {{name}}'s {{year}}",
+    "shareImage": "Share image",
+    "downloadImage": "Download image",
     "editorTitle": "Your {{year}} in music",
     "kindLabel": "Make a grid of",
     "kindArtists": "Artists",
