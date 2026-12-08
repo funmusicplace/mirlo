@@ -1,10 +1,12 @@
 import Box from "components/common/Box";
 import Button, { ButtonLink } from "components/common/Button";
 import ProgressBar from "components/common/ProgressBar";
+import { compact } from "lodash";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { formatNameList } from "utils/artist";
 import { RunStopReason } from "utils/profileImport/importErrors";
+import { PostReport } from "utils/profileImport/importPosts";
 import { ReleaseReport } from "utils/profileImport/importReleases";
 import {
   ImportedProfile,
@@ -79,12 +81,19 @@ const useReportMessages = () => {
         : []),
     ];
   };
-  return ({ profile, releases }: ImportReport) => [
+  const postMessages = ({ title, ...post }: PostReport) =>
+    compact([
+      post.alreadyImported && t("alreadyImported", { title }),
+      post.failed && t("postFailed", { title }),
+      post.keptAsDraft && t("postKeptDraft", { title }),
+    ]);
+  return ({ profile, releases, posts = [] }: ImportReport) => [
     ...(profile?.failedSteps ?? []).map((step) => t(PROFILE_STEP_KEYS[step])),
     ...(profile?.takenSlug
       ? [t("slugTaken", { slug: profile.takenSlug })]
       : []),
     ...releases.flatMap(releaseMessages),
+    ...posts.flatMap(postMessages),
   ];
 };
 
@@ -149,7 +158,7 @@ const ProfileImportProgress: React.FC<{
 
   if (!result) {
     const label =
-      progress?.step === "release"
+      progress?.step === "release" || progress?.step === "post"
         ? t("importingRelease", {
             title: progress.title || t("untitled"),
             index: progress.index + 1,

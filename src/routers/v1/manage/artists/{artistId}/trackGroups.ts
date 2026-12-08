@@ -14,7 +14,7 @@ import {
   whereForAllProfilesUserCanAddReleasesFor,
 } from "../../../../../utils/artist";
 import { AppError } from "../../../../../utils/error";
-import { importedReleaseData } from "../../../../../utils/importedRelease";
+import { importRecordData } from "../../../../../utils/importRecord";
 import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
 import {
   alreadyReleasedData,
@@ -152,7 +152,7 @@ export default function () {
 
     try {
       const announcement = alreadyReleasedData(alreadyReleased);
-      const imported = importedReleaseData(importOrigin);
+      const imported = importRecordData(importOrigin);
       const freeSlug = await slugForNewRelease(urlSlug, artistId, !!imported);
       if (!freeSlug) {
         throw new AppError({

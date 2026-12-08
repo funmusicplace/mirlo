@@ -13,6 +13,7 @@ import {
   ImportReleaseStatus,
   ImportSession,
 } from "./importPlan";
+import { importPosts, PostReport } from "./importPosts";
 import { createProfile, importProfile, ProfileReport } from "./importProfile";
 import {
   alreadyImportedReport,
@@ -33,6 +34,7 @@ export type ImportedProfile = { id: number; name: string };
 
 export type ImportProgress =
   | { step: "profile" }
+  | { step: "post"; index: number; total: number; title: string }
   | {
       step: "release";
       index: number;
@@ -45,11 +47,13 @@ export type ImportProgress =
 export type ImportReport = {
   profile?: ProfileReport;
   releases: ReleaseReport[];
+  posts?: PostReport[];
 };
 
 export type ImportResult = ImportReport & {
   artistId: number;
   profile: ProfileReport;
+  posts: PostReport[];
 };
 
 const markDone = async (artistId: number, report: ReleaseReport) => {
@@ -65,6 +69,9 @@ const markDone = async (artistId: number, report: ReleaseReport) => {
     rethrowRunError(e);
   }
 };
+
+const postsToImport = (plan: ImportPlan, includeMusic: boolean) =>
+  includeMusic ? (plan.posts ?? []) : [];
 
 export const defaultStatuses = (releases: ImportRelease[]) =>
   Object.fromEntries(releases.map((release) => [release.key, release.status]));
@@ -178,5 +185,19 @@ export const runImport = async ({
     }
   }
 
-  return { artistId, profile, releases };
+  const planPosts = postsToImport(plan, includeMusic);
+  const done: PostReport[] = [];
+  const posts = await importPosts({
+    posts: planPosts,
+    artistId,
+    signal,
+    onPost: (index, title) =>
+      onProgress({ step: "post", index, total: planPosts.length, title }),
+    onReport: (report) => {
+      done.push(report);
+      onReport({ profile, releases, posts: [...done] });
+    },
+  });
+
+  return { artistId, profile, releases, posts };
 };

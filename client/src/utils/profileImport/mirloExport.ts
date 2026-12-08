@@ -8,6 +8,9 @@ import {
 import {
   AUDIO_EXTENSIONS,
   ImportPlan,
+  ImportPost,
+  ImportPostTier,
+  ImportPostPlayer,
   ImportRelease,
   ImportReleaseStatus,
   ImportTrack,
@@ -93,12 +96,66 @@ type ExportedProfile = {
   background: string | null;
 };
 
+type ExportedPostPlayer =
+  | { type: "trackGroup"; src: string; releaseId: number }
+  | {
+      type: "track";
+      src: string;
+      releaseId: number;
+      order: number;
+      title: string | null;
+    };
+
+type ExportedPost = {
+  id: number;
+  folder: string;
+  title: string;
+  urlSlug: string | null;
+  publishedAt: string;
+  isDraft: boolean;
+  isPublic: boolean;
+  shouldSendEmail?: boolean;
+  minimumSubscriptionTier: ImportPostTier | null;
+  subscriptionTiers: ImportPostTier[];
+  content: string | null;
+  featuredImage: string | null;
+  featuredImageCredit: string | null;
+  players: ExportedPostPlayer[];
+};
+
 type MirloExport = {
   formatVersion: number;
   instance?: { url?: string };
   profile: ExportedProfile;
   releases?: ExportedRelease[];
+  posts?: ExportedPost[];
 };
+
+const mirloReleaseOrigin = (instanceUrl: string, id: number | string) =>
+  `mirlo:${instanceUrl}/${id}`;
+
+const importedPost = (
+  post: ExportedPost,
+  files: ImportEntry[],
+  instanceUrl: string
+): ImportPost => ({
+  ...post,
+  key: post.folder,
+  origin: `mirlo:${instanceUrl}/post/${post.id}`,
+  minimumTier: post.minimumSubscriptionTier,
+  tiers: post.subscriptionTiers ?? [],
+  files: new Map(
+    files
+      .filter((entry) => entry.path.startsWith(`${post.folder}/`))
+      .map((entry) => [entry.path.slice(post.folder.length + 1), entry])
+  ),
+  players: (post.players ?? []).map(
+    ({ releaseId, ...player }): ImportPostPlayer => ({
+      ...player,
+      releaseOrigin: mirloReleaseOrigin(instanceUrl, releaseId),
+    })
+  ),
+});
 
 export class UnsupportedExportError extends Error {}
 
@@ -182,7 +239,10 @@ const importedRelease = (
   instanceUrl: string
 ): ImportRelease => ({
   key: release.folder ?? release.urlSlug ?? `release-${index}`,
-  origin: `mirlo:${instanceUrl}/${release.id ?? release.urlSlug ?? index}`,
+  origin: mirloReleaseOrigin(
+    instanceUrl,
+    release.id ?? release.urlSlug ?? index
+  ),
   title: release.title,
   urlSlug: release.urlSlug,
   type: release.type,
@@ -259,6 +319,9 @@ export const readMirloExport = async (
       isEmptyDraft(release)
         ? []
         : [importedRelease(release, files, index, instanceUrl)]
+    ),
+    posts: (content.posts ?? []).map((post) =>
+      importedPost(post, files, instanceUrl)
     ),
   };
 };

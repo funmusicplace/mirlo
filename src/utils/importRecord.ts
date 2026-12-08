@@ -2,7 +2,7 @@ import { AppError } from "./error";
 
 const MAX_IMPORT_ORIGIN_LENGTH = 500;
 
-export const importedReleaseData = (importOrigin: unknown) => {
+export const importRecordData = (importOrigin: unknown) => {
   if (importOrigin === undefined) {
     return undefined;
   }

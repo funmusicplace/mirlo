@@ -112,6 +112,8 @@ const routes = [
   "manage/artists/{artistId}/export",
   "manage/artists/{artistId}/importedReleases",
   "manage/artists/{artistId}/importedReleases/{trackGroupId}/complete",
+  "manage/artists/{artistId}/importedPosts",
+  "manage/artists/{artistId}/importedPosts/{postId}/complete",
   "manage/artists/{artistId}/codes",
   "manage/artists/{artistId}/subscribers",
   "manage/artists/{artistId}/subscribers/active",

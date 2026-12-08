@@ -11,6 +11,8 @@ import {
   createProfile,
   createPost,
   createPostImage,
+  createTrack,
+  createTrackGroup,
   createUser,
 } from "../../../utils";
 
@@ -72,6 +74,55 @@ describe("manage/posts/{postId}", () => {
 
       assert.equal(response.body.result.title, "new title");
       assert.equal(response.statusCode, 200);
+    });
+
+    it("should not attach a local track for a player from another instance", async () => {
+      const { user, accessToken } = await createUser({
+        email: "test@test.com",
+      });
+      const profile = await createProfile(user.id);
+      const post = await createPost(profile.id);
+
+      const response = await requestApp
+        .put(`manage/posts/${post.id}`)
+        .send({
+          content:
+            '<iframe src="https://other.example/widget/track/123456"></iframe>',
+        })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      assert.equal(
+        await prisma.postTrack.count({ where: { postId: post.id } }),
+        0
+      );
+    });
+
+    it("should attach the track of a player from this instance", async () => {
+      const { user, accessToken } = await createUser({
+        email: "test@test.com",
+      });
+      const profile = await createProfile(user.id);
+      const post = await createPost(profile.id);
+      const trackGroup = await createTrackGroup(profile.id);
+      const track = await createTrack(trackGroup.id);
+
+      const response = await requestApp
+        .put(`manage/posts/${post.id}`)
+        .send({
+          content: `<iframe src="/widget/track/${track.id}"></iframe>`,
+        })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      assert.deepEqual(
+        (await prisma.postTrack.findMany({ where: { postId: post.id } })).map(
+          (postTrack) => postTrack.trackId
+        ),
+        [track.id]
+      );
     });
 
     it("should PUT / a new title", async () => {

@@ -427,6 +427,7 @@ model Post {
   featuredImageId           String?                  @db.Uuid
   featuredImageCredit       String?
   tracks                    PostTrack[]
+  importedPost              ImportedPost?
 }
 
 model PostImage {
@@ -1075,6 +1076,13 @@ model ImportedRelease {
   trackGroup   TrackGroup @relation(fields: [trackGroupId], references: [id], onDelete: Cascade)
   origin       String
   completedAt  DateTime?
+}
+
+model ImportedPost {
+  postId      Int       @id
+  post        Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  origin      String
+  completedAt DateTime?
 }
 
 model CatalogExport {

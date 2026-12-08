@@ -96,10 +96,41 @@ export type ImportProfile = {
   background: ImportEntry | null;
 };
 
+export type ImportPostTier = { name: string; isFollowTier: boolean };
+
+export type ImportPostPlayer =
+  | { type: "trackGroup"; src: string; releaseOrigin: string }
+  | {
+      type: "track";
+      src: string;
+      releaseOrigin: string;
+      order: number;
+      title: string | null;
+    };
+
+export type ImportPost = {
+  key: string;
+  origin: string;
+  title: string;
+  urlSlug: string | null;
+  publishedAt: string;
+  isDraft: boolean;
+  isPublic: boolean;
+  shouldSendEmail?: boolean;
+  minimumTier: ImportPostTier | null;
+  tiers: ImportPostTier[];
+  content: string | null;
+  featuredImage: string | null;
+  featuredImageCredit: string | null;
+  files: Map<string, ImportEntry>;
+  players: ImportPostPlayer[];
+};
+
 export type ImportPlan = {
   source: ImportSource;
   profile: ImportProfile;
   releases: ImportRelease[];
+  posts?: ImportPost[];
   siteArtists?: string[];
 };
 

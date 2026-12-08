@@ -11,7 +11,7 @@ export type ImportedReleaseRecord = {
   isDeleted: boolean;
 };
 
-const importSlug = (value: string) => slug(value.toLowerCase());
+export const importSlug = (value: string) => slug(value.toLowerCase());
 
 export const releaseSlug = (release: ImportRelease) =>
   (release.urlSlug && !release.urlSlug.startsWith(TEMPORARY_SLUG_PREFIX)
@@ -26,7 +26,7 @@ export const findImportedRecord = (
   release: ImportRelease
 ) => recordsOf(records, release).find((record) => !record.isDeleted);
 
-export const isDoneWith = (record: ImportedReleaseRecord) =>
+export const isDoneWith = (record: { completedAt: string | null }) =>
   !!record.completedAt;
 
 export const deletedBefore = (

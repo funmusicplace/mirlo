@@ -233,6 +233,63 @@ describe("readImportPlan from a Mirlo export", () => {
     ]);
   });
 
+  test("reads the posts with their files", async () => {
+    const json = JSON.parse(mirloJson());
+    const plan = await readImportPlan(
+      entries({
+        "mirlo.json": JSON.stringify({
+          ...json,
+          instance: { url: "https://mirlo.example" },
+          posts: [
+            {
+              id: 7,
+              folder: "posts/2025-06-10 Studio",
+              title: "Studio",
+              urlSlug: "studio",
+              publishedAt: "2025-06-10T10:00:00.000Z",
+              isDraft: false,
+              isPublic: false,
+              minimumSubscriptionTier: { name: "Friends", isFollowTier: false },
+              subscriptionTiers: [],
+              content: '<p>Hi</p><img src="images/a.png">',
+              featuredImage: "featured.jpg",
+              featuredImageCredit: null,
+              players: [
+                {
+                  type: "trackGroup",
+                  src: "https://api.mirlo.example/widget/trackGroup/12",
+                  releaseId: 12,
+                },
+              ],
+            },
+          ],
+        }),
+        "posts/2025-06-10 Studio/featured.jpg": "jpg",
+        "posts/2025-06-10 Studio/images/a.png": "png",
+        "posts/2025-06-10 Studio/index.md": "md",
+      })
+    );
+
+    const [post] = plan.posts!;
+    expect(post).toMatchObject({
+      origin: "mirlo:https://mirlo.example/post/7",
+      title: "Studio",
+      minimumTier: { name: "Friends", isFollowTier: false },
+      players: [
+        {
+          type: "trackGroup",
+          src: "https://api.mirlo.example/widget/trackGroup/12",
+          releaseOrigin: "mirlo:https://mirlo.example/12",
+        },
+      ],
+    });
+    expect([...post.files.keys()].sort()).toEqual([
+      "featured.jpg",
+      "images/a.png",
+      "index.md",
+    ]);
+  });
+
   test("keeps the visibility of a release that was never published", async () => {
     const plan = await readImportPlan(
       entries({
