@@ -1,22 +1,16 @@
+import { JobProgress, JobState } from "bullmq";
 import { Request, Response } from "express";
-import { JobProgress, JobState, Queue } from "bullmq";
-import { REDIS_CONFIG } from "../../../config/redis";
 
-const queueOptions = {
-  prefix: "mirlo",
-  connection: REDIS_CONFIG,
-};
-
-export const audioQueue = new Queue("upload-audio", queueOptions);
-export const optimizeImage = new Queue("optimize-image", queueOptions);
-export const generateAlbumQueue = new Queue("generate-album", queueOptions);
+import { generateAlbumQueue } from "../../../queues/album-queue";
+import { imageQueue } from "../../../queues/processImages";
+import { audioQueue } from "../../../queues/processTrackAudio";
 
 const getJobStatus = async (queue: string, jobId: string) => {
   let job;
   if (queue === "generateAlbum") {
     job = await generateAlbumQueue.getJob(jobId);
   } else if (queue === "optimizeImage") {
-    job = await optimizeImage.getJob(jobId);
+    job = await imageQueue.getJob(jobId);
   } else {
     job = await audioQueue.getJob(jobId);
   }

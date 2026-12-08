@@ -1,20 +1,11 @@
-import { Queue } from "bullmq";
+import { createQueue, LONG_JOB_OPTIONS } from "./createQueue";
 
-import { REDIS_CONFIG } from "../config/redis";
-
-const DAY_SECONDS = 24 * 60 * 60;
 const TICK_DELAY_MS = 30 * 1000;
 
-export const catalogExportQueue = new Queue("catalog-export", {
-  prefix: "mirlo",
-  connection: REDIS_CONFIG,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: { type: "exponential", delay: 60 * 1000 },
-    removeOnComplete: { age: 7 * DAY_SECONDS, count: 1000 },
-    removeOnFail: { age: 7 * DAY_SECONDS },
-  },
-});
+export const catalogExportQueue = createQueue(
+  "catalog-export",
+  LONG_JOB_OPTIONS
+);
 
 export type CoordinateCatalogExportData = {
   catalogExportId: number;

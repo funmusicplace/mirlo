@@ -1,8 +1,7 @@
 import prisma from "@mirlo/prisma";
-import { Queue, QueueEvents } from "bullmq";
+import { QueueEvents } from "bullmq";
 import { Request, Response } from "express";
 
-import { REDIS_CONFIG } from "../config/redis";
 import { logger } from "../logger";
 import {
   audioExtensionFromFilename,
@@ -11,26 +10,18 @@ import {
 import { clearTrackDownloads } from "../utils/downloadCache";
 import { uploadIncomingAudio } from "../utils/storage";
 
+import { createQueue, QUEUE_CONNECTION } from "./createQueue";
 import { verifyAudioQueue } from "./verify-audio-queue";
 
 export const buildTrackStreamURL = (trackId: number) => {
   return `/v1/tracks/${trackId}/stream/playlist.m3u8`;
 };
 
-const queueOptions = {
-  prefix: "mirlo",
-  connection: REDIS_CONFIG,
-};
-
-export const audioQueue = new Queue("upload-audio", {
-  ...queueOptions,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: { type: "exponential", delay: 30_000 },
-  },
+export const audioQueue = createQueue("upload-audio", {
+  backoff: { type: "exponential", delay: 30_000 },
 });
 
-const audioQueueEvents = new QueueEvents("upload-audio", queueOptions);
+const audioQueueEvents = new QueueEvents("upload-audio", QUEUE_CONNECTION);
 
 audioQueueEvents.on(
   "completed",

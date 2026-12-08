@@ -1,22 +1,16 @@
-import { Job, Queue } from "bullmq";
+import { Job } from "bullmq";
 
-import { REDIS_CONFIG } from "../config/redis";
 import { logger } from "../logger";
 import type { ZipTarget } from "../utils/storage";
 
-const DAY_SECONDS = 24 * 60 * 60;
+import { createQueue, LONG_JOB_OPTIONS } from "./createQueue";
+
 const EXPORT_PRIORITY = 10;
 
-export const generateAlbumQueue = new Queue("generate-album", {
-  prefix: "mirlo",
-  connection: REDIS_CONFIG,
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: { type: "exponential", delay: 60 * 1000 },
-    removeOnComplete: { age: 7 * DAY_SECONDS, count: 1000 },
-    removeOnFail: { age: 7 * DAY_SECONDS },
-  },
-});
+export const generateAlbumQueue = createQueue(
+  "generate-album",
+  LONG_JOB_OPTIONS
+);
 
 export type ZipJobData = {
   target: ZipTarget;

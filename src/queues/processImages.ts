@@ -2,10 +2,9 @@ import { randomUUID } from "node:crypto";
 
 import prisma from "@mirlo/prisma";
 import { ImageSlot } from "@mirlo/prisma/client";
-import { Queue, QueueEvents } from "bullmq";
+import { QueueEvents } from "bullmq";
 import sharp from "sharp";
 
-import { REDIS_CONFIG } from "../config/redis";
 import sharpConfig from "../config/sharp";
 import logger from "../logger";
 import { clearTrackGroupDownloads } from "../utils/downloadCache";
@@ -21,14 +20,11 @@ import {
   uploadIncomingImageByType,
 } from "../utils/storage";
 
-const queueOptions = {
-  prefix: "mirlo",
-  connection: REDIS_CONFIG,
-};
+import { createQueue, QUEUE_CONNECTION } from "./createQueue";
 
-export const imageQueue = new Queue("optimize-image", queueOptions);
+export const imageQueue = createQueue("optimize-image", { attempts: 1 });
 
-const imageQueueEvents = new QueueEvents("optimize-image", queueOptions);
+const imageQueueEvents = new QueueEvents("optimize-image", QUEUE_CONNECTION);
 
 imageQueueEvents.on("stalled", () => {
   logger.info("stalled");

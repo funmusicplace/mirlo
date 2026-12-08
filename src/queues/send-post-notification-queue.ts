@@ -1,37 +1,15 @@
-import { Queue, QueueEvents, QueueOptions } from "bullmq";
-import { REDIS_CONFIG } from "../config/redis";
+import { QueueEvents } from "bullmq";
+
 import { logger } from "../logger";
 import { getSafeErrorContext } from "../utils/logging";
 
-const queueOptions: QueueOptions = {
-  prefix: "mirlo",
-  connection: REDIS_CONFIG,
-  defaultJobOptions: {
-    // Keep Redis bounded while retaining enough history for troubleshooting.
-    removeOnComplete: {
-      age: 2 * 24 * 60 * 60,
-      count: 1000,
-    },
-    removeOnFail: {
-      age: 14 * 24 * 60 * 60,
-      count: 5000,
-    },
-    attempts: 3,
-    backoff: {
-      type: "exponential",
-      delay: 10_000,
-    },
-  },
-};
+import { createQueue, QUEUE_CONNECTION } from "./createQueue";
 
-export const sendPostNotificationQueue = new Queue(
-  "send-post-notification",
-  queueOptions
-);
+export const sendPostNotificationQueue = createQueue("send-post-notification");
 
 export const sendPostNotificationQueueEvents = new QueueEvents(
   "send-post-notification",
-  queueOptions
+  QUEUE_CONNECTION
 );
 
 sendPostNotificationQueueEvents.on(

@@ -1,15 +1,15 @@
-import { Queue, QueueEvents } from "bullmq";
-import { REDIS_CONFIG } from "../config/redis";
+import { QueueEvents } from "bullmq";
+
 import { logger } from "../logger";
 
-const queueOptions = {
-  prefix: "mirlo",
-  connection: REDIS_CONFIG,
-};
+import { createQueue, QUEUE_CONNECTION } from "./createQueue";
 
-export const verifyAudioQueue = new Queue("verify-audio", queueOptions);
+export const verifyAudioQueue = createQueue("verify-audio", { attempts: 1 });
 
-const verifyAudioQueueEvents = new QueueEvents("verify-audio", queueOptions);
+const verifyAudioQueueEvents = new QueueEvents(
+  "verify-audio",
+  QUEUE_CONNECTION
+);
 
 verifyAudioQueueEvents.on(
   "completed",
