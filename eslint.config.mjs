@@ -126,6 +126,16 @@ export default defineConfig(
   },
 
   {
+    files: ["client/**/*.{jsx,tsx}"],
+    rules: {
+      "jsx-a11y/no-redundant-roles": [
+        "error",
+        { nav: ["navigation"], ul: ["list"], ol: ["list"] },
+      ],
+    },
+  },
+
+  {
     files: ["client/src/**/*.{ts,tsx}"],
     ignores: ["client/src/queries/**"],
     rules: {
