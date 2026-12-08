@@ -105,7 +105,7 @@ export const LookBack: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByText("January")).toBeInTheDocument();
-    await expect(canvas.getByText("0 kept")).toBeInTheDocument();
+    await expect(canvas.getByText("0 of 30 kept")).toBeInTheDocument();
     await expect(canvas.getByText("Played 31 times")).toBeInTheDocument();
     await expect(canvas.getAllByText("Bought")[0]).toBeInTheDocument();
     await expect(
@@ -121,7 +121,7 @@ export const Sort: Story = {
     await userEvent.click(
       await canvas.findByRole("button", { name: "Keep everything" })
     );
-    await expect(canvas.getByText("9 kept")).toBeInTheDocument();
+    await expect(canvas.getByText("9 of 30 kept")).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /2\. Sort/ }));
     await userEvent.click(canvas.getByRole("button", { name: "Most played" }));
     await expect(
@@ -149,9 +149,8 @@ export const ThirtyAlbums: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: /2\. Sort/ })
-    );
+    await canvas.findByText("30 of 30 kept");
+    await userEvent.click(canvas.getByRole("button", { name: /2\. Sort/ }));
     const preview = await canvas.findByRole("complementary", {
       name: "Preview",
     });

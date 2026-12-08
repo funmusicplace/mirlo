@@ -1,4 +1,4 @@
-import { sumBy, uniq } from "lodash";
+import { pick, sumBy, uniq } from "lodash";
 import { layoutGrid } from "utils/layoutGrid";
 
 import { RELEASES, SHOWCASE_ARTIST } from "../../showcase/shared/fixtures";
@@ -79,7 +79,10 @@ export const supportedProfiles = (
         ...supportFor(i),
         firstAt: at,
         lastAt: at,
-        trackGroup: { ...trackGroup, artist: profile },
+        trackGroup: {
+          ...pick(trackGroup, ["id", "title", "urlSlug", "cover"]),
+          artist: pick(profile, ["id", "name", "urlSlug", "avatar"]),
+        } as TrackGroup,
       };
     });
     const firstAt =
