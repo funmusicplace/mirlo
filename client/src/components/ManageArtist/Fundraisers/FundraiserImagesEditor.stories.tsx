@@ -232,7 +232,7 @@ export const ReorderFails: Story = {
     );
     await expect(imageTiles(canvasElement)[0]).toHaveAttribute(
       "src",
-      "/showcase/merch-vinyl.svg"
+      "/showcase/merch-vinyl.png"
     );
   },
 };
