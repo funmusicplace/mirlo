@@ -74,7 +74,7 @@ describe("year grid", () => {
       "be.visible"
     );
     cy.findByRole("button", { name: "Keep everything" }).click();
-    cy.findByText("2 kept").should("be.visible");
+    cy.findByText("2 of 30 kept").should("be.visible");
 
     cy.findByRole("button", { name: /2\. Sort/ }).click();
     cy.findByRole("button", { name: "Most recent" }).click();
@@ -95,8 +95,8 @@ describe("year grid", () => {
     cy.visit(`/${listenerSlug}/${year}`);
 
     cy.findByText(`My ${year} in music`).should("be.visible");
-    cy.findAllByRole("img", { name: / by Tide Pool$/ }).then((tiles) => {
-      expect(tiles.toArray().map((tile) => tile.getAttribute("alt"))).to.eql([
+    cy.findAllByRole("link", { name: / by Tide Pool$/ }).then((tiles) => {
+      expect(tiles.toArray().map((tile) => tile.textContent)).to.eql([
         `Early Album by ${artistName}`,
         `Late Album by ${artistName}`,
       ]);
