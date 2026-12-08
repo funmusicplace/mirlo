@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import NotFound from "components/404";
 import { ArtistButtonLink } from "components/Artist/ArtistButtons";
+import FeatureFlag from "components/common/FeatureFlag";
 import ShareButton from "components/common/ShareButton";
 import YearGridCard from "components/YearGrid/YearGridCard";
 import YearGridShareActions from "components/YearGrid/YearGridShareActions";
@@ -48,9 +49,11 @@ const ProfileYearGrid: React.FC = () => {
           url={`${CLIENT_ROOT}/${profileSlug}/${year}`}
           modalTitle={t("shareTitle", { name: profile.name, year: grid.year })}
         />
-        <ArtistButtonLink to={`/profile/year/${year}`} variant="outlined">
-          {t("makeYourOwn")}
-        </ArtistButtonLink>
+        <FeatureFlag flag="yearGrid">
+          <ArtistButtonLink to={`/profile/year/${year}`} variant="outlined">
+            {t("makeYourOwn")}
+          </ArtistButtonLink>
+        </FeatureFlag>
       </div>
     </div>
   );

@@ -28,6 +28,7 @@ describe("year grid", () => {
           password,
           name: "Robin",
           emailConfirmationToken: null,
+          featureFlags: ["yearGrid"],
         }).then((listener) => {
           [
             { title: "Early Album", month: 0 },

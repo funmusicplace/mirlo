@@ -6,6 +6,7 @@ import { http, HttpResponse } from "msw";
 import { THEMES, withTheme } from "../../../showcase/artistPage/artistPageData";
 import { AppFrame, appRouting } from "../../../showcase/shared/AppFrame";
 import { authAs } from "../../../showcase/shared/helpers";
+import { FAN } from "../../../showcase/subscriptions/subscriptionsFixtures";
 
 import ProfileYearGrid from "./Index";
 
@@ -48,6 +49,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Published: Story = {
+  parameters: {
+    msw: {
+      handlers: {
+        ...handlersFor(LISTENER),
+        auth: authAs({ ...FAN, featureFlags: ["yearGrid"] }),
+      },
+    },
+  },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
@@ -56,6 +65,19 @@ export const Published: Story = {
     await expect(
       canvas.getByRole("link", { name: "Make your own" })
     ).toHaveAttribute("href", "/profile/year/2026");
+  },
+};
+
+/** Without the yearGrid feature flag, e.g. logged out, there is no "Make your own" */
+export const WithoutFeatureFlag: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByText("My 2026 in music")
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("link", { name: "Make your own" })
+    ).not.toBeInTheDocument();
   },
 };
 

@@ -30,7 +30,7 @@ const handlers = ({
   let hasProfile = withProfile;
   let savedGrid = draft;
   return {
-    auth: authAs(FAN),
+    auth: authAs({ ...FAN, featureFlags: ["yearGrid"] }),
     managed: [
       http.get("*/v1/manage/artists", () =>
         HttpResponse.json({ results: hasProfile ? [LISTENER_ROW] : [] })
