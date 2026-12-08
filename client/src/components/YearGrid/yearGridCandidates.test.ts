@@ -75,7 +75,7 @@ describe("yearGridCandidates", () => {
 
   test("builds the card's grid in the kept order", () => {
     const [one, two] = candidatesFor(supported, "ARTISTS");
-    const grid = toYearGrid(2026, "ARTISTS", null, [two, one]);
+    const grid = toYearGrid(2026, "ARTISTS", [two, one]);
 
     expect(ids(grid.items)).toEqual([2, 1]);
     expect(grid.rows).toEqual([1, 1]);

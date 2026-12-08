@@ -65,14 +65,17 @@ export const sortCandidates = (candidates: Candidate[], key: SortKey) => {
 export const toYearGrid = (
   year: number,
   kind: YearGrid["kind"],
-  headline: string | null,
-  kept: Candidate[]
+  kept: Candidate[],
+  {
+    headline = null,
+    description = null,
+  }: Pick<Partial<YearGrid>, "headline" | "description"> = {}
 ) =>
   ({
     year,
     kind,
     headline,
-    description: null,
+    description: description?.trim() || null,
     items: kept.map((c) => c.item),
     rows: layoutGrid(kept.length),
   }) as YearGrid;

@@ -250,7 +250,10 @@ const YearGridEditorForm: React.FC<
             style={previewStyle}
           >
             <YearGridCard
-              grid={toYearGrid(yearNumber, kind, savedHeadline, keptCandidates)}
+              grid={toYearGrid(yearNumber, kind, keptCandidates, {
+                headline: savedHeadline,
+                description,
+              })}
               profile={profile}
               className="shadow-lg"
               isLinked={false}
