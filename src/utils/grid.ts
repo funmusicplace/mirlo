@@ -1,3 +1,5 @@
+export const MAX_GRID_ITEMS = 30;
+
 const GRID_HEIGHT_TO_WIDTH = 4 / 3;
 
 const splitIntoRows = (count: number, rowCount: number) => {

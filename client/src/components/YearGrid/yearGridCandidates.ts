@@ -1,6 +1,8 @@
 import { flatMap, groupBy, orderBy, uniqBy } from "lodash";
 import { layoutGrid } from "utils/layoutGrid";
 
+export const MAX_GRID_ITEMS = 30;
+
 export type Candidate = SupportSummary & {
   id: number;
   item: Artist | TrackGroup;

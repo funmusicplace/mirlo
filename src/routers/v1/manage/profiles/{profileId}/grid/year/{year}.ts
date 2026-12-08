@@ -1,7 +1,7 @@
 import prisma from "@mirlo/prisma";
 import { YearGridKind } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
-import { difference, flatMap, uniq } from "lodash";
+import { compact, difference, flatMap, uniq } from "lodash";
 
 import {
   profileOwnedByLoggedInUser,
@@ -10,6 +10,8 @@ import {
 import { yearGridImagesQueue } from "../../../../../../../queues/year-grid-images-queue";
 import { findProfileIdForURLSlug } from "../../../../../../../utils/artist";
 import { AppError } from "../../../../../../../utils/error";
+import { MAX_GRID_ITEMS } from "../../../../../../../utils/grid";
+import { deleteStoredImages } from "../../../../../../../utils/images";
 import { findSupportedProfiles } from "../../../../../../../utils/supportedProfiles";
 
 const pathParameters = [
@@ -24,6 +26,8 @@ const pathParameters = [
     name: "year",
     required: true,
     type: "integer",
+    minimum: 2000,
+    maximum: 9999,
   },
 ];
 
@@ -37,6 +41,21 @@ const gridSchema = {
     items: { type: "array", items: { type: "integer" } },
     publishedAt: { type: "string" },
   },
+};
+
+const assertSavable = (year: number, items: number[], published: boolean) => {
+  if (year > new Date().getUTCFullYear()) {
+    throw new AppError({
+      httpCode: 400,
+      description: "Can't save a grid for a future year",
+    });
+  }
+  if (published && items.length === 0) {
+    throw new AppError({
+      httpCode: 400,
+      description: "A published grid needs at least one item",
+    });
+  }
 };
 
 export default function () {
@@ -90,6 +109,7 @@ export default function () {
         description?: string | null;
         published: boolean;
       };
+      assertSavable(year, items, published);
       const profile = await prisma.profile.findUniqueOrThrow({
         where: { id: await findProfileIdForURLSlug(req.params.profileId) },
         select: { id: true, userId: true, isListenerProfile: true },
@@ -122,6 +142,13 @@ export default function () {
         description: description?.trim() || null,
         publishedAt: published ? new Date() : null,
       };
+      const existing = await prisma.yearGrid.findUnique({
+        where: { profileId_year: { profileId: profile.id, year } },
+        include: { storyImage: true, ogImage: true },
+      });
+      await deleteStoredImages(
+        compact([existing?.storyImage, existing?.ogImage])
+      );
       const grid = await prisma.yearGrid.upsert({
         where: { profileId_year: { profileId: profile.id, year } },
         create: { profileId: profile.id, year, ...data },
@@ -153,7 +180,11 @@ export default function () {
           required: ["kind", "items", "published"],
           properties: {
             kind: { type: "string", enum: Object.values(YearGridKind) },
-            items: { type: "array", items: { type: "integer" } },
+            items: {
+              type: "array",
+              items: { type: "integer" },
+              maxItems: MAX_GRID_ITEMS,
+            },
             headline: { type: ["string", "null"], maxLength: 80 },
             description: { type: ["string", "null"], maxLength: 150 },
             published: { type: "boolean" },

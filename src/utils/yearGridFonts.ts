@@ -46,6 +46,14 @@ const loadInstanceFont = async (
   }
 };
 
+export const loadFallbackFonts = async () => {
+  const data = await fs.readFile(FALLBACK_FONT);
+  return [
+    { name: "heading", data },
+    { name: "body", data },
+  ];
+};
+
 export const loadYearGridFonts = async () => {
   const settings = await getSiteSettings();
   const [heading, body, fallback] = await Promise.all([

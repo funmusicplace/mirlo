@@ -5,8 +5,6 @@ import sharp from "sharp";
 
 import { heightOf, layoutGrid } from "./grid";
 
-export const MAX_IMAGE_TILES = 30;
-
 export type YearGridImageInput = {
   headline: string;
   description?: string | null;
@@ -29,8 +27,8 @@ const el = (
   props: Record<string, string | number> = {}
 ) => ({ type, key: null, props: { style, children, ...props } }) as ReactNode;
 
-const asDataUri = async (image: Buffer) =>
-  `data:image/jpeg;base64,${(await sharp(image).jpeg({ quality: 85 }).toBuffer()).toString("base64")}`;
+const asDataUri = async (image: Buffer, background: string) =>
+  `data:image/jpeg;base64,${(await sharp(image).flatten({ background }).jpeg({ quality: 85 }).toBuffer()).toString("base64")}`;
 
 const TILE_GAP = 6;
 
@@ -64,10 +62,12 @@ const gridHeight = (rows: number[], width: number) =>
   TILE_GAP * (rows.length - 1);
 
 const gridWidth = (rows: number[], height: number) =>
-  (height -
-    TILE_GAP * (rows.length - 1) +
-    TILE_GAP * sum(rows.map((count) => (count - 1) / count))) /
-  heightOf(rows);
+  rows.length === 0
+    ? 0
+    : (height -
+        TILE_GAP * (rows.length - 1) +
+        TILE_GAP * sum(rows.map((count) => (count - 1) / count))) /
+      heightOf(rows);
 
 const gridEl = (
   tiles: Tile[],
@@ -246,11 +246,11 @@ export const renderYearGridImages = async ({
 }: YearGridImageInput) => {
   const prepared: Prepared = {
     ...card,
-    avatar: avatar && (await asDataUri(avatar)),
+    avatar: avatar && (await asDataUri(avatar, card.colors.background)),
     tiles: await Promise.all(
-      tiles.slice(0, MAX_IMAGE_TILES).map(async ({ image, label }) => ({
+      tiles.map(async ({ image, label }) => ({
         label,
-        src: image && (await asDataUri(image)),
+        src: image && (await asDataUri(image, card.colors.background)),
       }))
     ),
   };

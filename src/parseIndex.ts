@@ -822,14 +822,15 @@ const handleProfileReleases: RouteHandler<ProfileReleasesParams> = async ({
 };
 
 type YearGridParams = { profileSlug: string; year: number };
-const handleYearGrid: RouteHandler<YearGridParams> = async ({
-  $,
-  client,
-  instanceName,
-  defaultImageUrl,
-  avatarUrl,
-  params: { profileSlug, year },
-}) => {
+const handleYearGrid: RouteHandler<YearGridParams> = async (context) => {
+  const {
+    $,
+    client,
+    instanceName,
+    defaultImageUrl,
+    avatarUrl,
+    params: { profileSlug, year },
+  } = context;
   const grid = await prisma.yearGrid.findFirst({
     where: {
       year,
@@ -845,7 +846,9 @@ const handleYearGrid: RouteHandler<YearGridParams> = async ({
       ogImage: true,
     },
   });
-  if (!grid) return;
+  if (!grid) {
+    return handleDefault(context);
+  }
 
   const profileName = grid.profile.name || grid.profile.urlSlug;
   buildOpenGraphTags($, instanceName, {

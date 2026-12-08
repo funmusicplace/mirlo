@@ -88,6 +88,8 @@ export default function () {
         name: "year",
         required: true,
         type: "integer",
+        minimum: 2000,
+        maximum: 9999,
       },
     ],
     responses: {

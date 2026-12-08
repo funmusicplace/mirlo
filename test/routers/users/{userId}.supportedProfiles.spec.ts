@@ -231,6 +231,78 @@ describe("users/{userId}/supportedProfiles", () => {
     );
   });
 
+  it("counts a subscription only in the years it was active", async () => {
+    const { user: fan, accessToken } = await createUser({
+      email: "fan@test.com",
+    });
+    const { user: artistUser } = await createUser({
+      email: "artist@test.com",
+    });
+    const ended = await createProfile(artistUser.id, { urlSlug: "ended" });
+    const ongoing = await createProfile(artistUser.id, { urlSlug: "ongoing" });
+    await createSubscription(fan.id, (await createTier(ended.id)).id, 500, {
+      createdAt: new Date("2024-10-01"),
+      deletedAt: new Date("2025-06-01"),
+    });
+    await createSubscription(fan.id, (await createTier(ongoing.id)).id, 0, {
+      createdAt: new Date("2023-10-01"),
+    });
+
+    const inYear = async (year: number) =>
+      Object.fromEntries(
+        (
+          await getSupported(fan.id, accessToken, `?year=${year}`)
+        ).body.results.map(
+          (r: { profile: { id: number }; firstAt: string }) => [
+            r.profile.id,
+            r.firstAt,
+          ]
+        )
+      );
+
+    assert.deepEqual(await inYear(2022), {});
+    assert.deepEqual(await inYear(2023), {
+      [ongoing.id]: "2023-10-01T00:00:00.000Z",
+    });
+    assert.deepEqual(await inYear(2024), {
+      [ended.id]: "2024-10-01T00:00:00.000Z",
+      [ongoing.id]: "2024-01-01T00:00:00.000Z",
+    });
+    assert.deepEqual(await inYear(2025), {
+      [ended.id]: "2025-01-01T00:00:00.000Z",
+      [ongoing.id]: "2025-01-01T00:00:00.000Z",
+    });
+    assert.deepEqual(await inYear(2026), {
+      [ongoing.id]: "2026-01-01T00:00:00.000Z",
+    });
+  });
+
+  it("files plays under the first play and orders them by the last", async () => {
+    const { user: fan, accessToken } = await createUser({
+      email: "fan@test.com",
+    });
+    const { user: artistUser } = await createUser({
+      email: "artist@test.com",
+    });
+    const profile = await createProfile(artistUser.id);
+    const release = await createTrackGroup(profile.id);
+    const track = await createTrack(release.id);
+    await createTrackPlay(track.id, {
+      userId: fan.id,
+      createdAt: new Date("2026-02-01"),
+    });
+    await createTrackPlay(track.id, {
+      userId: fan.id,
+      createdAt: new Date("2026-09-01"),
+    });
+
+    const response = await getSupported(fan.id, accessToken, "?year=2026");
+
+    const [played] = response.body.results[0].releases;
+    assert.equal(played.firstAt, "2026-02-01T00:00:00.000Z");
+    assert.equal(played.lastAt, "2026-09-01T00:00:00.000Z");
+  });
+
   it("leaves out the user's own and listener profiles and unpublished releases", async () => {
     const { user: fan, accessToken } = await createUser({
       email: "fan@test.com",
