@@ -3,6 +3,7 @@ import { NextFunction, Request, Response } from "express";
 
 import {
   profileBelongsToLoggedInUser,
+  profileIsNotListenerProfile,
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
@@ -16,7 +17,12 @@ import {
 export default function () {
   const operations = {
     GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
-    POST: [userOrAppAuthenticated, profileBelongsToLoggedInUser, POST],
+    POST: [
+      userOrAppAuthenticated,
+      profileBelongsToLoggedInUser,
+      profileIsNotListenerProfile,
+      POST,
+    ],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {

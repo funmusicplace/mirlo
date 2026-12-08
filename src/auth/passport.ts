@@ -353,6 +353,33 @@ export const profileEditableByUser = async (
   }
 };
 
+export const canUserCreateListenerProfiles = async (_user: Express.User) =>
+  true;
+
+export const profileIsNotListenerProfile = async (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+) => {
+  const { profileId = req.params.artistId } = req.params as {
+    profileId?: string;
+  };
+  const castProfileId = await findProfileIdForURLSlug(profileId);
+  const profile = castProfileId
+    ? await prisma.profile.findFirst({
+        where: { id: castProfileId },
+        select: { isListenerProfile: true },
+      })
+    : null;
+  if (profile?.isListenerProfile) {
+    throw new AppError({
+      description: "Listener profiles can't have artist content",
+      httpCode: 400,
+    });
+  }
+  return next();
+};
+
 export const profileBelongsToLoggedInUser = async (
   req: Request,
   res: Response,

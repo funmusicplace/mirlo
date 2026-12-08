@@ -71,11 +71,13 @@ export function useAuthContext() {
 
   // TODO: eventually remove the manual refreshLoggedInUser() once everything is a mutation
   const queryClient = useQueryClient();
-  const refreshLoggedInUser = React.useCallback(() => {
-    queryClient.invalidateQueries({
-      predicate: (query) => queryKeyIncludes(query, QUERY_KEY_AUTH),
-    });
-  }, [queryClient]);
+  const refreshLoggedInUser = React.useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        predicate: (query) => queryKeyIncludes(query, QUERY_KEY_AUTH),
+      }),
+    [queryClient]
+  );
 
   return { user, refreshLoggedInUser };
 }

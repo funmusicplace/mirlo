@@ -127,6 +127,30 @@ describe("admin/send-email", () => {
         assert.equal(data.locals.user.id, artistUser.id);
       });
 
+      it("should POST not send email to users with only a listener profile", async () => {
+        const stub = sinon.stub(sendMailQueue, "add");
+        const { user: artistUser } = await createUser({
+          email: "artist@artist.com",
+        });
+        await createArtist(artistUser.id);
+        const { user: listener } = await createUser({
+          email: "listener@listener.com",
+        });
+        await createArtist(listener.id, {
+          urlSlug: "listener",
+          isListenerProfile: true,
+        });
+
+        await sendMailAdminEndpoint().POST[2](
+          { body: { sendToOption: "allArtists" } } as Request,
+          {} as Response,
+          () => {}
+        );
+
+        assert.equal(stub.callCount, 1);
+        assert.equal(stub.getCall(0).args[1].message.to, artistUser.email);
+      });
+
       it("should POST and send to an email address", async () => {
         const stub = sinon.stub(sendMailQueue, "add");
 

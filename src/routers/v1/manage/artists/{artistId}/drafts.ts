@@ -4,6 +4,7 @@ import { NextFunction, Request, Response } from "express";
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
 import {
   profileBelongsToLoggedInUser,
+  profileIsNotListenerProfile,
   userAuthenticated,
 } from "../../../../../auth/passport";
 import { processSingleTrackGroup } from "../../../../../serializers/trackGroup";
@@ -16,7 +17,12 @@ type Params = {
 
 export default function () {
   const operations = {
-    GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
+    GET: [
+      userAuthenticated,
+      profileBelongsToLoggedInUser,
+      profileIsNotListenerProfile,
+      GET,
+    ],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {

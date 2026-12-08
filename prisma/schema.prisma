@@ -517,6 +517,7 @@ model Profile {
   catalogExports                      CatalogExport[]
 
   @@unique([urlSlug], where: { deletedAt: null })
+  @@unique([userId], where: { isListenerProfile: true, deletedAt: null }, map: "Profile_userId_listener_key")
 }
 
 model ProfileManager {
