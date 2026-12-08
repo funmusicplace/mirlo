@@ -128,6 +128,11 @@ const buildProvider = async () => {
   provider.on("server_error", (_ctx, error) => {
     logger.error(`oidc-provider server error: ${error}`);
   });
+  provider.on("grant.error", (ctx, error) => {
+    logger.warn(
+      `oidc-provider ${ctx.oidc.params?.grant_type} grant for ${ctx.oidc.client?.clientId} failed: ${error.message} (${(error as { error_detail?: string }).error_detail})`
+    );
+  });
   return provider;
 };
 
