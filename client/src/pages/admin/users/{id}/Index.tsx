@@ -1,6 +1,7 @@
 import AdminDeleteUser from "components/Admin/AdminDeleteUser";
 import TrustLevelHistoryModal from "components/Admin/TrustLevelHistoryModal";
 import Button from "components/common/Button";
+import { FEATURE_FLAGS } from "components/common/FeatureFlag";
 import { InputEl } from "components/common/Input";
 import { SelectEl } from "components/common/Select";
 import SpaceBetweenDiv from "components/common/SpaceBetweenDiv";
@@ -332,7 +333,7 @@ const Index = () => {
                         setFeatureFlags(selectedOptions);
                       }}
                     >
-                      {["activityPub", "federatedStreaming"].map((flag) => (
+                      {FEATURE_FLAGS.map((flag) => (
                         <option key={flag} value={flag}>
                           {flag}
                         </option>
@@ -341,7 +342,7 @@ const Index = () => {
                     <Button
                       onClick={async () => {
                         await api.put(`admin/users/${id}`, {
-                          featureFlags: featureFlags,
+                          featureFlags,
                         });
                         callback();
                       }}

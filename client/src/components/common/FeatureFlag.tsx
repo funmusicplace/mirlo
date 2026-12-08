@@ -1,8 +1,10 @@
 import React from "react";
 import { useAuthContext } from "state/AuthContext";
 
+export const FEATURE_FLAGS = ["yearGrid"] as const;
+
 interface FeatureFlagProps {
-  flag: "zipUpload" | "federatedStreaming";
+  flag: (typeof FEATURE_FLAGS)[number];
   children: React.ReactNode;
 }
 

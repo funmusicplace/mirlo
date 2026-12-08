@@ -1,4 +1,5 @@
 import { css } from "@emotion/css";
+import FeatureFlag from "components/common/FeatureFlag";
 import SectionNav from "components/common/SectionNav";
 import UnreadCountPill from "components/common/UnreadCountPill";
 import WidthContainer from "components/common/WidthContainer";
@@ -38,11 +39,13 @@ const Layout: React.FC = () => {
             <li>
               <NavLink to="/profile/purchases">{t("purchases")}</NavLink>
             </li>
-            <li>
-              <NavLink to={`/profile/year/${year}`}>
-                {t("yourYear", { year })}
-              </NavLink>
-            </li>
+            <FeatureFlag flag="yearGrid">
+              <li>
+                <NavLink to={`/profile/year/${year}`}>
+                  {t("yourYear", { year })}
+                </NavLink>
+              </li>
+            </FeatureFlag>
             <li>
               <NavLink to="/profile/notifications">
                 {t("notifications")}
