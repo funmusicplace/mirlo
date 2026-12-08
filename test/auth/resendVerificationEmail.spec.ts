@@ -54,6 +54,7 @@ describe("auth/resendVerificationEmail", () => {
         email: user.email,
         client: client.applicationUrl,
         accountType: "artist",
+        redirect: "/profile/year/2026",
       },
     } as unknown as Request;
 
@@ -71,7 +72,11 @@ describe("auth/resendVerificationEmail", () => {
         })
       )
     );
-    assert(sendMailStub.called);
+    assert(
+      sendMailStub.calledWithMatch("send-mail", {
+        locals: { redirect: "/profile/year/2026" },
+      })
+    );
 
     const updatedUser = await prisma.user.findFirst({
       where: { id: user.id },

@@ -7,7 +7,19 @@ export interface VerificationEmailParams<UserType> {
   user: UserType;
   clientId: number;
   accountType: VerificationAccountType;
+  redirect?: unknown;
 }
+
+const MAX_REDIRECT_LENGTH = 500;
+
+export const normalizeRedirect = (value: unknown) =>
+  typeof value === "string" &&
+  value.length <= MAX_REDIRECT_LENGTH &&
+  value.startsWith("/") &&
+  !value.startsWith("//") &&
+  !value.includes("\\")
+    ? value
+    : undefined;
 
 export const normalizeAccountType = (
   value?: string
@@ -25,7 +37,7 @@ export const normalizeAccountType = (
 export const sendVerificationEmail = async <UserType extends { email: string }>(
   params: VerificationEmailParams<UserType>
 ) => {
-  const { user, clientId, accountType } = params;
+  const { user, clientId, accountType, redirect } = params;
 
   const client = await getClient();
 
@@ -36,6 +48,7 @@ export const sendVerificationEmail = async <UserType extends { email: string }>(
     },
     locals: {
       accountType,
+      redirect: normalizeRedirect(redirect),
       user,
       host: process.env.API_DOMAIN,
       client: clientId,

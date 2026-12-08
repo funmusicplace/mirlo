@@ -64,6 +64,54 @@ describe("auth/signup", () => {
     assert(stub.calledWithMatch("send-mail", { template: "new-user" }));
   });
 
+  it("signup puts a relative redirect in the confirmation email", async () => {
+    const stub = sinon.stub(sendMailQueue, "add").resolves();
+    await prisma.client.create({
+      data: { applicationUrl: "test", applicationName: "test" },
+    });
+
+    await signup(
+      {
+        body: {
+          ...mockReq.body,
+          client: "test",
+          redirect: "/profile/year/2026",
+        },
+      } as Request,
+      mockRes,
+      mockNext
+    );
+
+    assert(
+      stub.calledWithMatch("send-mail", {
+        template: "new-user",
+        locals: { redirect: "/profile/year/2026" },
+      })
+    );
+  });
+
+  for (const redirect of [
+    "https://evil.example/",
+    "//evil.example/",
+    "/\\evil.example/",
+  ]) {
+    it(`signup leaves ${redirect} out of the confirmation email`, async () => {
+      const stub = sinon.stub(sendMailQueue, "add").resolves();
+      await prisma.client.create({
+        data: { applicationUrl: "test", applicationName: "test" },
+      });
+
+      await signup(
+        { body: { ...mockReq.body, client: "test", redirect } } as Request,
+        mockRes,
+        mockNext
+      );
+
+      assert(stub.calledWithMatch("send-mail", { template: "new-user" }));
+      assert.equal(stub.firstCall.args[1].locals.redirect, undefined);
+    });
+  }
+
   it("signup leaves the confirmation token out of the response", async () => {
     const stub = sinon.stub(sendMailQueue, "add").resolves();
     await prisma.client.create({
