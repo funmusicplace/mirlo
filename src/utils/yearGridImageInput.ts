@@ -3,6 +3,7 @@ import { Image, Profile, YearGrid, YearGridKind } from "@mirlo/prisma/client";
 import logger from "../logger";
 
 import { getClient } from "./getClient";
+import { MAX_GRID_ITEMS } from "./grid";
 import { getSiteSettings } from "./settings";
 import { getStoredImageBuffer } from "./storage";
 import {
@@ -62,7 +63,7 @@ export const loadYearGridImageInput = async (
     getClient(),
     loadYearGridFonts(),
     loadVariant(grid.profile.avatar),
-    loadTiles(grid.kind, grid.items),
+    loadTiles(grid.kind, grid.items.slice(0, MAX_GRID_ITEMS)),
   ]);
   const { profile } = grid;
   return {

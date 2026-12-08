@@ -35,6 +35,7 @@ export type Support = {
   source: SupportSource;
   paid: boolean;
   at: Date;
+  lastAt?: Date;
   plays?: number;
 };
 
@@ -136,7 +137,12 @@ export const findSupport = async (
       },
     }),
     prisma.profileUserSubscription.findMany({
-      where: { userId, createdAt: during && { lt: during.lt } },
+      where: {
+        userId,
+        createdAt: during && { lt: during.lt },
+        deletedAt: {},
+        OR: during && [{ deletedAt: null }, { deletedAt: { gte: during.gte } }],
+      },
       select: {
         amount: true,
         createdAt: true,
@@ -166,6 +172,7 @@ export const findSupport = async (
     prisma.trackPlay.groupBy({
       by: ["trackId"],
       where: { userId, createdAt: during },
+      _min: { createdAt: true },
       _max: { createdAt: true },
       _count: { _all: true },
     }),
@@ -205,7 +212,7 @@ export const findSupport = async (
         profileIds: [s.profileSubscriptionTier.profileId],
         source: "subscription",
         paid: isPaid(s),
-        at: s.createdAt,
+        at: max([s.createdAt, during?.gte]) ?? s.createdAt,
       })
     ),
     ...flatMap(pledges, (p): Support[] => [
@@ -229,8 +236,9 @@ export const findSupport = async (
           track.trackGroup,
           "play",
           false,
-          play._max.createdAt ?? new Date(0)
+          play._min.createdAt ?? new Date(0)
         ),
+        lastAt: play._max.createdAt ?? undefined,
         plays: play._count._all,
       };
     }),
@@ -242,7 +250,7 @@ export const summarizeSupport = (rows: Support[]) => ({
   sources: uniq(rows.map((r) => r.source)),
   plays: sumBy(rows, (r) => r.plays ?? 0),
   firstAt: new Date(min(rows.map((r) => r.at.getTime())) ?? 0),
-  lastAt: new Date(max(rows.map((r) => r.at.getTime())) ?? 0),
+  lastAt: new Date(max(rows.map((r) => (r.lastAt ?? r.at).getTime())) ?? 0),
 });
 
 const byLastAt = (r: { lastAt: Date }) => r.lastAt.getTime();

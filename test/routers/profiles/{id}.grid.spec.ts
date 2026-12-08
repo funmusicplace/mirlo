@@ -287,4 +287,71 @@ describe("profiles/{id}/grid/year/{year}", () => {
     assert.equal(draft.body.result.publishedAt, null);
     assert.equal(other.statusCode, 403);
   });
+
+  it("takes the shared images down when a grid is saved again", async () => {
+    const { accessToken, listener, first } = await setUp();
+    const body = { kind: "ARTISTS", items: [first.id] };
+    const published = await putGrid(listener.id, accessToken, {
+      ...body,
+      published: true,
+    });
+    const image = (dimensions: string) =>
+      prisma.image.create({
+        data: { url: ["old.png"], dimensions, profileId: listener.id },
+      });
+    const story = await image("story");
+    const og = await image("og");
+    await prisma.yearGrid.update({
+      where: { id: published.body.result.id },
+      data: { storyImageId: story.id, ogImageId: og.id },
+    });
+
+    const unpublished = await putGrid(listener.id, accessToken, {
+      ...body,
+      published: false,
+    });
+
+    assert.equal(unpublished.statusCode, 200);
+    assert.equal(unpublished.body.result.storyImageId, null);
+    assert.equal(unpublished.body.result.ogImageId, null);
+    assert.equal(
+      await prisma.image.findFirst({ where: { id: story.id } }),
+      null
+    );
+    assert.equal(await prisma.image.findFirst({ where: { id: og.id } }), null);
+  });
+
+  it("needs 1 to 30 items to publish, in a year that has started", async () => {
+    const { accessToken, listener, first } = await setUp();
+    const body = { kind: "ARTISTS", items: [first.id], published: true };
+
+    const empty = await putGrid(listener.id, accessToken, {
+      ...body,
+      items: [],
+    });
+    const emptyDraft = await putGrid(listener.id, accessToken, {
+      ...body,
+      items: [],
+      published: false,
+    });
+    const tooMany = await putGrid(listener.id, accessToken, {
+      ...body,
+      items: Array.from({ length: 31 }, (_, i) => i + 1),
+    });
+    const future = await putGrid(
+      listener.id,
+      accessToken,
+      body,
+      new Date().getUTCFullYear() + 1
+    );
+    const huge = await putGrid(listener.id, accessToken, body, 3000000000);
+
+    assert.equal(empty.statusCode, 400);
+    assert.equal(emptyDraft.statusCode, 200);
+    assert.equal(tooMany.statusCode, 400);
+    assert.equal(future.statusCode, 400);
+    assert.equal(huge.statusCode, 400);
+    assert.equal(await prisma.yearGrid.count({ where: { year: 2026 } }), 1);
+    assert.equal(await prisma.yearGrid.count(), 1);
+  });
 });

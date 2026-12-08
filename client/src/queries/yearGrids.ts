@@ -18,13 +18,22 @@ const fetchProfileYearGrid: QueryFunction<
     }>(`v1/profiles/${profileSlug}/grid/year/${year}`, { signal })
     .then((r) => r.result);
 
-export function queryProfileYearGrid(opts: {
-  profileSlug: string;
-  year: string;
-}) {
+export function queryProfileYearGrid(
+  opts: {
+    profileSlug: string;
+    year: string;
+  },
+  { untilImage = false } = {}
+) {
   return queryOptions({
     queryKey: ["fetchProfileYearGrid", opts, QUERY_KEY_ARTISTS],
     queryFn: fetchProfileYearGrid,
+    refetchInterval: (query) =>
+      untilImage &&
+      !query.state.data?.storyImageUrl &&
+      query.state.dataUpdateCount < 30
+        ? 2000
+        : false,
   });
 }
 

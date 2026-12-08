@@ -7,6 +7,7 @@ import { compact } from "lodash";
 import logger from "../logger";
 import { deleteStoredImages } from "../utils/images";
 import { uploadStoredImage } from "../utils/storage";
+import { loadFallbackFonts } from "../utils/yearGridFonts";
 import { renderYearGridImages } from "../utils/yearGridImage";
 import { loadYearGridImageInput } from "../utils/yearGridImageInput";
 
@@ -38,16 +39,20 @@ const generateYearGridImages = async (job: Job) => {
     return;
   }
 
-  const { story, og } = await renderYearGridImages(
-    await loadYearGridImageInput(grid)
-  );
+  const input = await loadYearGridImageInput(grid);
+  const { story, og } = await renderYearGridImages(input).catch(async (e) => {
+    logger.warn(`Year grid ${yearGridId}: retrying with the bundled font`, e);
+    return renderYearGridImages({ ...input, fonts: await loadFallbackFonts() });
+  });
   const storyImage = await storePng(story, "story", grid.profileId);
   const ogImage = await storePng(og, "og", grid.profileId);
-  await prisma.yearGrid.update({
-    where: { id: grid.id },
+  const { count } = await prisma.yearGrid.updateMany({
+    where: { id: grid.id, publishedAt: grid.publishedAt },
     data: { storyImageId: storyImage.id, ogImageId: ogImage.id },
   });
-  await deleteStoredImages(compact([grid.storyImage, grid.ogImage]));
+  await deleteStoredImages(
+    count ? compact([grid.storyImage, grid.ogImage]) : [storyImage, ogImage]
+  );
 };
 
 export default generateYearGridImages;

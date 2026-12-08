@@ -449,12 +449,14 @@ describe("analyzePathAndGenerateHTML", () => {
       assert.ok(withImage.image?.endsWith("/og.png"));
       assert.equal(withImage.card, "summary_large_image");
 
-      assert.equal((await tags("/fan/2025")).title, undefined);
+      const { title: instanceTitle } = await tags("/");
+      assert.ok(instanceTitle);
+      assert.equal((await tags("/fan/2025")).title, instanceTitle);
       await prisma.yearGrid.update({
         where: { id: grid.id },
         data: { publishedAt: null },
       });
-      assert.equal((await tags("/fan/2026")).title, undefined);
+      assert.equal((await tags("/fan/2026")).title, instanceTitle);
     });
 
     it("should handle artist/posts route listing all posts", async () => {

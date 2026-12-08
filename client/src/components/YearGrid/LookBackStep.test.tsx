@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -35,5 +36,31 @@ describe("LookBackStep", () => {
       />
     );
     expect(screen.getByRole("heading", { name: "março" })).toBeInTheDocument();
+  });
+
+  test("keeps at most 30", async () => {
+    const candidates = Array.from({ length: 40 }, (_, i) => ({
+      ...candidate,
+      id: i + 1,
+    }));
+    const onKeepAll = vi.fn();
+    render(
+      <LookBackStep
+        year={2026}
+        candidates={candidates}
+        kept={candidates.slice(0, 30).map((c) => c.id)}
+        onToggle={vi.fn()}
+        onKeepAll={onKeepAll}
+      />
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "keepEverything" })
+    );
+    expect(onKeepAll.mock.calls[0][0]).toHaveLength(30);
+    expect(
+      screen
+        .getAllByRole("button", { pressed: false })
+        .every((b) => b.hasAttribute("disabled"))
+    ).toBe(true);
   });
 });

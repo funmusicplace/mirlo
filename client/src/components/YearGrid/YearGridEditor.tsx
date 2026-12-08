@@ -34,7 +34,7 @@ const EditorActions: React.FC<{
   step: number;
   onStep: (step: number) => void;
   isPublished: boolean;
-  isSaving: boolean;
+  canSave: boolean;
   canPublish: boolean;
   onSave: (published: boolean) => void;
   profileSlug?: string;
@@ -43,7 +43,7 @@ const EditorActions: React.FC<{
   step,
   onStep,
   isPublished,
-  isSaving,
+  canSave,
   canPublish,
   onSave,
   profileSlug,
@@ -71,7 +71,7 @@ const EditorActions: React.FC<{
         <Button
           type="button"
           variant="outlined"
-          disabled={isSaving}
+          disabled={!canSave}
           onClick={() => onSave(false)}
         >
           {t(isPublished ? "unpublish" : "saveDraft")}
@@ -79,7 +79,7 @@ const EditorActions: React.FC<{
         {isLastStep && (
           <Button
             type="button"
-            disabled={isSaving || !canPublish}
+            disabled={!canSave || !canPublish}
             onClick={() => onSave(true)}
           >
             {t(isPublished ? "update" : "publish")}
@@ -105,6 +105,12 @@ const EditorActions: React.FC<{
   );
 };
 
+const initialKept = (draft: SavedYearGrid | null) => ({
+  ARTISTS: [],
+  RELEASES: [],
+  ...(draft && { [draft.kind]: draft.items }),
+});
+
 type EditorProps = {
   profile: ManagedArtist;
   userId: number;
@@ -117,7 +123,7 @@ const YearGridEditorForm: React.FC<
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const snackbar = useSnackbar();
   const errorHandler = useErrorHandler();
-  const { data: supported = [] } = useQuery(
+  const { data: supported = [], isSuccess: hasSupported } = useQuery(
     querySupportedProfiles({ userId, year })
   );
   const { data: publicProfile } = useQuery(
@@ -127,11 +133,9 @@ const YearGridEditorForm: React.FC<
 
   const [step, setStep] = React.useState(0);
   const [kind, setKind] = React.useState<Kind>(draft?.kind ?? "RELEASES");
-  const [kept, setKept] = React.useState<Record<Kind, number[]>>({
-    ARTISTS: [],
-    RELEASES: [],
-    ...(draft && { [draft.kind]: draft.items }),
-  });
+  const [kept, setKept] = React.useState<Record<Kind, number[]>>(() =>
+    initialKept(draft)
+  );
   const [headline, setHeadline] = React.useState(draft?.headline ?? "");
   const [description, setDescription] = React.useState(draft?.description);
 
@@ -233,7 +237,7 @@ const YearGridEditorForm: React.FC<
               step={step}
               onStep={setStep}
               isPublished={isPublished}
-              isSaving={isSaving}
+              canSave={!isSaving && hasSupported}
               canPublish={keptCandidates.length > 0}
               onSave={onSave}
               profileSlug={profile.urlSlug}

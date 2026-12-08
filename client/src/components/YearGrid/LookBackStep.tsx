@@ -5,7 +5,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaCheck } from "react-icons/fa";
 
-import { Candidate, groupByMonth } from "./yearGridCandidates";
+import { Candidate, groupByMonth, MAX_GRID_ITEMS } from "./yearGridCandidates";
 
 const SupportChips: React.FC<{ candidate: Candidate }> = ({ candidate }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
@@ -28,14 +28,16 @@ const SupportChips: React.FC<{ candidate: Candidate }> = ({ candidate }) => {
 const LookBackTile: React.FC<{
   candidate: Candidate;
   isKept: boolean;
+  isFull: boolean;
   onToggle: () => void;
-}> = ({ candidate, isKept, onToggle }) => (
+}> = ({ candidate, isKept, isFull, onToggle }) => (
   <li className="flex flex-col gap-1">
     <button
       type="button"
       aria-pressed={isKept}
+      disabled={!isKept && isFull}
       onClick={onToggle}
-      className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded border-4 bg-(--mi-tint-x-color) p-0 ${isKept ? "border-(--mi-button-color)" : "border-transparent opacity-70 hover:opacity-100"}`}
+      className={`relative aspect-square w-full cursor-pointer overflow-hidden disabled:cursor-not-allowed rounded border-4 bg-(--mi-tint-x-color) p-0 ${isKept ? "border-(--mi-button-color)" : "border-transparent opacity-70 hover:opacity-100"}`}
     >
       {candidate.image && (
         <img
@@ -90,7 +92,11 @@ const LookBackStep: React.FC<{
           type="button"
           size="compact"
           onClick={() =>
-            onKeepAll(groups.flatMap((g) => g.candidates.map((c) => c.id)))
+            onKeepAll(
+              groups
+                .flatMap((g) => g.candidates.map((c) => c.id))
+                .slice(0, MAX_GRID_ITEMS)
+            )
           }
         >
           {t("keepEverything")}
@@ -104,7 +110,9 @@ const LookBackStep: React.FC<{
         >
           {t("clear")}
         </Button>
-        <span aria-live="polite">{t("kept", { count: kept.length })}</span>
+        <span aria-live="polite">
+          {t("kept", { count: kept.length, max: MAX_GRID_ITEMS })}
+        </span>
       </div>
       {groups.map((group) => (
         <section key={group.month}>
@@ -115,6 +123,7 @@ const LookBackStep: React.FC<{
                 key={candidate.id}
                 candidate={candidate}
                 isKept={kept.includes(candidate.id)}
+                isFull={kept.length >= MAX_GRID_ITEMS}
                 onToggle={() => onToggle(candidate.id)}
               />
             ))}
