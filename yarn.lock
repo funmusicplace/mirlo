@@ -10218,7 +10218,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/turndown@npm:^5.0.1":
+"@types/turndown@npm:^5.0.1, @types/turndown@npm:^5.0.6":
   version: 5.0.6
   resolution: "@types/turndown@npm:5.0.6"
   checksum: 10/b406c95f0c2abcde9d00297ce567f8236eeb0733a7f2b3ff2942b298087884f22effa89ebfd755edd9aa81cedd7e091bfae6b66454d4e91de681c6d21fe23c18
@@ -21678,6 +21678,7 @@ __metadata:
     "@types/stripe": "npm:^8.0.417"
     "@types/supertest": "npm:^2.0.12"
     "@types/swagger-ui-express": "npm:^4.1.8"
+    "@types/turndown": "npm:^5.0.6"
     "@types/uuid": "npm:^9.0.8"
     "@types/yargs": "npm:^17.0.22"
     "@types/yauzl": "npm:^3.4.0"
@@ -21749,6 +21750,7 @@ __metadata:
     supertest: "npm:^6.3.3"
     swagger-ui-express: "npm:^5.0.1"
     ts-node: "npm:^10.9.2"
+    turndown: "npm:^7.2.5"
     typescript: "npm:5.9.3"
     typescript-eslint: "npm:^8.58.2"
     uuid: "npm:^9.0.1"
@@ -27929,6 +27931,15 @@ __metadata:
   dependencies:
     "@mixmark-io/domino": "npm:^2.2.0"
   checksum: 10/90e3e0370a26aba34e61f354c1faec5346f0a943dd794f13300b1656aa393ded8c0e384dee63887e80509c788a26aa90c19bb17362c032d5b779f99ccb65105d
+  languageName: node
+  linkType: hard
+
+"turndown@npm:^7.2.5":
+  version: 7.2.5
+  resolution: "turndown@npm:7.2.5"
+  dependencies:
+    "@mixmark-io/domino": "npm:^2.2.0"
+  checksum: 10/ced901acea28f8d77cba0932fc4a36bb47d1a4cb21ebfebd0a57547dc4c5f8b7566c4477748c726294c7de77086d932337741b315bbbee10d8e3440f660c3f40
   languageName: node
   linkType: hard
 

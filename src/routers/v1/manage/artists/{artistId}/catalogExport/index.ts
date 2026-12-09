@@ -74,6 +74,8 @@ export default function () {
         asFaircampSite,
         linkPaymentsToInstance:
           asFaircampSite && req.body?.linkPaymentsToInstance === true,
+        includeProfile: asFaircampSite || req.body?.includeProfile !== false,
+        includePosts: req.body?.includePosts !== false,
       });
       res.json({ result: await getCatalogExport(Number(artistId), format) });
     } catch (e) {
@@ -97,6 +99,8 @@ export default function () {
             format: { type: "string", enum: LOSSLESS_DOWNLOAD_FORMATS },
             asFaircampSite: { type: "boolean" },
             linkPaymentsToInstance: { type: "boolean" },
+            includeProfile: { type: "boolean" },
+            includePosts: { type: "boolean" },
           },
         },
       },

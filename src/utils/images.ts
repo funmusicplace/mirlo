@@ -66,7 +66,11 @@ export const convertURLArrayToSizes = (urls: string[], prefix: string) => {
   }, {});
 };
 
-type StoredImage = { id: string; url: string[]; keyPrefix: string | null };
+export type StoredImage = {
+  id: string;
+  url: string[];
+  keyPrefix: string | null;
+};
 
 export const storedImageUrl = (
   image: Pick<StoredImage, "keyPrefix">,

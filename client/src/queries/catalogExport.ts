@@ -39,6 +39,8 @@ export type CatalogExport = {
   format: CatalogExportFormat;
   asFaircampSite: boolean;
   linkPaymentsToInstance: boolean;
+  includeProfile: boolean;
+  includePosts: boolean;
   archiveSize: number | null;
   archiveExpiresAt: string | null;
   releases: CatalogExportRelease[];
@@ -90,11 +92,15 @@ export function usePrepareCatalogExportMutation() {
       format,
       asFaircampSite,
       linkPaymentsToInstance,
+      includeProfile,
+      includePosts,
     }: {
       artistId: number;
       format: CatalogExportFormat;
       asFaircampSite: boolean;
       linkPaymentsToInstance: boolean;
+      includeProfile: boolean;
+      includePosts: boolean;
     }) =>
       api
         .post<
@@ -102,12 +108,16 @@ export function usePrepareCatalogExportMutation() {
             format: CatalogExportFormat;
             asFaircampSite: boolean;
             linkPaymentsToInstance: boolean;
+            includeProfile: boolean;
+            includePosts: boolean;
           },
           { result: CatalogExport | null }
         >(`v1/manage/artists/${artistId}/catalogExport`, {
           format,
           asFaircampSite,
           linkPaymentsToInstance,
+          includeProfile,
+          includePosts,
         })
         .then((r) => r.result),
     onSuccess: (catalogExport, { artistId, format }) => {

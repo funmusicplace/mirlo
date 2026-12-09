@@ -119,6 +119,18 @@ describe("manage/artists/{artistId}/catalogExport", () => {
     assert.equal(response.body.result.linkPaymentsToInstance, true);
   });
 
+  it("always keeps the profile in a Faircamp site", async () => {
+    const { accessToken, profile } = await setup();
+
+    const response = await requestApp
+      .post(`manage/artists/${profile.id}/catalogExport`)
+      .send({ format: "flac", asFaircampSite: true, includeProfile: false })
+      .set("Cookie", [`jwt=${accessToken}`]);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.body.result.includeProfile, true);
+  });
+
   it("only links payments back for a Faircamp site", async () => {
     const { accessToken, profile } = await setup();
 

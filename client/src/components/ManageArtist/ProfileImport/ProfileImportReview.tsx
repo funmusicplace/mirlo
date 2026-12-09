@@ -32,12 +32,24 @@ export type ImportChoices = {
   options: ImportOptions;
 };
 
+const contentAllKey = (plan: ImportPlan) => {
+  if (!plan.posts?.length) {
+    return "contentAll";
+  }
+  return plan.releases.length > 0
+    ? "contentAllWithPosts"
+    : "contentProfileAndPosts";
+};
+
+const hasMusicOrPosts = (plan: ImportPlan) =>
+  plan.releases.length > 0 || !!plan.posts?.length;
+
 const initialReviewState = (
   plan: ImportPlan,
   initialChoices: ImportChoices | undefined,
   deleted: string[]
 ) => ({
-  includeMusic: initialChoices?.includeMusic ?? plan.releases.length > 0,
+  includeMusic: initialChoices?.includeMusic ?? hasMusicOrPosts(plan),
   statuses: initialChoices?.statuses ?? defaultStatuses(plan.releases),
   skipped: initialChoices?.skipped ?? deleted,
   grantToSubscribers: initialChoices?.options.grantToSubscribers ?? false,
@@ -132,7 +144,7 @@ const ProfileImportReview: React.FC<{
         {t("reviewTitle")}
       </h2>
 
-      {plan.releases.length > 0 && (
+      {hasMusicOrPosts(plan) && (
         <div>
           <p id="label-import-content" className="mb-2">
             {t("contentLabel")}
@@ -144,7 +156,10 @@ const ProfileImportReview: React.FC<{
             value={includeMusic ? "all" : "profile"}
             onChange={(value) => setIncludeMusic(value === "all")}
             options={[
-              { value: "all", label: t("contentAll") },
+              {
+                value: "all",
+                label: t(contentAllKey(plan)),
+              },
               { value: "profile", label: t("contentProfile") },
             ]}
           />
@@ -186,6 +201,10 @@ const ProfileImportReview: React.FC<{
           skipped={skipped}
           onSkippedChange={setSkipped}
         />
+      )}
+
+      {includeMusic && !!plan.posts?.length && (
+        <p>{t("postsNote", { count: plan.posts.length })}</p>
       )}
 
       {includeMusic && canGrantToSubscribers && (

@@ -1,15 +1,27 @@
 import { ArtistButton } from "components/Artist/ArtistButtons";
+import { CatalogExportFormat } from "queries/catalogExport";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { RiDownloadLine } from "react-icons/ri";
 import api from "services/api";
 import useErrorHandler from "services/useErrorHandler";
 
-const ProfileExport: React.FC<{
+const CatalogExportDownload: React.FC<{
   artistId: number;
-  isLabelProfile?: boolean;
-}> = ({ artistId, isLabelProfile }) => {
-  const { t } = useTranslation("translation", { keyPrefix: "profileExport" });
+  format: CatalogExportFormat;
+  archiveSize: string;
+  expiresAt: string;
+  locale: string | undefined;
+  onDownloadFailed: () => void;
+}> = ({
+  artistId,
+  format,
+  archiveSize,
+  expiresAt,
+  locale,
+  onDownloadFailed,
+}) => {
+  const { t } = useTranslation("translation", { keyPrefix: "catalogExport" });
   const errorHandler = useErrorHandler();
   const [isDownloading, setIsDownloading] = React.useState(false);
 
@@ -17,11 +29,12 @@ const ProfileExport: React.FC<{
     setIsDownloading(true);
     try {
       const result = await api.downloadFile(
-        `manage/artists/${artistId}/profileExport`,
-        { fallbackName: "profile.zip" }
+        `manage/artists/${artistId}/catalogExport/download?format=${format}`,
+        { fallbackName: `${format}.zip` }
       );
       if (!result.ok) {
         errorHandler(new Error(result.error));
+        onDownloadFailed();
       }
     } catch (e) {
       errorHandler(e);
@@ -31,11 +44,7 @@ const ProfileExport: React.FC<{
   };
 
   return (
-    <section aria-labelledby="profile-export-title" className="w-full">
-      <h2 id="profile-export-title">{t("title")}</h2>
-      <p className="mb-2">
-        {isLabelProfile ? t("explainLabel") : t("explain")}
-      </p>
+    <div className="mt-2">
       <ArtistButton
         type="button"
         startIcon={<RiDownloadLine />}
@@ -43,10 +52,17 @@ const ProfileExport: React.FC<{
         disabled={isDownloading}
         onClick={onDownload}
       >
-        {t("download")}
+        {t("downloadArchive", { size: archiveSize })}
       </ArtistButton>
-    </section>
+      <p className="mt-2 text-sm">
+        {t("availability", {
+          date: new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(
+            new Date(expiresAt)
+          ),
+        })}
+      </p>
+    </div>
   );
 };
 
-export default ProfileExport;
+export default CatalogExportDownload;

@@ -2,8 +2,7 @@ import prisma from "@mirlo/prisma";
 import { Prisma } from "@mirlo/prisma/client";
 import filenamify from "filenamify";
 
-import logger from "../logger";
-
+import { ExportFile, imageFile } from "./exportFiles";
 import {
   artistManifest,
   FaircampDownloadAccess,
@@ -16,12 +15,12 @@ import {
   uniquePermalink,
 } from "./faircamp";
 import { getClient } from "./getClient";
+import { buildPostExportFiles, ExportedPost } from "./postExport";
 import {
   resolveReleaseArtists,
   trackGroupArtistsInclude,
 } from "./releaseArtists";
 import { getInstanceName } from "./settings";
-import { getImageVariantBuffer } from "./storage";
 import { trackFileStems } from "./tracks";
 
 const ARTIST_EXPORT_FORMAT_VERSION = 1;
@@ -33,8 +32,6 @@ const AVATAR_FILE_NAME = "avatar.webp";
 const ARTIST_PERMALINK_FALLBACK = "artist";
 const UNTITLED_RELEASE_PERMALINK = "untitled";
 const TEMPORARY_SLUG_PREFIX = "mi-temp-slug";
-
-export type ExportFile = { name: string; data: Buffer | string };
 
 const profileExportInclude = {
   avatar: true,
@@ -66,7 +63,6 @@ type ExportProfile = Prisma.ProfileGetPayload<{
 type ExportRelease = Prisma.TrackGroupGetPayload<{
   include: typeof releaseExportInclude;
 }>;
-type StoredImage = { id: string; keyPrefix: string | null; url: string[] };
 
 const loadProfile = (profileId: number) =>
   prisma.profile.findFirstOrThrow({
@@ -83,29 +79,6 @@ const loadReleases = (profileId: number) =>
     include: releaseExportInclude,
     orderBy: [{ releaseDate: "asc" }, { id: "asc" }],
   });
-
-const largestVariant = (image: StoredImage) =>
-  image.url
-    .map((url) => Number(url.match(/-x(\d+)$/)?.[1]))
-    .filter((size) => Number.isFinite(size))
-    .sort((a, b) => b - a)[0];
-
-const imageFile = async (
-  image: StoredImage | null,
-  name: string
-): Promise<ExportFile | null> => {
-  const size = image ? largestVariant(image) : undefined;
-  if (!image || !size) {
-    return null;
-  }
-  try {
-    const { buffer } = await getImageVariantBuffer(image, `x${size}.webp`);
-    return buffer ? { name, data: buffer } : null;
-  } catch (e) {
-    logger.error(`artist export: couldn't fetch image ${image.id}: ${e}`);
-    return null;
-  }
-};
 
 const exportedProfile = (
   profile: ExportProfile,
@@ -334,17 +307,52 @@ const mirloFile = (content: object): ExportFile => ({
   data: `${JSON.stringify(content, null, 2)}\n`,
 });
 
-export const buildProfileExportFiles = async (profileId: number) => {
+const profileIdentity = (profile: ExportProfile) => ({
+  name: profile.name,
+  urlSlug: profile.urlSlug,
+});
+
+export type ExportContents = {
+  includeProfile: boolean;
+  includePosts: boolean;
+};
+
+const includedProfileFiles = async (
+  profile: ExportProfile,
+  artistFolder: string,
+  withFaircampManifests: boolean,
+  includeProfile: boolean
+): Promise<{ files: ExportFile[]; exported?: object }> =>
+  includeProfile
+    ? buildProfileFiles(profile, artistFolder, withFaircampManifests)
+    : { files: [] };
+
+export const buildDirectExportFiles = async (
+  profileId: number,
+  { includeProfile, includePosts }: ExportContents
+) => {
   const profile = await loadProfile(profileId);
   const { header } = await exportMetadata();
-  const { files, exported } = await buildProfileFiles(
+  const profileFiles = await includedProfileFiles(
     profile,
     artistFolderName(profile, new Set()),
-    !profile.isLabelProfile
+    !profile.isLabelProfile,
+    includeProfile
   );
+  const posts = includePosts
+    ? await buildPostExportFiles(profileId)
+    : undefined;
   return {
     profileName: profile.name,
-    files: [...files, mirloFile({ ...header, profile: exported })],
+    files: [
+      ...profileFiles.files,
+      ...(posts?.files ?? []),
+      mirloFile({
+        ...header,
+        profile: profileFiles.exported ?? profileIdentity(profile),
+        posts: posts?.posts,
+      }),
+    ],
   };
 };
 
@@ -355,11 +363,15 @@ export const buildCatalogExportFiles = async ({
   archivedReleases,
   asFaircampSite,
   linkPaymentsToInstance,
+  includeProfile = true,
+  posts,
 }: {
   profileId: number;
   archivedReleases: Map<number, ArchivedRelease>;
   asFaircampSite: boolean;
   linkPaymentsToInstance: boolean;
+  includeProfile?: boolean;
+  posts?: ExportedPost[];
 }) => {
   const profile = await loadProfile(profileId);
   const releases = await loadReleases(profileId);
@@ -370,10 +382,11 @@ export const buildCatalogExportFiles = async ({
   );
   const artistFolder = artistFolderName(profile, folders);
   const withFaircampManifests = asFaircampSite && !profile.isLabelProfile;
-  const { files, exported } = await buildProfileFiles(
+  const { files, exported } = await includedProfileFiles(
     profile,
     artistFolder,
-    withFaircampManifests
+    withFaircampManifests,
+    includeProfile
   );
 
   if (withFaircampManifests) {
@@ -431,7 +444,8 @@ export const buildCatalogExportFiles = async ({
   files.push(
     mirloFile({
       ...header,
-      profile: exported,
+      profile: exported ?? profileIdentity(profile),
+      posts,
       releases: releases.map((release) =>
         exportedRelease(
           release,

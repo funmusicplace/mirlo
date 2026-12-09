@@ -1,7 +1,7 @@
-import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
 import { userAuthenticated } from "../../../../auth/passport";
+import { isPostSlugTaken } from "../../../../utils/post";
 
 type Query = {
   urlSlug?: string;
@@ -21,15 +21,13 @@ export default function () {
       forPostId,
     } = req.query as unknown as Query;
     try {
-      const post = await prisma.post.findFirst({
-        where: {
-          urlSlug: { equals: urlSlug, mode: "insensitive" },
-          profileId: Number(profileId),
-          ...(forPostId ? { id: { not: Number(forPostId) } } : {}),
-        },
-      });
+      const exists = await isPostSlugTaken(
+        urlSlug ?? "",
+        Number(profileId),
+        forPostId ? Number(forPostId) : undefined
+      );
       res.status(200);
-      res.json({ result: { exists: !!post } });
+      res.json({ result: { exists } });
     } catch (e) {
       next(e);
     }

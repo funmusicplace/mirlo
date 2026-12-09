@@ -15,9 +15,14 @@ import {
 import { sendMailQueue } from "../queues/send-mail-queue";
 import { buildCatalogExportFiles } from "../utils/artistExport";
 import { CATALOG_EXPORT_ARCHIVE_LIFETIME_MS } from "../utils/catalogExport";
-import { assembleArchive } from "../utils/catalogExportArchive";
+import {
+  assembleArchive,
+  storeEntriesAsZip,
+} from "../utils/catalogExportArchive";
 import { getFreshZip, trackGroupZipTarget } from "../utils/downloadCache";
 import { getClient } from "../utils/getClient";
+import { buildPostExportFiles } from "../utils/postExport";
+import { catalogExportPostsKey } from "../utils/storage";
 
 const PENDING_STATES = [
   "waiting",
@@ -34,6 +39,8 @@ type Run = {
   profileId: number;
   asFaircampSite: boolean;
   linkPaymentsToInstance: boolean;
+  includeProfile: boolean;
+  includePosts: boolean;
 };
 
 const updateQueuedRow = (
@@ -152,18 +159,32 @@ const assembleRun = async (run: Run) => {
     return { missing: outdated.map((row) => row.trackGroupId) };
   }
 
-  const result = await assembleArchive(
-    run.catalogExportId,
-    run.format,
-    [...trackGroups.values()].map(trackGroupZipTarget),
-    (archivedReleases) =>
+  const posts = run.includePosts
+    ? await buildPostExportFiles(run.profileId)
+    : { files: [], posts: undefined };
+  const result = await assembleArchive({
+    catalogExportId: run.catalogExportId,
+    format: run.format,
+    targets: [...trackGroups.values()].map(trackGroupZipTarget),
+    buildExtraFiles: (archivedReleases) =>
       buildCatalogExportFiles({
         profileId: run.profileId,
         archivedReleases,
         asFaircampSite: run.asFaircampSite,
         linkPaymentsToInstance: run.linkPaymentsToInstance,
-      })
-  );
+        includeProfile: run.includeProfile,
+        posts: posts.posts,
+      }),
+    storeExtras: async () =>
+      posts.files.length > 0
+        ? [
+            await storeEntriesAsZip(
+              catalogExportPostsKey(run.catalogExportId),
+              posts.files
+            ),
+          ]
+        : [],
+  });
   return "key" in result
     ? result
     : { missing: result.missing.map((target) => target.trackGroupId) };
@@ -247,6 +268,8 @@ export default async (job: Job<CoordinateCatalogExportData>) => {
     profileId: catalogExport.profileId,
     asFaircampSite: catalogExport.asFaircampSite,
     linkPaymentsToInstance: catalogExport.linkPaymentsToInstance,
+    includeProfile: catalogExport.includeProfile,
+    includePosts: catalogExport.includePosts,
   };
 
   if (catalogExport.state === "PREPARING") {

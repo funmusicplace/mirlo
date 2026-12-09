@@ -8,22 +8,28 @@ import sinon from "sinon";
 
 import {
   buildCatalogExportFiles,
-  buildProfileExportFiles,
-  ExportFile,
+  buildDirectExportFiles,
 } from "../../src/utils/artistExport";
+import { ExportEntry } from "../../src/utils/exportFiles";
 import { getClient } from "../../src/utils/getClient";
 import * as storage from "../../src/utils/storage";
 import {
   clearTables,
+  createPost,
+  createPostImage,
   createProfile,
   createProfileImage,
+  createTier,
   createTrackGroup,
   createUser,
 } from "../utils";
 
-const fileNamed = (files: ExportFile[], name: string) => {
+const PROFILE_ONLY = { includeProfile: true, includePosts: false };
+const POSTS_ONLY = { includeProfile: false, includePosts: true };
+
+const fileNamed = (files: ExportEntry[], name: string) => {
   const file = files.find((candidate) => candidate.name === name);
-  assert.ok(file, `${name} should be exported`);
+  assert.ok(file && "data" in file, `${name} should be exported`);
   return String(file.data);
 };
 
@@ -79,7 +85,10 @@ describe("utils/artistExport", () => {
   it("exports the profile information without private settings", async () => {
     const { profile } = await setupProfile();
 
-    const { profileName, files } = await buildProfileExportFiles(profile.id);
+    const { profileName, files } = await buildDirectExportFiles(
+      profile.id,
+      PROFILE_ONLY
+    );
 
     assert.equal(profileName, "Alice");
     const exported = JSON.parse(fileNamed(files, "mirlo.json"));
@@ -120,7 +129,7 @@ describe("utils/artistExport", () => {
       url: ["missing-x1500"],
     });
 
-    const { files } = await buildProfileExportFiles(profile.id);
+    const { files } = await buildDirectExportFiles(profile.id, PROFILE_ONLY);
 
     assert.equal(
       JSON.parse(fileNamed(files, "mirlo.json")).profile.avatar,
@@ -139,7 +148,7 @@ describe("utils/artistExport", () => {
         ReturnType<typeof storage.getImageVariantBuffer>
       >);
 
-    const { files } = await buildProfileExportFiles(profile.id);
+    const { files } = await buildDirectExportFiles(profile.id, PROFILE_ONLY);
 
     const exported = JSON.parse(fileNamed(files, "mirlo.json")).profile;
     assert.equal(exported.avatar, "Alice/avatar.webp");
@@ -161,7 +170,7 @@ describe("utils/artistExport", () => {
         ReturnType<typeof storage.getImageVariantBuffer>
       >);
 
-    const { files } = await buildProfileExportFiles(profile.id);
+    const { files } = await buildDirectExportFiles(profile.id, PROFILE_ONLY);
 
     const manifest = fileNamed(files, "Alice/artist.eno");
     assert.doesNotMatch(manifest, /^theme\./m);
@@ -236,7 +245,7 @@ describe("utils/artistExport", () => {
   it("leaves the Faircamp artist manifest out for label profiles", async () => {
     const { profile } = await setupProfile({ isLabelProfile: true });
 
-    const { files } = await buildProfileExportFiles(profile.id);
+    const { files } = await buildDirectExportFiles(profile.id, PROFILE_ONLY);
 
     assert.ok(files.some((file) => file.name === "mirlo.json"));
     assert.ok(!files.some((file) => file.name.endsWith(".eno")));
@@ -507,6 +516,210 @@ describe("utils/artistExport", () => {
         ["bis", "4-bis (2)", true],
       ]
     );
+  });
+
+  it("includes only what was asked for", async () => {
+    const { profile } = await setupProfile();
+    await createPost(profile.id, { title: "News", urlSlug: "news" });
+
+    const profileOnly = await buildDirectExportFiles(profile.id, PROFILE_ONLY);
+    const profileJson = JSON.parse(fileNamed(profileOnly.files, "mirlo.json"));
+    assert.equal(profileJson.profile.name, "Alice");
+    assert.equal(profileJson.posts, undefined);
+    assert.ok(
+      !profileOnly.files.some((file) => file.name.startsWith("posts/"))
+    );
+
+    const postsOnly = await buildDirectExportFiles(profile.id, POSTS_ONLY);
+    const postsJson = JSON.parse(fileNamed(postsOnly.files, "mirlo.json"));
+    assert.deepEqual(postsJson.profile, { name: "Alice", urlSlug: "alice" });
+    assert.equal(postsJson.posts.length, 1);
+    assert.ok(!postsOnly.files.some((file) => file.name.startsWith("Alice/")));
+  });
+
+  it("exports every post with its images, its page and its access", async () => {
+    const { profile } = await setupProfile();
+    const post = await createPost(profile.id, {
+      title: "News: tour",
+      publishedAt: new Date("2025-03-04T10:00:00.000Z"),
+      isPublic: false,
+      isDraft: false,
+    });
+    const image = await createPostImage(post, { extension: "png" });
+    const tier = await createTier(profile.id, { name: "Friends" });
+    await prisma.post.update({
+      where: { id: post.id },
+      data: {
+        content: `<p>Hello</p><img data-image-id="${image.id}" src="https://old.example/${image.id}.png">`,
+        minimumSubscriptionTierId: tier.id,
+      },
+    });
+    await createPost(profile.id, { title: "Gone", urlSlug: "gone" }).then(
+      (gone) =>
+        prisma.post.update({
+          where: { id: gone.id },
+          data: { deletedAt: new Date() },
+        })
+    );
+    sinon
+      .stub(storage, "getStoredImageFileBuffer")
+      .resolves({ buffer: Buffer.from("png") } as Awaited<
+        ReturnType<typeof storage.getStoredImageFileBuffer>
+      >);
+
+    const { files } = await buildDirectExportFiles(profile.id, POSTS_ONLY);
+
+    const folder = "posts/2025-03-04 News! tour";
+    const [exported] = JSON.parse(fileNamed(files, "mirlo.json")).posts;
+    assert.equal(exported.folder, folder);
+    assert.equal(exported.isPublic, false);
+    assert.equal(exported.isDraft, false);
+    assert.equal(exported.id, post.id);
+    assert.deepEqual(exported.minimumSubscriptionTier, {
+      name: "Friends",
+      isFollowTier: false,
+    });
+    assert.deepEqual(exported.subscriptionTiers, []);
+    assert.ok(exported.content.includes(`src="images/${image.id}.png"`));
+    assert.ok(
+      files.some((file) => file.name === `${folder}/images/${image.id}.png`)
+    );
+    const page = fileNamed(files, `${folder}/index.md`);
+    assert.ok(page.startsWith('---\ntitle: "News: tour"\n'));
+    assert.ok(page.includes('audience: ["Friends"]'));
+    assert.ok(page.includes(`![](images/${image.id}.png)`));
+    assert.equal(
+      JSON.parse(fileNamed(files, "mirlo.json")).posts.length,
+      1,
+      "deleted posts are left out"
+    );
+  });
+
+  it("exports every tier of the audience, even a deleted one, and the players of this instance", async () => {
+    const { profile } = await setupProfile();
+    const release = await createTrackGroup(profile.id, {
+      tracks: [
+        { title: "One", order: 1 },
+        { title: "Two", order: 2 },
+      ],
+    });
+    const track = await prisma.track.findFirstOrThrow({
+      where: { trackGroupId: release.id, order: 2 },
+    });
+    const friends = await createTier(profile.id, { name: "Friends" });
+    const gone = await createTier(profile.id, { name: "Gone" });
+    const base = (process.env.API_DOMAIN ?? "").replace(/\/+$/, "");
+    const post = await createPost(profile.id, {
+      title: "Players",
+      publishedAt: new Date("2025-07-01T10:00:00.000Z"),
+      isPublic: false,
+      isDraft: false,
+      content:
+        `<iframe src="/widget/trackGroup/${release.id}"></iframe>` +
+        `<iframe src="${base}/widget/track/${track.id}"></iframe>` +
+        `<iframe src="https://other.example/widget/track/${track.id}"></iframe>`,
+    });
+    await prisma.post.update({
+      where: { id: post.id },
+      data: {
+        minimumSubscriptionTierId: gone.id,
+        postSubscriptionTiers: {
+          create: [
+            { profileSubscriptionTierId: friends.id },
+            { profileSubscriptionTierId: gone.id },
+          ],
+        },
+      },
+    });
+    await prisma.profileSubscriptionTier.update({
+      where: { id: gone.id },
+      data: { deletedAt: new Date() },
+    });
+
+    const { files } = await buildDirectExportFiles(profile.id, POSTS_ONLY);
+
+    const [exported] = JSON.parse(fileNamed(files, "mirlo.json")).posts;
+    assert.deepEqual(exported.minimumSubscriptionTier, {
+      name: "Gone",
+      isFollowTier: false,
+    });
+    assert.deepEqual(exported.subscriptionTiers, [
+      { name: "Friends", isFollowTier: false },
+      { name: "Gone", isFollowTier: false },
+    ]);
+    assert.equal(exported.shouldSendEmail, true);
+    assert.deepEqual(exported.players, [
+      {
+        type: "trackGroup",
+        src: `${base}/widget/trackGroup/${release.id}`,
+        releaseId: release.id,
+      },
+      {
+        type: "track",
+        src: `${base}/widget/track/${track.id}`,
+        releaseId: release.id,
+        order: 2,
+        title: "Two",
+      },
+    ]);
+    const page = fileNamed(files, "posts/2025-07-01 Players/index.md");
+    assert.ok(page.includes('audience: ["Gone","Friends"]'));
+  });
+
+  it("exports no tier for a public post", async () => {
+    const { profile } = await setupProfile();
+    const friends = await createTier(profile.id, { name: "Friends" });
+    const post = await createPost(profile.id, {
+      title: "Open",
+      publishedAt: new Date("2025-07-01T10:00:00.000Z"),
+      isPublic: true,
+      isDraft: false,
+    });
+    await prisma.post.update({
+      where: { id: post.id },
+      data: { minimumSubscriptionTierId: friends.id },
+    });
+
+    const { files } = await buildDirectExportFiles(profile.id, POSTS_ONLY);
+
+    const [exported] = JSON.parse(fileNamed(files, "mirlo.json")).posts;
+    assert.equal(exported.minimumSubscriptionTier, null);
+    assert.deepEqual(exported.subscriptionTiers, []);
+  });
+
+  it("exports the featured image once and keeps tables in the page", async () => {
+    const { profile } = await setupProfile();
+    const post = await createPost(profile.id, {
+      title: "Studio",
+      publishedAt: new Date("2025-05-01T10:00:00.000Z"),
+      isPublic: false,
+      isDraft: false,
+    });
+    const image = await createPostImage(post, { extension: "png" });
+    await prisma.post.update({
+      where: { id: post.id },
+      data: {
+        featuredImageId: image.id,
+        content: `<p>Hi</p><img data-image-id="${image.id}" src="x"><table><tr><td>a</td></tr></table>`,
+      },
+    });
+    sinon
+      .stub(storage, "getStoredImageFileBuffer")
+      .resolves({ buffer: Buffer.from("png") } as Awaited<
+        ReturnType<typeof storage.getStoredImageFileBuffer>
+      >);
+
+    const { files } = await buildDirectExportFiles(profile.id, POSTS_ONLY);
+
+    const folder = "posts/2025-05-01 Studio";
+    assert.ok(files.some((file) => file.name === `${folder}/featured.png`));
+    assert.ok(!files.some((file) => file.name.startsWith(`${folder}/images/`)));
+    const [exported] = JSON.parse(fileNamed(files, "mirlo.json")).posts;
+    assert.equal(exported.featuredImage, "featured.png");
+    assert.ok(exported.content.includes('src="featured.png"'));
+    const page = fileNamed(files, `${folder}/index.md`);
+    assert.ok(page.includes('audience: ["followers"]'));
+    assert.ok(page.includes("<table>"));
   });
 
   it("keeps a plain archive free of Faircamp manifests", async () => {

@@ -301,6 +301,9 @@ const APIInstance = (apiRoot: string, mirloApiKey: string) => {
 
     downloadFile,
 
+    ensureFreshSession: () =>
+      apiRequest("profile", { method: "GET", credentials: "include" }),
+
     generateDownload: (endpoint: string) => {
       return apiRequest<Response>(
         endpoint,

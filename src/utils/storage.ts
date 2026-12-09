@@ -858,6 +858,12 @@ export const getImageVariantBuffer = (
     storedImageKey(image, `${image.id}-${variant}`)
   );
 
+export const getStoredImageFileBuffer = (image: {
+  keyPrefix: string | null;
+  url: string[];
+}) =>
+  getBufferFromStorage(getImagesBucket(), storedImageKey(image, image.url[0]));
+
 export const getCoverBuffer = (
   cover: { id: string; keyPrefix: string | null },
   ext: "webp" | "jpg"
@@ -911,7 +917,7 @@ const zipFolder = (type: ZipType, id: number) => `${zipTypeFolder(type)}${id}/`;
 export const zipRootPath = (type: ZipType) =>
   `${getDownloadsBucket()}/${zipTypeFolder(type)}`.replace(/\/$/, "");
 
-const zipKey = (target: ZipTarget, format: string) =>
+export const zipKey = (target: ZipTarget, format: string) =>
   `${zipFolder(target.type, target.id)}${format}-v${target.version}.zip`;
 
 export const statZip = (target: ZipTarget, format: string) =>
@@ -931,26 +937,29 @@ export const presignZip = (
     options
   );
 
-export const uploadZip = async (
-  target: ZipTarget,
-  format: string,
+export const uploadDownloadsZip = async (
+  key: string,
   stream: Readable,
   metadata?: Record<string, string>
 ) => {
   const bucket = getDownloadsBucket();
   await ensureBucketCached(bucket);
-  return uploadWrapper(bucket, zipKey(target, format), stream, {
+  return uploadWrapper(bucket, key, stream, {
     contentType: "application/zip",
     metadata,
   });
 };
 
+export const uploadZip = (
+  target: ZipTarget,
+  format: string,
+  stream: Readable,
+  metadata?: Record<string, string>
+) => uploadDownloadsZip(zipKey(target, format), stream, metadata);
+
 // Removes every cached version and format of a zip.
 export const removeZips = (type: ZipType, id: number) =>
   removeObjectsFromBucket(getDownloadsBucket(), zipFolder(type, id));
-
-export const removeDownloadsObject = (key: string) =>
-  removeObjectFromStorage(getDownloadsBucket(), key);
 
 type ListedObject = { key: string; lastModified: Date };
 
@@ -1037,20 +1046,19 @@ export const forEachStoredZipPage = async (
 
 const LONG_REQUEST_TIMEOUT_MS = 15 * 60 * 1000;
 
-export const readZipRange = async (
-  target: ZipTarget,
-  format: string,
+export const readDownloadsRange = async (
+  key: string,
   start: number,
   endInclusive: number
 ) => {
   const { buffer } = await getBufferFromStorage(
     getDownloadsBucket(),
-    zipKey(target, format),
+    key,
     `bytes=${start}-${endInclusive}`
   );
   if (buffer?.length !== endInclusive - start + 1) {
     throw new Error(
-      `storage: unexpected range length for ${zipKey(target, format)} ${start}-${endInclusive}`
+      `storage: unexpected range length for ${key} ${start}-${endInclusive}`
     );
   }
   return buffer;
@@ -1060,6 +1068,12 @@ const CATALOG_EXPORT_PREFIX = "catalogexport/";
 
 export const catalogExportArchiveKey = (catalogExportId: number) =>
   `${CATALOG_EXPORT_PREFIX}${catalogExportId}/${Date.now()}.zip`;
+
+export const catalogExportPostsKey = (catalogExportId: number) =>
+  `${CATALOG_EXPORT_PREFIX}${catalogExportId}/posts-${Date.now()}.zip`;
+
+export const removeDownloadsObject = (key: string) =>
+  removeObjectFromStorage(getDownloadsBucket(), key);
 
 export const startArchiveUpload = async (key: string) => {
   const bucket = getDownloadsBucket();
@@ -1079,7 +1093,7 @@ export const startArchiveUpload = async (key: string) => {
 
 export const copyArchivePart = async (
   archive: { key: string; uploadId: string; partNumber: number },
-  source: { target: ZipTarget; format: string; start: number; end: number }
+  source: { key: string; start: number; end: number }
 ) => {
   const { CopyPartResult } = await storageS3Client().send(
     new UploadPartCopyCommand({
@@ -1087,10 +1101,7 @@ export const copyArchivePart = async (
       Key: archive.key,
       UploadId: archive.uploadId,
       PartNumber: archive.partNumber,
-      CopySource: [
-        getDownloadsBucket(),
-        ...zipKey(source.target, source.format).split("/"),
-      ]
+      CopySource: [getDownloadsBucket(), ...source.key.split("/")]
         .map(encodeURIComponent)
         .join("/"),
       CopySourceRange: `bytes=${source.start}-${source.end}`,

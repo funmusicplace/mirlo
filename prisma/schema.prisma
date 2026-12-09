@@ -427,6 +427,7 @@ model Post {
   featuredImageId           String?                  @db.Uuid
   featuredImageCredit       String?
   tracks                    PostTrack[]
+  importedPost              ImportedPost?
 }
 
 model PostImage {
@@ -1077,6 +1078,13 @@ model ImportedRelease {
   completedAt  DateTime?
 }
 
+model ImportedPost {
+  postId      Int       @id
+  post        Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  origin      String
+  completedAt DateTime?
+}
+
 model CatalogExport {
   id                     Int                    @id @default(autoincrement())
   profileId              Int
@@ -1091,6 +1099,8 @@ model CatalogExport {
   archiveExpiresAt       DateTime?
   asFaircampSite         Boolean                @default(false)
   linkPaymentsToInstance Boolean                @default(false)
+  includeProfile         Boolean                @default(true)
+  includePosts           Boolean                @default(true)
   releases               CatalogExportRelease[]
 
   @@unique([profileId, format])

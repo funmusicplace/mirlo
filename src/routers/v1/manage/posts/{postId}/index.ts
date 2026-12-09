@@ -11,7 +11,11 @@ import { serializePost } from "../../../../../serializers/post";
 import { AppError } from "../../../../../utils/error";
 import generateSlug from "../../../../../utils/generateSlug";
 import { clearPageCache } from "../../../../../utils/pageCache";
-import { doesPostBelongToUser } from "../../../../../utils/post";
+import {
+  doesPostBelongToUser,
+  isPostSlugTaken,
+  postTierIds,
+} from "../../../../../utils/post";
 import {
   postImagesForContent,
   preparePostContent,
@@ -37,7 +41,7 @@ async function syncPostTracks(postId: number, content: string) {
   // Collect all widget embeds in the order they appear in the content
 
   const allWidgetMatches = Array.from(
-    content.matchAll(/\/widget\/(trackGroup|track)\/(\d+)/g)
+    content.matchAll(/src="\/widget\/(trackGroup|track)\/(\d+)/g)
   );
 
   // Pre-fetch tracks for any embedded trackGroups, keyed by trackGroupId
@@ -153,15 +157,13 @@ export default function () {
       const effectiveProfileId = post?.profileId;
 
       if (effectiveSlug && effectiveProfileId) {
-        const conflict = await prisma.post.findFirst({
-          where: {
-            profileId: effectiveProfileId,
-            urlSlug: { equals: effectiveSlug, mode: "insensitive" },
-            id: { not: Number(postId) },
-          },
-          select: { id: true },
-        });
-        if (conflict) {
+        if (
+          await isPostSlugTaken(
+            effectiveSlug,
+            effectiveProfileId,
+            Number(postId)
+          )
+        ) {
           throw new AppError({
             httpCode: 400,
             description:
@@ -187,31 +189,10 @@ export default function () {
         }
       }
 
-      const tierIds: number[] | undefined = Array.isArray(
-        postSubscriptionTierIds
-      )
-        ? uniq(postSubscriptionTierIds.map(Number)).filter((id) =>
-            Number.isFinite(id)
-          )
-        : undefined;
-
-      if (post?.profileId && tierIds && tierIds.length > 0) {
-        const validTiers = await prisma.profileSubscriptionTier.findMany({
-          where: {
-            profileId: post.profileId,
-            id: { in: tierIds },
-          },
-          select: { id: true },
-        });
-
-        if (validTiers.length !== tierIds.length) {
-          throw new AppError({
-            httpCode: 400,
-            description:
-              "One of those subscription tiers isn't associated with the artist",
-          });
-        }
-      }
+      const tierIds = await postTierIds(
+        postSubscriptionTierIds,
+        post?.profileId ?? undefined
+      );
 
       const postImages = await prisma.postImage.findMany({
         where: { postId: Number(postId) },
