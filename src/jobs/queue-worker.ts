@@ -215,7 +215,7 @@ function startDataMigrations() {
   });
 }
 
-export async function catalogExportQueueWorker() {
+async function catalogExportQueueWorker() {
   const worker = createWorkerWithLogging(
     "catalog-export",
     coordinateCatalogExportJob,
@@ -232,7 +232,7 @@ export async function catalogExportQueueWorker() {
   });
 }
 
-export async function scheduledTasksQueueWorker() {
+async function scheduledTasksQueueWorker() {
   if (process.env.SCHEDULED_TASKS_ENABLED === "false") {
     logger.info("Scheduled tasks disabled (SCHEDULED_TASKS_ENABLED=false)");
     removeScheduledTasks().catch((e) => {
