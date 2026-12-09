@@ -389,7 +389,7 @@ const handlePost: RouteHandler<PostParams> = async ({
     return;
   }
 
-  const postUrl = `${client.applicationUrl}/${post.profile?.urlSlug}/posts/${post.id}`;
+  const postUrl = `${client.applicationUrl}/${post.profile?.urlSlug}/posts/${post.urlSlug ?? post.id}`;
   const postDescription = `A post by ${profileName}`;
   const postCreatedDate = (post.createdAt ?? new Date())
     .toISOString()

@@ -242,7 +242,7 @@ describe("oembed", () => {
           response.body.author_url,
           `${applicationUrl}/${profile.urlSlug}`
         );
-        assert(response.body.html.includes(`/posts/${post.id}`));
+        assert(response.body.html.includes(`/posts/${post.urlSlug}"`));
         assert.equal(response.body.cache_age, 86400);
       });
 

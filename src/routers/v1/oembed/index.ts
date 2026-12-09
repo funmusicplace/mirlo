@@ -9,6 +9,7 @@ import {
   fetchFundraiserMetadata,
 } from "../../../parseIndex/metadata";
 import {
+  MatchedRoute,
   matchRoute,
   splitPathIntoSegments,
 } from "../../../parseIndex/routeMatcher";
@@ -39,13 +40,234 @@ interface oEmbedResponse {
   cache_age?: number;
 }
 
+type RouteOf<T extends MatchedRoute["type"]> = Extract<
+  MatchedRoute,
+  { type: T }
+>;
+
+const getFallbackAuthorName = async () => `${await getInstanceName()} Artist`;
+
+const albumOEmbed = async (
+  { profileSlug, albumSlug }: RouteOf<"album">,
+  appUrl: string
+): Promise<oEmbedResponse | null> => {
+  if (!profileSlug || !albumSlug) {
+    return null;
+  }
+  const album = await fetchAlbumMetadata(profileSlug, albumSlug);
+  if (!album) {
+    return null;
+  }
+  const artistName = releaseArtistText(album.trackGroupArtists, album.profile);
+  return {
+    type: "rich",
+    html: `<iframe src="${appUrl}/widget/trackGroup/${album.id}?variant=card" width="560" height="315" frameborder="0" allow="autoplay"></iframe>`,
+    width: 560,
+    height: 315,
+    title: `${album.title} by ${artistName}`,
+    author_name: artistName,
+    author_url: `${appUrl}/${album.profile.urlSlug}`,
+    thumbnail_url: storedImageVariantUrl(album.cover, 600),
+    thumbnail_width: 300,
+    thumbnail_height: 300,
+    cache_age: 86400,
+  };
+};
+
+const trackOEmbed = async (
+  { profileSlug, albumSlug, trackId }: RouteOf<"track">,
+  appUrl: string
+): Promise<oEmbedResponse | null> => {
+  if (!profileSlug || !albumSlug || !trackId) {
+    return null;
+  }
+  const album = await fetchAlbumMetadata(profileSlug, albumSlug);
+  const track = album?.tracks.find((t) => t.id === trackId);
+  if (!album || !track) {
+    return null;
+  }
+  const artistName = trackArtistTextForRelease(
+    track.trackArtists,
+    album.trackGroupArtists,
+    album.profile
+  );
+  return {
+    type: "rich",
+    html: `<iframe src="${appUrl}/widget/track/${track.id}?variant=card" width="560" height="315" frameborder="0" allow="autoplay"></iframe>`,
+    width: 560,
+    height: 315,
+    title: `${track.title} by ${artistName}`,
+    author_name: artistName,
+    author_url: `${appUrl}/${album.profile.urlSlug}`,
+    thumbnail_url: storedImageVariantUrl(track.image ?? album.cover, 600),
+    thumbnail_width: 300,
+    thumbnail_height: 300,
+    cache_age: 86400,
+  };
+};
+
+const postOEmbed = async (
+  route: RouteOf<"post">,
+  appUrl: string
+): Promise<oEmbedResponse | null> => {
+  if (!route.profileSlug) {
+    return null;
+  }
+  const post = await fetchPostMetadata(
+    route.profileSlug,
+    route.postSlug !== undefined
+      ? { slug: route.postSlug }
+      : { id: route.postId }
+  );
+  if (!post) {
+    return null;
+  }
+  return {
+    type: "rich",
+    html: `<a href="${appUrl}/${post.profile?.urlSlug}/posts/${post.urlSlug ?? post.id}">${post.title}</a>`,
+    width: 400,
+    height: 300,
+    title: post.title,
+    author_name: post.profile?.name || (await getFallbackAuthorName()),
+    author_url: `${appUrl}/${post.profile?.urlSlug}`,
+    thumbnail_url: post.featuredImage
+      ? storedImageFileUrl(post.featuredImage)
+      : undefined,
+    thumbnail_width: 400,
+    thumbnail_height: 300,
+    cache_age: 86400,
+  };
+};
+
+const fetchMerchByIdOrSlug = async (profileSlug: string, merchId: string) => {
+  try {
+    return await fetchMerchMetadata(profileSlug, { id: merchId });
+  } catch {
+    // ID format invalid (not a UUID), try by slug
+    return await fetchMerchMetadata(profileSlug, { slug: merchId });
+  }
+};
+
+const merchOEmbed = async (
+  { profileSlug, merchId }: RouteOf<"merch">,
+  appUrl: string
+): Promise<oEmbedResponse | null> => {
+  if (!profileSlug || !merchId) {
+    return null;
+  }
+  const merch = await fetchMerchByIdOrSlug(profileSlug, merchId);
+  if (!merch) {
+    return null;
+  }
+  return {
+    type: "rich",
+    html: `<a href="${appUrl}/${merch.profile?.urlSlug}/merch/${merch.id}">${merch.title}</a>`,
+    width: 400,
+    height: 300,
+    title: merch.title,
+    author_name: merch.profile?.name || (await getFallbackAuthorName()),
+    author_url: `${appUrl}/${merch.profile?.urlSlug}`,
+    thumbnail_url: merchImageUrl(merch.images?.[0], 600),
+    thumbnail_width: 300,
+    thumbnail_height: 300,
+    cache_age: 86400,
+  };
+};
+
+const fundraiserOEmbed = async (
+  { profileSlug, fundraiserSlug }: RouteOf<"fundraiser">,
+  appUrl: string
+): Promise<oEmbedResponse | null> => {
+  const fundraiser = await fetchFundraiserMetadata(profileSlug, fundraiserSlug);
+  if (!fundraiser) {
+    return null;
+  }
+  return {
+    type: "link",
+    width: 400,
+    height: 300,
+    title: fundraiser.name,
+    author_name: fundraiser.profile.name || (await getFallbackAuthorName()),
+    author_url: `${appUrl}/${fundraiser.profile.urlSlug}`,
+    thumbnail_url: storedImageVariantUrl(fundraiser.images[0]?.image, 600),
+    thumbnail_width: 600,
+    thumbnail_height: 338,
+    cache_age: 86400,
+  };
+};
+
+const profileOEmbed = async (
+  { profileSlug }: RouteOf<"profile">,
+  appUrl: string
+): Promise<oEmbedResponse | null> => {
+  if (!profileSlug) {
+    return null;
+  }
+  const profile = await fetchProfileMetadata(profileSlug);
+  if (!profile) {
+    return null;
+  }
+  const profileName = profile.name || (await getFallbackAuthorName());
+  return {
+    type: "link",
+    width: 400,
+    height: 300,
+    title: profileName,
+    author_name: profileName,
+    author_url: `${appUrl}/${profile.urlSlug}`,
+    thumbnail_url: storedImageVariantUrl(profile.avatar, 600),
+    thumbnail_width: 300,
+    thumbnail_height: 300,
+    cache_age: 86400,
+  };
+};
+
+const buildOEmbed = (route: MatchedRoute, appUrl: string) => {
+  switch (route.type) {
+    case "album":
+      return albumOEmbed(route, appUrl);
+    case "track":
+      return trackOEmbed(route, appUrl);
+    case "post":
+      return postOEmbed(route, appUrl);
+    case "merch":
+      return merchOEmbed(route, appUrl);
+    case "fundraiser":
+      return fundraiserOEmbed(route, appUrl);
+    case "profile":
+      return profileOEmbed(route, appUrl);
+    default:
+      return null;
+  }
+};
+
+const logOEmbedError = (req: Request, error: unknown) => {
+  const log = req.logger ?? logger;
+  if (!(error instanceof AppError)) {
+    log.error("Error in oEmbed endpoint:", error);
+    return;
+  }
+  const message = `oEmbed request failed: ${error.description}`;
+  const context = {
+    path: req.path,
+    url: req.query?.url,
+    httpCode: error.httpCode,
+  };
+  if (error.httpCode === 404) {
+    log.info(message, context);
+  } else if (error.httpCode >= 400 && error.httpCode < 500) {
+    log.warn(message, context);
+  } else {
+    log.error(message, context);
+  }
+};
+
 export default function () {
   const operations = {
     GET: [GET],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {
-    const log = req.logger ?? logger;
     const { url: urlParam, format = "json" } = req.query as {
       url: string | string[];
       format?: string | string[];
@@ -71,193 +293,11 @@ export default function () {
       }
 
       const client = await getClient();
-      const getFallbackAuthorName = async () =>
-        `${await getInstanceName()} Artist`;
-      let oembedData: oEmbedResponse | null = null;
-
-      // Parse URL and extract path
       const urlObj = new URL(url, client.applicationUrl);
-      const pathSegments = splitPathIntoSegments(urlObj.pathname);
-
-      // Match against shared route patterns
-      const routeParams = matchRoute(pathSegments);
-
-      if (!routeParams) {
-        throw new AppError({
-          httpCode: 404,
-          description: "Content not found",
-        });
-      }
-
-      if (routeParams.type === "album") {
-        // Album detail
-        const { profileSlug, albumSlug } = routeParams;
-        if (profileSlug && albumSlug) {
-          const album = await fetchAlbumMetadata(profileSlug, albumSlug);
-          if (album) {
-            const coverUrl = storedImageVariantUrl(album.cover, 600);
-            const releaseDate =
-              album.releaseDate?.toISOString().split("T")[0] || "";
-            oembedData = {
-              type: "rich",
-              html: `<iframe src="${client.applicationUrl}/widget/trackGroup/${album.id}?variant=card" width="560" height="315" frameborder="0" allow="autoplay"></iframe>`,
-              width: 560,
-              height: 315,
-              title: `${album.title} by ${releaseArtistText(album.trackGroupArtists, album.profile)}`,
-              author_name: releaseArtistText(
-                album.trackGroupArtists,
-                album.profile
-              ),
-              author_url: `${client.applicationUrl}/${album.profile.urlSlug}`,
-              thumbnail_url: coverUrl,
-              thumbnail_width: 300,
-              thumbnail_height: 300,
-              cache_age: 86400,
-            };
-          }
-        }
-      } else if (routeParams.type === "track") {
-        // Track detail
-        const { profileSlug, albumSlug, trackId } = routeParams;
-        if (profileSlug && albumSlug && trackId) {
-          const album = await fetchAlbumMetadata(profileSlug, albumSlug);
-          if (album) {
-            const track = album.tracks.find((t) => t.id === trackId);
-            if (track) {
-              const coverUrl = storedImageVariantUrl(
-                track.image ?? album.cover,
-                600
-              );
-              oembedData = {
-                type: "rich",
-                html: `<iframe src="${client.applicationUrl}/widget/track/${track.id}?variant=card" width="560" height="315" frameborder="0" allow="autoplay"></iframe>`,
-                width: 560,
-                height: 315,
-                title: `${track.title} by ${trackArtistTextForRelease(track.trackArtists, album.trackGroupArtists, album.profile)}`,
-                author_name: trackArtistTextForRelease(
-                  track.trackArtists,
-                  album.trackGroupArtists,
-                  album.profile
-                ),
-                author_url: `${client.applicationUrl}/${album.profile.urlSlug}`,
-                thumbnail_url: coverUrl,
-                thumbnail_width: 300,
-                thumbnail_height: 300,
-                cache_age: 86400,
-              };
-            }
-          }
-        }
-      } else if (routeParams.type === "post") {
-        // Post detail
-        const { profileSlug, postId, postSlug } = routeParams;
-
-        if (profileSlug) {
-          const post = postId
-            ? await fetchPostMetadata(profileSlug, { id: postId })
-            : postSlug
-              ? await fetchPostMetadata(profileSlug, { slug: postSlug })
-              : null;
-
-          if (post) {
-            let imageUrl = post.featuredImage
-              ? storedImageFileUrl(post.featuredImage)
-              : undefined;
-
-            oembedData = {
-              type: "rich",
-              html: `<a href="${client.applicationUrl}/${post.profile?.urlSlug}/posts/${post.id}">${post.title}</a>`,
-              width: 400,
-              height: 300,
-              title: post.title,
-              author_name:
-                post.profile?.name || (await getFallbackAuthorName()),
-              author_url: `${client.applicationUrl}/${post.profile?.urlSlug}`,
-              thumbnail_url: imageUrl,
-              thumbnail_width: 400,
-              thumbnail_height: 300,
-              cache_age: 86400,
-            };
-          }
-        }
-      } else if (routeParams.type === "merch") {
-        // Merch detail
-        const { profileSlug, merchId } = routeParams;
-
-        if (profileSlug && merchId) {
-          // Try to fetch by ID first, then by slug if it fails
-          let merch = null;
-          try {
-            merch = await fetchMerchMetadata(profileSlug, { id: merchId });
-          } catch {
-            // ID format invalid (not a UUID), try by slug
-            merch = await fetchMerchMetadata(profileSlug, { slug: merchId });
-          }
-
-          if (merch) {
-            const coverUrl = merchImageUrl(merch.images?.[0], 600);
-            oembedData = {
-              type: "rich",
-              html: `<a href="${client.applicationUrl}/${merch.profile?.urlSlug}/merch/${merch.id}">${merch.title}</a>`,
-              width: 400,
-              height: 300,
-              title: merch.title,
-              author_name:
-                merch.profile?.name || (await getFallbackAuthorName()),
-              author_url: `${client.applicationUrl}/${merch.profile?.urlSlug}`,
-              thumbnail_url: coverUrl,
-              thumbnail_width: 300,
-              thumbnail_height: 300,
-              cache_age: 86400,
-            };
-          }
-        }
-      } else if (routeParams.type === "fundraiser") {
-        const fundraiser = await fetchFundraiserMetadata(
-          routeParams.profileSlug,
-          routeParams.fundraiserSlug
-        );
-        if (fundraiser) {
-          oembedData = {
-            type: "link",
-            width: 400,
-            height: 300,
-            title: fundraiser.name,
-            author_name:
-              fundraiser.profile.name || (await getFallbackAuthorName()),
-            author_url: `${client.applicationUrl}/${fundraiser.profile.urlSlug}`,
-            thumbnail_url: storedImageVariantUrl(
-              fundraiser.images[0]?.image,
-              600
-            ),
-            thumbnail_width: 600,
-            thumbnail_height: 338,
-            cache_age: 86400,
-          };
-        }
-      } else if (routeParams.type === "profile") {
-        // Artist profile
-        const { profileSlug } = routeParams;
-        if (profileSlug) {
-          const profile = await fetchProfileMetadata(profileSlug);
-          if (profile) {
-            const avatarUrl = storedImageVariantUrl(profile.avatar, 600);
-            const profileName = profile.name || (await getFallbackAuthorName());
-            oembedData = {
-              type: "link",
-              width: 400,
-              height: 300,
-              title: profileName,
-              author_name: profileName,
-              author_url: `${client.applicationUrl}/${profile.urlSlug}`,
-              thumbnail_url: avatarUrl,
-              thumbnail_width: 300,
-              thumbnail_height: 300,
-              cache_age: 86400,
-            };
-          }
-        }
-      }
+      const routeParams = matchRoute(splitPathIntoSegments(urlObj.pathname));
+      const oembedData = routeParams
+        ? await buildOEmbed(routeParams, client.applicationUrl)
+        : null;
 
       if (!oembedData) {
         throw new AppError({
@@ -273,24 +313,7 @@ export default function () {
       );
       res.json(oembedData);
     } catch (error) {
-      if (error instanceof AppError) {
-        const message = `oEmbed request failed: ${error.description}`;
-        const context = {
-          path: req.path,
-          url: req.query?.url,
-          httpCode: error.httpCode,
-        };
-
-        if (error.httpCode === 404) {
-          log.info(message, context);
-        } else if (error.httpCode >= 400 && error.httpCode < 500) {
-          log.warn(message, context);
-        } else {
-          log.error(message, context);
-        }
-      } else {
-        log.error("Error in oEmbed endpoint:", error);
-      }
+      logOEmbedError(req, error);
       next(error);
     }
   }

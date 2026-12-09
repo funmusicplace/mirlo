@@ -4,13 +4,13 @@ block content
 
     div.email-header
       if post.featuredImage
-        a(href!=`${client}/${artist.urlSlug}/posts/${post.urlSlug}`)
+        a(href!=`${client}/${artist.urlSlug}/posts/${post.urlSlug || post.id}`)
           img(src=post.featuredImage.src, alt=t("emails.announcePostPublished.featuredImageAlt"), style="width:100%;height:auto;max-height:400px;object-fit:cover;margin-bottom:8px;")
 
       p.email-byline= t("emails.announcePostPublished.byline", { artistName: artist.name, instanceName })
       h1.email-title #{post.title}
       p.read-on-mirlo
-        a(href!=`${client}/${artist.urlSlug}/posts/${post.urlSlug}`)= t("emails.announcePostPublished.readOn", { instanceName })
+        a(href!=`${client}/${artist.urlSlug}/posts/${post.urlSlug || post.id}`)= t("emails.announcePostPublished.readOn", { instanceName })
 
     div
       | !{post.htmlContent}
