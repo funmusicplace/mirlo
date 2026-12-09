@@ -29,12 +29,14 @@ const FormToggle: React.FC<{
   label: string;
   hint: string;
   hintId: string;
-}> = ({ name, label, hint, hintId }) => {
+  id?: string;
+}> = ({ name, label, hint, hintId, id }) => {
   const { watch, setValue } = useFormContext<ArtistFormData>();
   const toggled = watch(name);
   return (
     <FormComponent>
       <Toggle
+        id={id}
         ariaDescribedBy={hintId}
         label={label}
         toggled={toggled}
@@ -165,6 +167,7 @@ export const SocialWebSection: React.FC<{ isListenerProfile?: boolean }> = ({
       />
       {activityPub && (
         <FormToggle
+          id="input-allow-fediverse-mentions"
           name="allowFediverseMentions"
           label={t("allowFediverseMentions")}
           hint={t("allowFediverseMentionsDescription")}

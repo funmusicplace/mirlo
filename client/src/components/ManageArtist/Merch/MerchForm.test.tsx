@@ -27,7 +27,10 @@ vi.mock("utils/useFormPersist", () => ({
     dismissBanner: vi.fn(),
   }),
 }));
-vi.mock("queries/queryKeys", () => ({ QUERY_KEY_MERCH: "merch" }));
+vi.mock("queries/queryKeys", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("queries/queryKeys")>()),
+  QUERY_KEY_MERCH: "merch",
+}));
 
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
