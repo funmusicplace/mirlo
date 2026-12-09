@@ -138,7 +138,7 @@ function Index() {
       hasAutoConfirmed.current = true;
       onConfirmEmail();
     }
-  }, [token, userId, client, error, onConfirmEmail]); // excluding onConfirmEmail but not sure why it's getting re-created. FIXME.
+  }, [token, userId, client, error, onConfirmEmail]);
 
   return (
     <div className="flex flex-col max-w-sm mx-auto my-12 text-center">
