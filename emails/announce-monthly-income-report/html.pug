@@ -77,6 +77,11 @@ block content
               +currency(sale.amount, currency)
     p= t("emails.announceMonthlyIncomeReport.salesIncome", { amount: formatMoney(salesTotal, currency) })
 
+  if newFollowerCount
+    p= t("emails.announceMonthlyIncomeReport.startedFollowing", { count: newFollowerCount })
+  if unfollowCount
+    p= t("emails.announceMonthlyIncomeReport.stoppedFollowing", { count: unfollowCount })
+
   if subscriptionPayments.length
     h2= t("emails.announceMonthlyIncomeReport.subscriptionPayments")
     table

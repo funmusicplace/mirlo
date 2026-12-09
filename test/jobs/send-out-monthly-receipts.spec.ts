@@ -207,4 +207,61 @@ describe("send-out-monthly-receipts", () => {
     assert.equal(locals.userSubscriptions.length, 1);
     assert.equal(locals.user.email, followerUser.email);
   });
+
+  it("should list cancelled subscriptions that haven't ended yet separately", async () => {
+    const stub = sinon.stub(sendMailQueue, "add").resolves();
+
+    const { user: artistUser } = await createUser({
+      email: "artist@artist.com",
+    });
+
+    const { user: followerUser } = await createUser({
+      email: "follower@follower.com",
+      emailConfirmationToken: null,
+    });
+
+    const artist = await prisma.profile.create({
+      data: {
+        name: "Test artist",
+        urlSlug: "test-artist",
+        userId: artistUser.id,
+        enabled: true,
+        subscriptionTiers: {
+          create: {
+            name: "a tier",
+          },
+        },
+      },
+      include: {
+        subscriptionTiers: true,
+      },
+    });
+
+    const nextBillingDate = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+    await prisma.profileUserSubscription.create({
+      data: {
+        userId: followerUser.id,
+        profileSubscriptionTierId: artist.subscriptionTiers[0].id,
+        amount: 5,
+        deleteReason: "USER_CANCELLED",
+        nextBillingDate,
+      },
+    });
+
+    await sendOutMonthlyReceipts();
+
+    assert.equal(stub.calledOnce, true);
+    const locals = stub.getCall(0).args[1]
+      .locals as AnnounceMonthlyReceiptsEmailType;
+    assert.equal(locals.userSubscriptions.length, 0);
+    assert.equal(locals.cancelledSubscriptions.length, 1);
+    assert.equal(
+      locals.cancelledSubscriptions[0].artistSubscriptionTier.artistId,
+      artist.id
+    );
+    assert.equal(
+      new Date(locals.cancelledSubscriptions[0].nextBillingDate!).getTime(),
+      nextBillingDate.getTime()
+    );
+  });
 });

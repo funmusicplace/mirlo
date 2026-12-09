@@ -472,7 +472,7 @@ describe("send-out-monthly-income-report", () => {
     assert.equal(locals2.sales[0].artist[0]?.id, artist2.id);
   });
 
-  it("should include buyer details and last month's cancellations, excluding tier switches", async () => {
+  it("should include buyer details and last month's paid cancellations, excluding tier switches and unfollows", async () => {
     const stub = sinon.stub(sendMailQueue, "add").resolves();
 
     const { user: artistUser } = await createUser({
@@ -540,6 +540,22 @@ describe("send-out-monthly-income-report", () => {
       },
     });
 
+    const { user: unfollowerUser } = await createUser({
+      email: "unfollower@unfollower.com",
+      emailConfirmationToken: null,
+    });
+
+    // Free follow ended last month: only counted
+    await prisma.profileUserSubscription.create({
+      data: {
+        userId: unfollowerUser.id,
+        profileSubscriptionTierId: artist.subscriptionTiers[0].id,
+        amount: 0,
+        deletedAt: lastMonthDate,
+        deleteReason: "USER_CANCELLED",
+      },
+    });
+
     // Tier switch last month: not lost income, should be excluded
     await prisma.profileUserSubscription.create({
       data: {
@@ -570,6 +586,8 @@ describe("send-out-monthly-income-report", () => {
       locals.cancelledSubscriptions[0].deleteReason,
       "USER_CANCELLED"
     );
+    assert.equal(locals.unfollowCount, 1);
+    assert.equal(locals.newFollowerCount, 0);
   });
 
   it("should send an income report for multiple artists if a user has more than one artist sales", async () => {
@@ -785,5 +803,55 @@ describe("send-out-monthly-income-report", () => {
     assert.equal(locals.totalIncome, 0);
     assert.equal(locals.cancelledSubscriptions.length, 1);
     assert.equal(locals.cancelledSubscriptions[0].user.name, "Leaver");
+  });
+
+  it("should send a report counting last month's new followers", async () => {
+    const stub = sinon.stub(sendMailQueue, "add").resolves();
+
+    const { user: artistUser } = await createUser({
+      email: "artist@artist.com",
+    });
+    const { user: followerUser } = await createUser({
+      email: "follower@follower.com",
+      emailConfirmationToken: null,
+    });
+    const { user: recentFollowerUser } = await createUser({
+      email: "recent@follower.com",
+      emailConfirmationToken: null,
+    });
+
+    const artist = await createArtist(artistUser.id, {
+      subscriptionTiers: { create: { name: "a tier" } },
+    });
+
+    await prisma.profileUserSubscription.create({
+      data: {
+        userId: followerUser.id,
+        profileSubscriptionTierId: artist.subscriptionTiers[0].id,
+        amount: 0,
+        createdAt: faker.date.recent({
+          days: 20,
+          refDate: lastDayPreviousMonth,
+        }),
+      },
+    });
+
+    // Followed this month: belongs in next month's report
+    await prisma.profileUserSubscription.create({
+      data: {
+        userId: recentFollowerUser.id,
+        profileSubscriptionTierId: artist.subscriptionTiers[0].id,
+        amount: 0,
+      },
+    });
+
+    await sendOutMonthlyIncomeReport();
+
+    assert.equal(stub.calledOnce, true);
+    const locals = stub.getCall(0).args[1]
+      .locals as MonthlyIncomeReportEmailType;
+    assert.equal(locals.newFollowerCount, 1);
+    assert.equal(locals.unfollowCount, 0);
+    assert.equal(locals.cancelledSubscriptions.length, 0);
   });
 });

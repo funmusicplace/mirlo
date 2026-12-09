@@ -1,5 +1,5 @@
 import prisma from "@mirlo/prisma";
-import { compact, groupBy, keyBy, uniq } from "lodash";
+import { compact, countBy, groupBy, keyBy, partition, uniq } from "lodash";
 
 import logger from "../logger";
 import { BULK_MAIL_PRIORITY, sendMailQueue } from "../queues/send-mail-queue";
@@ -40,6 +40,8 @@ export type MonthlyIncomeReportEmailType = {
       artist: { user: { currency: string | null } };
     };
   }[];
+  newFollowerCount: number;
+  unfollowCount: number;
   salesTotal: number;
   subscriptionTotal: number;
   totalIncome: number;
@@ -63,6 +65,16 @@ const saleKind = (sale: Sale) => {
 
 const sumAmounts = (sales: { amount: number }[]) =>
   sales.reduce((sum, sale) => sum + sale.amount, 0);
+
+const reportCurrency = (
+  sales: { currency: string }[],
+  cancellations: {
+    profileSubscriptionTier: { profile: { user: { currency: string | null } } };
+  }[]
+) =>
+  sales[0]?.currency ||
+  cancellations[0]?.profileSubscriptionTier.profile.user.currency ||
+  "usd";
 
 const sendOutMonthlyIncomeReport = async () => {
   try {
@@ -88,7 +100,7 @@ const sendOutMonthlyIncomeReport = async () => {
       orderBy: { datePurchased: "asc" },
     });
 
-    const [buyerRows, cancelledSubscriptions] = await Promise.all([
+    const [buyerRows, endedSubscriptions, newFollows] = await Promise.all([
       // findSales doesn't return the buyer (the public supporters endpoint
       // uses it too, so it must not carry buyer PII) — look buyers up
       // separately.
@@ -125,12 +137,32 @@ const sendOutMonthlyIncomeReport = async () => {
           },
         },
       }),
+      prisma.profileUserSubscription.findMany({
+        where: {
+          amount: 0,
+          createdAt: { gte: startOfLastMonth, lt: endOfLastMonth },
+          profileSubscriptionTier: {
+            profile: { deletedAt: null },
+          },
+        },
+        select: {
+          profileSubscriptionTier: {
+            select: { profile: { select: { userId: true } } },
+          },
+        },
+      }),
     ]);
     const buyers = keyBy(buyerRows, "id");
-    const groupedCancellations = groupBy(
-      cancelledSubscriptions,
-      (subscription) => subscription.profileSubscriptionTier.profile.userId
+    const byArtistUser = (subscription: {
+      profileSubscriptionTier: { profile: { userId: number } };
+    }) => subscription.profileSubscriptionTier.profile.userId;
+    const [cancelledSubscriptions, unfollows] = partition(
+      endedSubscriptions,
+      (subscription) => subscription.amount > 0
     );
+    const groupedCancellations = groupBy(cancelledSubscriptions, byArtistUser);
+    const unfollowCounts = countBy(unfollows, byArtistUser);
+    const newFollowerCounts = countBy(newFollows, byArtistUser);
 
     const artistUsers = keyBy(allArtists, "userId");
     const clientUrl = (await getClient()).applicationUrl;
@@ -139,6 +171,8 @@ const sendOutMonthlyIncomeReport = async () => {
     const recipientIds = uniq([
       ...Object.keys(groupedSales),
       ...Object.keys(groupedCancellations),
+      ...Object.keys(unfollowCounts),
+      ...Object.keys(newFollowerCounts),
     ]);
     for (const userId of recipientIds) {
       const userSales = groupedSales[userId] ?? [];
@@ -183,14 +217,12 @@ const sendOutMonthlyIncomeReport = async () => {
               cancelledSubscriptions: cancellations.map((subscription) =>
                 serializeProfileUserSubscription(subscription)
               ),
+              newFollowerCount: newFollowerCounts[userId] ?? 0,
+              unfollowCount: unfollowCounts[userId] ?? 0,
               salesTotal,
               subscriptionTotal,
               totalIncome: salesTotal + subscriptionTotal,
-              currency:
-                userSales[0]?.currency ||
-                cancellations[0]?.profileSubscriptionTier.profile.user
-                  .currency ||
-                "usd",
+              currency: reportCurrency(userSales, cancellations),
               host: process.env.API_DOMAIN || "",
               client: clientUrl,
             } satisfies MonthlyIncomeReportEmailType,

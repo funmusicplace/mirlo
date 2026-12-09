@@ -2,20 +2,35 @@ extends ../layout.pug
 include ../mixins.pug
 
 block content
-  +greeting(userSubscriptions[0].user.name)
+  +greeting(user.name)
   p= t("emails.announceMonthlyReceipts.thanks")
   p= t("emails.announceMonthlyReceipts.meansALot")
-  p= t("emails.announceMonthlyReceipts.supporting")
-  table
-    thead
-      tr
-        th= t("emails.announceMonthlyReceipts.artist")
-        th.num= t("emails.announceMonthlyReceipts.amount")
-    tbody
-      each val in userSubscriptions
+  if userSubscriptions.length
+    p= t("emails.announceMonthlyReceipts.supporting")
+    table
+      thead
         tr
-          td #{val.artistSubscriptionTier.artist.name}
-          td.num #{formatMoney(val.amount, val.currency || val.artistSubscriptionTier.artist.user.currency || "usd")}
+          th= t("emails.announceMonthlyReceipts.artist")
+          th.num= t("emails.announceMonthlyReceipts.amount")
+      tbody
+        each val in userSubscriptions
+          tr
+            td #{val.artistSubscriptionTier.artist.name}
+            td.num #{formatMoney(val.amount, val.currency || val.artistSubscriptionTier.artist.user.currency || "usd")}
+
+  if cancelledSubscriptions.length
+    h2= t("emails.announceMonthlyReceipts.cancelledSubscriptions")
+    p= t("emails.announceMonthlyReceipts.cancelledExplanation")
+    table
+      thead
+        tr
+          th= t("emails.announceMonthlyReceipts.artist")
+          th= t("emails.announceMonthlyReceipts.accessUntil")
+      tbody
+        each val in cancelledSubscriptions
+          tr
+            td #{val.artistSubscriptionTier.artist.name}
+            td #{val.nextBillingDate ? formatDate(val.nextBillingDate) : ""}
 
   p= t("emails.announceMonthlyReceipts.loveToSeeIt")
   p= t("emails.common.enjoy")
