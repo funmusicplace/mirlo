@@ -40,9 +40,13 @@ const generateYearGridImages = async (job: Job) => {
   }
 
   const input = await loadYearGridImageInput(grid);
-  const { story, og } = await renderYearGridImages(input).catch(async (e) => {
+  const fallbackFonts = await loadFallbackFonts();
+  const { story, og } = await renderYearGridImages(input).catch((e) => {
+    if (input.fonts === fallbackFonts) {
+      throw e;
+    }
     logger.warn(`Year grid ${yearGridId}: retrying with the bundled font`, e);
-    return renderYearGridImages({ ...input, fonts: await loadFallbackFonts() });
+    return renderYearGridImages({ ...input, fonts: fallbackFonts });
   });
   const storyImage = await storePng(story, "story", grid.profileId);
   const ogImage = await storePng(og, "og", grid.profileId);

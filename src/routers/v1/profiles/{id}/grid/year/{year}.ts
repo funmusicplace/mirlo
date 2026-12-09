@@ -1,30 +1,14 @@
 import prisma from "@mirlo/prisma";
-import { YearGridKind } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 
-import { serializeProfile } from "../../../../../../serializers/artist";
-import { processSingleTrackGroup } from "../../../../../../serializers/trackGroup";
-import {
-  findProfileIdForURLSlug,
-  whereForVisibleProfile,
-} from "../../../../../../utils/artist";
+import { findProfileIdForURLSlug } from "../../../../../../utils/artist";
 import { AppError } from "../../../../../../utils/error";
 import { layoutGrid } from "../../../../../../utils/grid";
 import { storedImageFileUrl } from "../../../../../../utils/images";
 import {
-  findPublishedReleases,
-  findVisibleProfiles,
-  inOrder,
-} from "../../../../../../utils/supportedProfiles";
-
-const findItems = async (kind: YearGridKind, ids: number[]) =>
-  kind === "ARTISTS"
-    ? inOrder(ids, await findVisibleProfiles(ids)).map((p) =>
-        serializeProfile(p)
-      )
-    : inOrder(ids, await findPublishedReleases(ids)).map((tg) =>
-        processSingleTrackGroup(tg)
-      );
+  findGridItems,
+  wherePublishedYearGrid,
+} from "../../../../../../utils/yearGrid";
 
 export default function () {
   const operations = {
@@ -37,22 +21,16 @@ export default function () {
       const grid =
         profileId &&
         (await prisma.yearGrid.findFirst({
-          where: {
-            year: Number(req.params.year),
-            publishedAt: { not: null },
-            profile: {
-              ...whereForVisibleProfile(),
-              id: profileId,
-              isListenerProfile: true,
-            },
-          },
+          where: wherePublishedYearGrid(profileId, Number(req.params.year)),
           include: { storyImage: true, ogImage: true },
         }));
       if (!grid) {
         throw new AppError({ httpCode: 404, description: "Grid not found" });
       }
 
-      const items = await findItems(grid.kind, grid.items);
+      const items = (await findGridItems(grid.kind, grid.items)).map(
+        (item) => item.serialized
+      );
 
       res.json({
         result: {

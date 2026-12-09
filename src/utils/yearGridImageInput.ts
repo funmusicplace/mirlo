@@ -3,14 +3,9 @@ import { Image, Profile, YearGrid, YearGridKind } from "@mirlo/prisma/client";
 import logger from "../logger";
 
 import { getClient } from "./getClient";
-import { MAX_GRID_ITEMS } from "./grid";
 import { getSiteSettings } from "./settings";
 import { getStoredImageBuffer } from "./storage";
-import {
-  findPublishedReleases,
-  findVisibleProfiles,
-  inOrder,
-} from "./supportedProfiles";
+import { findGridItems } from "./yearGrid";
 import { loadYearGridFonts } from "./yearGridFonts";
 import type { YearGridImageInput } from "./yearGridImage";
 
@@ -31,24 +26,13 @@ const loadVariant = async (image: Image | null) => {
   }
 };
 
-const loadTiles = async (kind: YearGridKind, ids: number[]) => {
-  const items =
-    kind === "ARTISTS"
-      ? inOrder(ids, await findVisibleProfiles(ids)).map((profile) => ({
-          image: profile.avatar,
-          label: profile.name,
-        }))
-      : inOrder(ids, await findPublishedReleases(ids)).map((release) => ({
-          image: release.cover,
-          label: release.title ?? "",
-        }));
-  return Promise.all(
-    items.map(async ({ image, label }) => ({
+const loadTiles = async (kind: YearGridKind, ids: number[]) =>
+  Promise.all(
+    (await findGridItems(kind, ids)).map(async ({ image, label }) => ({
       label,
       image: await loadVariant(image),
     }))
   );
-};
 
 const resolveColors = (profile: Colors, instance: Colors) => ({
   background: profile?.background ?? instance?.background ?? "#f5f0f0",
@@ -58,12 +42,12 @@ const resolveColors = (profile: Colors, instance: Colors) => ({
 export const loadYearGridImageInput = async (
   grid: YearGrid & { profile: Profile & { avatar: Image | null } }
 ): Promise<YearGridImageInput> => {
-  const [settings, client, fonts, avatar, tiles] = await Promise.all([
-    getSiteSettings(),
+  const settings = await getSiteSettings();
+  const [client, fonts, avatar, tiles] = await Promise.all([
     getClient(),
-    loadYearGridFonts(),
+    loadYearGridFonts(settings),
     loadVariant(grid.profile.avatar),
-    loadTiles(grid.kind, grid.items.slice(0, MAX_GRID_ITEMS)),
+    loadTiles(grid.kind, grid.items),
   ]);
   const { profile } = grid;
   return {

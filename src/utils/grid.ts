@@ -1,3 +1,5 @@
+import { minBy, range } from "lodash";
+
 export const MAX_GRID_ITEMS = 30;
 
 const GRID_HEIGHT_TO_WIDTH = 4 / 3;
@@ -14,17 +16,8 @@ const splitIntoRows = (count: number, rowCount: number) => {
 export const heightOf = (rows: number[]) =>
   rows.reduce((height, tiles) => height + 1 / tiles, 0);
 
-export const layoutGrid = (count: number): number[] => {
-  let best: number[] = [];
-  for (let rowCount = 1; rowCount <= count; rowCount++) {
-    const rows = splitIntoRows(count, rowCount);
-    if (
-      best.length === 0 ||
-      Math.abs(heightOf(rows) - GRID_HEIGHT_TO_WIDTH) <
-        Math.abs(heightOf(best) - GRID_HEIGHT_TO_WIDTH)
-    ) {
-      best = rows;
-    }
-  }
-  return best;
-};
+export const layoutGrid = (count: number): number[] =>
+  minBy(
+    range(1, count + 1).map((rowCount) => splitIntoRows(count, rowCount)),
+    (rows) => Math.abs(heightOf(rows) - GRID_HEIGHT_TO_WIDTH)
+  ) ?? [];

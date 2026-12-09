@@ -1,7 +1,7 @@
 import prisma from "@mirlo/prisma";
 import { YearGridKind } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
-import { compact, difference, flatMap, uniq } from "lodash";
+import { compact, difference, uniq } from "lodash";
 
 import {
   profileOwnedByLoggedInUser,
@@ -12,7 +12,7 @@ import { findProfileIdForURLSlug } from "../../../../../../../utils/artist";
 import { AppError } from "../../../../../../../utils/error";
 import { MAX_GRID_ITEMS } from "../../../../../../../utils/grid";
 import { deleteStoredImages } from "../../../../../../../utils/images";
-import { findSupportedProfiles } from "../../../../../../../utils/supportedProfiles";
+import { findSupportedItemIds } from "../../../../../../../utils/supportedProfiles";
 
 const pathParameters = [
   {
@@ -121,13 +121,11 @@ export default function () {
         });
       }
 
-      const supported = await findSupportedProfiles(profile.userId, year);
-      const allowed =
-        kind === "ARTISTS"
-          ? supported.map((s) => s.profile.id)
-          : flatMap(supported, (s) => s.releases.map((r) => r.trackGroup.id));
       const ids = uniq(items);
-      const unsupported = difference(ids, allowed);
+      const unsupported = difference(
+        ids,
+        await findSupportedItemIds(profile.userId, year, kind)
+      );
       if (unsupported.length > 0) {
         throw new AppError({
           httpCode: 400,
@@ -142,25 +140,27 @@ export default function () {
         description: description?.trim() || null,
         publishedAt: published ? new Date() : null,
       };
-      const existing = await prisma.yearGrid.findUnique({
-        where: { profileId_year: { profileId: profile.id, year } },
-        include: { storyImage: true, ogImage: true },
-      });
-      await deleteStoredImages(
-        compact([existing?.storyImage, existing?.ogImage])
-      );
+      if (!published) {
+        const existing = await prisma.yearGrid.findUnique({
+          where: { profileId_year: { profileId: profile.id, year } },
+          include: { storyImage: true, ogImage: true },
+        });
+        await deleteStoredImages(
+          compact([existing?.storyImage, existing?.ogImage])
+        );
+      }
       const grid = await prisma.yearGrid.upsert({
         where: { profileId_year: { profileId: profile.id, year } },
         create: { profileId: profile.id, year, ...data },
         update: data,
       });
-      if (published) {
-        await yearGridImagesQueue.add("generate-year-grid-images", {
-          yearGridId: grid.id,
-        });
-      }
+      const job = published
+        ? await yearGridImagesQueue.add("generate-year-grid-images", {
+            yearGridId: grid.id,
+          })
+        : undefined;
 
-      res.json({ result: grid });
+      res.json({ result: { ...grid, imageJobId: job?.id ?? null } });
     } catch (e) {
       next(e);
     }
@@ -194,10 +194,19 @@ export default function () {
     ],
     responses: {
       200: {
-        description: "The saved grid",
+        description:
+          "The saved grid, with the id of the job rendering its images when published",
         schema: {
           type: "object",
-          properties: { result: gridSchema },
+          properties: {
+            result: {
+              ...gridSchema,
+              properties: {
+                ...gridSchema.properties,
+                imageJobId: { type: ["string", "null"] },
+              },
+            },
+          },
         },
       },
       default: {
