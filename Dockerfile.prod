@@ -27,6 +27,7 @@ RUN yarn api:build
 RUN cd client
 RUN --mount=type=cache,target=/root/.yarn,sharing=locked YARN_CACHE_FOLDER=/root/.yarn yarn install
 RUN yarn client:build
+EXPOSE 3000
 
 # Finally the production build
 FROM base
@@ -35,7 +36,6 @@ COPY . .
 COPY --from=build /var/www/api/dist dist
 COPY --from=build /var/www/api/prisma prisma
 COPY --from=build /var/www/api/client client
-EXPOSE 3000
 
 CMD [ "/bin/sh", "-c", "yarn prisma:migrate:deploy && exec node --conditions=mirlo-dist --enable-source-maps dist/index.js" ]
 HEALTHCHECK --interval=10s --timeout=5s --retries=10 CMD ["node", "dist/healthcheck.js"]

@@ -1,7 +1,9 @@
-FROM node:22-bookworm-slim AS base
+FROM node:22-alpine AS base
 
 # Install ffmpeg
-RUN apt-get update -qq && apt-get install -qq --no-install-recommends ffmpeg >/dev/null
+RUN apk upgrade -U \
+    && apk add ffmpeg \
+    && rm -rf /var/cache/*
 
 # Create app directory
 ENV NODE_APP_DIR=/var/www/api/src \
@@ -31,10 +33,3 @@ HEALTHCHECK --interval=10s --timeout=5s --retries=10 CMD ["yarn", "ts-node", "sr
 FROM base AS background
 CMD [ "yarn", "ts-node", "src/jobs/queue-worker.ts", "run"]
 HEALTHCHECK --interval=10s CMD ["true"]
-
-FROM base AS build
-RUN yarn api:build
-
-FROM build AS prod
-CMD [ "/bin/sh", "-c", "yarn prisma:migrate:deploy && exec node --conditions=mirlo-dist --enable-source-maps dist/index.js" ]
-HEALTHCHECK --interval=10s --timeout=5s --retries=10 CMD ["node", "dist/healthcheck.js"]
