@@ -4,7 +4,6 @@ import { NextFunction, Request, Response } from "express";
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
 import {
   profileBelongsToLoggedInUser,
-  profileIsNotListenerProfile,
   canUserCreateArtistContent,
   userAuthenticated,
   userOrAppAuthenticated,
@@ -40,7 +39,6 @@ export default function () {
     POST: [
       userOrAppAuthenticated,
       profileBelongsToLoggedInUser,
-      profileIsNotListenerProfile,
       canUserCreateArtistContent,
       POST,
     ],

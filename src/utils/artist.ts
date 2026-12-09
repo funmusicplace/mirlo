@@ -264,8 +264,11 @@ export const isProfileSlugTaken = async (
   return !keepsOwnSlug;
 };
 
+export const isUniqueConflict = (e: unknown) =>
+  e instanceof PrismaClientKnownRequestError && e.code === "P2002";
+
 export const asSlugConflictError = (e: unknown) =>
-  e instanceof PrismaClientKnownRequestError && e.code === "P2002"
+  isUniqueConflict(e)
     ? new AppError({
         httpCode: 400,
         description: `"urlSlug" is already in use`,
@@ -311,16 +314,16 @@ export const createProfileForUser = async (
           text: "#111",
         },
       },
-      ...(!isListenerProfile && {
-        subscriptionTiers: {
-          create: {
-            name: "follow",
-            description: "follow an artist",
-            minAmount: 0,
-            isDefaultTier: true,
-          },
+      subscriptionTiers: {
+        create: {
+          name: "follow",
+          description: "follow an artist",
+          minAmount: 0,
+          isDefaultTier: true,
         },
-        ...(user.isLabelAccount && {
+      },
+      ...(user.isLabelAccount &&
+        !isListenerProfile && {
           artistLabels: {
             create: {
               labelUserId: user.id,
@@ -332,7 +335,6 @@ export const createProfileForUser = async (
             },
           },
         }),
-      }),
     },
     include: { artistLabels: true },
   });

@@ -100,7 +100,8 @@ export const cookieUserLoggedInWithoutRedirect = (
     (err?: unknown, user?: Express.User, info?: any) => {
       if (err instanceof TokenExpiredError) {
         return res.status(401).json({ error: info.message });
-      } else if (err) {
+      }
+      if (err) {
         return next(err);
       }
       if (!user) {
@@ -123,7 +124,8 @@ const cookieUserAuthenticated = (
     (err?: unknown, user?: Express.User, info?: any) => {
       if (err instanceof TokenExpiredError) {
         return res.status(401).json({ error: info.message });
-      } else if (err) {
+      }
+      if (err) {
         logger.info(`failed user authentication check ${err}`);
         return res.status(401).json({ error: "Unauthorized" });
       }
@@ -210,21 +212,22 @@ export const userHasPermission = (role: "admin" | "owner") => {
     if (!loggedInUser) {
       res.status(401).json({ error: "Unauthorized" });
       return;
-    } else {
-      // FIXME: this just checks that the user id in the url belongs to the user
-      //
-      if (
-        role === "owner" &&
-        Number(userId) !== loggedInUser.id &&
-        !loggedInUser.isAdmin
-      ) {
-        res.status(401).json({ error: "Unauthorized" });
-        return;
-      } else if (role === "admin" && !loggedInUser.isAdmin) {
-        res.status(401).json({ error: "Unauthorized" });
-        return;
-      }
     }
+    // FIXME: this just checks that the user id in the url belongs to the user
+    //
+    if (
+      role === "owner" &&
+      Number(userId) !== loggedInUser.id &&
+      !loggedInUser.isAdmin
+    ) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    if (role === "admin" && !loggedInUser.isAdmin) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     return next();
   };
 };
@@ -272,6 +275,10 @@ export const canUserCreateProfiles = async (
   return next();
 };
 
+const profileIdParam = (req: Request) =>
+  (req.params as { profileId?: string; artistId?: string }).profileId ??
+  req.params.artistId;
+
 export const canUserCreateArtistContent = async (
   req: Request,
   res: Response,
@@ -284,31 +291,37 @@ export const canUserCreateArtistContent = async (
     return;
   }
 
+  const slug = profileIdParam(req);
+  const profileId = slug ? await findProfileIdForURLSlug(slug) : null;
+  const profile = profileId
+    ? await prisma.profile.findFirst({
+        where: { id: profileId },
+        select: {
+          isListenerProfile: true,
+          user: {
+            select: {
+              canCreateArtists: true,
+              isAdmin: true,
+              isLabelAccount: true,
+            },
+          },
+        },
+      })
+    : null;
+
+  if (profile?.isListenerProfile) {
+    throw new AppError({
+      description: "Listener profiles can't have artist content",
+      httpCode: 400,
+    });
+  }
+
   const blocked = await creationBlockedReason(loggedInUser);
   if (!blocked) {
     return next();
   }
 
-  const { artistId } = req.params as { artistId?: string };
-  const profileId = artistId ? await findProfileIdForURLSlug(artistId) : null;
-  const owner = profileId
-    ? (
-        await prisma.profile.findFirst({
-          where: { id: profileId },
-          select: {
-            user: {
-              select: {
-                canCreateArtists: true,
-                isAdmin: true,
-                isLabelAccount: true,
-              },
-            },
-          },
-        })
-      )?.user
-    : null;
-
-  if (owner && !(await creationBlockedReason(owner))) {
+  if (profile && !(await creationBlockedReason(profile.user))) {
     return next();
   }
   return res.status(403).json({ error: blocked });
@@ -353,41 +366,12 @@ export const profileEditableByUser = async (
   }
 };
 
-export const canUserCreateListenerProfiles = async (_user: Express.User) =>
-  true;
-
-export const profileIsNotListenerProfile = async (
-  req: Request,
-  _res: Response,
-  next: NextFunction
-) => {
-  const { profileId = req.params.artistId } = req.params as {
-    profileId?: string;
-  };
-  const castProfileId = await findProfileIdForURLSlug(profileId);
-  const profile = castProfileId
-    ? await prisma.profile.findFirst({
-        where: { id: castProfileId },
-        select: { isListenerProfile: true },
-      })
-    : null;
-  if (profile?.isListenerProfile) {
-    throw new AppError({
-      description: "Listener profiles can't have artist content",
-      httpCode: 400,
-    });
-  }
-  return next();
-};
-
 export const profileBelongsToLoggedInUser = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
-  const { profileId = req.params.artistId } = req.params as {
-    profileId?: string;
-  };
+  const profileId = profileIdParam(req);
 
   const profileEditableByUserResult = await profileEditableByUser(
     profileId,
@@ -396,12 +380,11 @@ export const profileBelongsToLoggedInUser = async (
 
   if (profileEditableByUserResult) {
     return next();
-  } else {
-    throw new AppError({
-      description: "Artist not found or user does not have permission to edit",
-      httpCode: 404,
-    });
   }
+  throw new AppError({
+    description: "Artist not found or user does not have permission to edit",
+    httpCode: 404,
+  });
 };
 
 export const profileOwnedByLoggedInUser = async (
@@ -409,9 +392,7 @@ export const profileOwnedByLoggedInUser = async (
   res: Response,
   next: NextFunction
 ) => {
-  const { profileId = req.params.artistId } = req.params as {
-    profileId?: string;
-  };
+  const profileId = profileIdParam(req);
   const loggedInUser = req.user;
 
   if (!loggedInUser) {

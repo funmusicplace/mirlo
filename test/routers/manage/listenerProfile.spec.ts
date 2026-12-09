@@ -5,7 +5,12 @@ import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it } from "mocha";
 
-import { clearTables, createProfile, createUser } from "../../utils";
+import {
+  clearTables,
+  createProfile,
+  createTrackGroup,
+  createUser,
+} from "../../utils";
 import { requestApp } from "../utils";
 
 describe("manage/listenerProfile", () => {
@@ -17,7 +22,7 @@ describe("manage/listenerProfile", () => {
     }
   });
 
-  it("creates a listener profile without a follow tier", async () => {
+  it("creates a listener profile with a follow tier", async () => {
     const { user, accessToken } = await createUser({
       email: "listener@test.com",
       name: "Listener",
@@ -37,7 +42,8 @@ describe("manage/listenerProfile", () => {
       include: { subscriptionTiers: true },
     });
     assert.equal(profile.isListenerProfile, true);
-    assert.equal(profile.subscriptionTiers.length, 0);
+    assert.equal(profile.subscriptionTiers.length, 1);
+    assert.equal(profile.subscriptionTiers[0].isDefaultTier, true);
   });
 
   it("names the profile after the slug when the user has no name", async () => {
@@ -76,7 +82,7 @@ describe("manage/listenerProfile", () => {
       email: "listener@test.com",
     });
 
-    await Promise.all(
+    const responses = await Promise.all(
       ["first", "second"].map((urlSlug) =>
         requestApp
           .post("manage/listenerProfile")
@@ -90,6 +96,9 @@ describe("manage/listenerProfile", () => {
       where: { userId: user.id, isListenerProfile: true },
     });
     assert.equal(profiles.length, 1);
+    const refused = responses.find((r) => r.statusCode !== 200);
+    assert.equal(refused?.statusCode, 400);
+    assert.equal(refused?.body.error, "You already have a listener profile");
   });
 
   it("refuses artist content on a listener profile", async () => {
@@ -140,6 +149,63 @@ describe("manage/listenerProfile", () => {
       await prisma.trackGroup.count({ where: { profileId: listener.id } }),
       0
     );
+  });
+
+  it("doesn't bulk upload onto a listener profile with the same name", async () => {
+    const { user, accessToken } = await createUser({
+      email: "listener@test.com",
+      name: "Listener",
+      canCreateArtists: true,
+    });
+    const listener = await createProfile(user.id, {
+      name: "Listener",
+      urlSlug: "listener",
+      isListenerProfile: true,
+    });
+
+    const response = await requestApp
+      .post("manage/bulkTrackUpload")
+      .send({
+        artists: [
+          {
+            name: "Listener",
+            trackGroups: [{ title: "Album", tracks: [] }],
+          },
+        ],
+      })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.result.artistsCreated, 1);
+    assert.equal(
+      await prisma.trackGroup.count({ where: { profileId: listener.id } }),
+      0
+    );
+  });
+
+  it("doesn't move a release onto a listener profile", async () => {
+    const { user, accessToken } = await createUser({
+      email: "listener@test.com",
+    });
+    const artist = await createProfile(user.id, { urlSlug: "artist" });
+    const listener = await createProfile(user.id, {
+      urlSlug: "listener",
+      isListenerProfile: true,
+    });
+    const trackGroup = await createTrackGroup(artist.id);
+
+    const response = await requestApp
+      .put(`manage/trackGroups/${trackGroup.id}`)
+      .send({ moveToArtistId: listener.id })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 400);
+    const unmoved = await prisma.trackGroup.findFirstOrThrow({
+      where: { id: trackGroup.id },
+    });
+    assert.equal(unmoved.profileId, artist.id);
   });
 
   it("rejects a slug another profile uses", async () => {
