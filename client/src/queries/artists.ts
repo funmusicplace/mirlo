@@ -90,17 +90,23 @@ export type ManagedArtist = Pick<
   "id" | "name" | "urlSlug" | "isLabelProfile" | "isListenerProfile" | "avatar"
 > & { relationship: "owner" | "manager" | "label" };
 
+type ManagedArtistsKey = ["fetchManagedArtists", object, ...unknown[]];
+
 const fetchManagedArtists: QueryFunction<
   { results: ManagedArtist[] },
-  ["fetchManagedArtists", {}, ...any]
+  ManagedArtistsKey
 > = ({ queryKey: [_], signal }) => {
   return api.get(`v1/manage/artists`, { signal });
 };
 
-export function queryManagedArtists(opts?: {}) {
+const managedArtistsQuery = {
+  queryKey: ["fetchManagedArtists", {}, QUERY_KEY_ARTISTS] as ManagedArtistsKey,
+  queryFn: fetchManagedArtists,
+};
+
+export function queryManagedArtists() {
   return queryOptions({
-    queryKey: ["fetchManagedArtists", opts ?? {}, QUERY_KEY_ARTISTS],
-    queryFn: fetchManagedArtists,
+    ...managedArtistsQuery,
     select: ({ results }) => ({
       results: results.filter((a) => !a.isListenerProfile),
     }),
@@ -109,8 +115,7 @@ export function queryManagedArtists(opts?: {}) {
 
 export function queryListenerProfile() {
   return queryOptions({
-    queryKey: ["fetchManagedArtists", {}, QUERY_KEY_ARTISTS],
-    queryFn: fetchManagedArtists,
+    ...managedArtistsQuery,
     select: ({ results }) =>
       results.find((a) => a.isListenerProfile && a.relationship === "owner") ??
       null,

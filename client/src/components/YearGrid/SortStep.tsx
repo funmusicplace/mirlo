@@ -10,7 +10,7 @@ import { upperFirst } from "lodash";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { AiOutlineDrag } from "react-icons/ai";
-import useSortableReorder from "utils/useSortableReorder";
+import useSortableIds from "utils/useSortableIds";
 
 import { Candidate, SORT_KEYS, sortCandidates } from "./yearGridCandidates";
 
@@ -70,11 +70,8 @@ const SortStep: React.FC<{
   onReorder: (ids: number[]) => void;
 }> = ({ kept, onReorder }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
-  const {
-    items = [],
-    sensors,
-    onDragEnd,
-  } = useSortableReorder(kept, async (ids) => onReorder(ids));
+  const ids = kept.map((candidate) => candidate.id);
+  const { sensors, onDragEnd } = useSortableIds(ids, onReorder);
 
   if (kept.length === 0) {
     return <p>{t("keepSomethingFirst")}</p>;
@@ -100,9 +97,9 @@ const SortStep: React.FC<{
         ))}
       </div>
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-        <SortableContext items={items} strategy={verticalListSortingStrategy}>
+        <SortableContext items={ids} strategy={verticalListSortingStrategy}>
           <ol className="m-0 flex list-none flex-col gap-2 p-0">
-            {items.map((candidate, index) => (
+            {kept.map((candidate, index) => (
               <SortRow
                 key={candidate.id}
                 candidate={candidate}

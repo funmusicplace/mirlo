@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { getArtistUrl, getReleaseUrl } from "utils/artist";
 import { GRID_HEIGHT_TO_WIDTH, heightOf } from "utils/layoutGrid";
-import useSortableReorder from "utils/useSortableReorder";
+import useSortableIds from "utils/useSortableIds";
 
 type Tile = { id: number; to: string; src?: string; label: string };
 
@@ -34,13 +34,22 @@ const useTiles = (grid: YearGrid): Tile[] => {
 const tileClass =
   "flex h-full w-full items-center justify-center overflow-hidden bg-(--mi-tint-x-color) text-center text-(--mi-text-color)! no-underline!";
 
-const YearGridTile: React.FC<{
-  tile: Tile;
-  perRow: number;
-  isLinked: boolean;
-  isSortable?: boolean;
-}> = ({ tile, perRow, isLinked, isSortable }) => {
-  const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
+const TileCell: React.FC<{ perRow: number; children: React.ReactNode }> = ({
+  perRow,
+  children,
+}) => (
+  <li
+    className="aspect-square p-[0.75cqw]"
+    style={{ width: `${100 / perRow}%` }}
+  >
+    {children}
+  </li>
+);
+
+const TileContent: React.FC<{ tile: Tile; isLinked: boolean }> = ({
+  tile,
+  isLinked,
+}) => {
   const content = tile.src ? (
     <img
       src={tile.src}
@@ -54,53 +63,39 @@ const YearGridTile: React.FC<{
       {tile.label}
     </span>
   );
-  return (
-    <li
-      className="aspect-square p-[0.75cqw]"
-      style={{ width: `${100 / perRow}%` }}
-    >
-      {isSortable && (
-        <SortableGridItem
-          id={tile.id}
-          dragWholeItem
-          handleLabel={t("move", { name: tile.label })}
-          className="h-full w-full cursor-grab touch-none"
-        >
-          <div className={tileClass}>{content}</div>
-        </SortableGridItem>
-      )}
-      {!isSortable && isLinked && (
-        <Link to={tile.to} className={tileClass}>
-          {content}
-        </Link>
-      )}
-      {!isSortable && !isLinked && <div className={tileClass}>{content}</div>}
-    </li>
+  return isLinked ? (
+    <Link to={tile.to} className={tileClass}>
+      {content}
+    </Link>
+  ) : (
+    <div className={tileClass}>{content}</div>
   );
 };
 
 const SortableTiles: React.FC<{
   tiles: Tile[];
   perRow: number[];
+  isLinked: boolean;
   onReorder: (ids: number[]) => void;
-}> = ({ tiles, perRow, onReorder }) => {
-  const {
-    items = [],
-    sensors,
-    onDragEnd,
-  } = useSortableReorder(tiles, async (ids) => onReorder(ids));
+}> = ({ tiles, perRow, isLinked, onReorder }) => {
+  const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
+  const ids = tiles.map((tile) => tile.id);
+  const { sensors, onDragEnd } = useSortableIds(ids, onReorder);
 
   return (
     <DndContext sensors={sensors} onDragEnd={onDragEnd}>
-      <SortableContext items={items}>
-        {items.map((tile, index) => (
-          <YearGridTile
-            key={tile.id}
-            tile={tile}
-            perRow={perRow[index]}
-            isLinked={false}
-            isSortable
-          />
+      <SortableContext items={ids}>
+        {tiles.map((tile, index) => (
+          <TileCell key={tile.id} perRow={perRow[index]}>
+            <SortableGridItem
+              id={tile.id}
+              showHandle
+              handleLabel={t("move", { name: tile.label })}
+              className="h-full w-full"
+            >
+              <TileContent tile={tile} isLinked={isLinked} />
+            </SortableGridItem>
+          </TileCell>
         ))}
       </SortableContext>
     </DndContext>
@@ -155,16 +150,14 @@ const YearGridCard: React.FC<{
             <SortableTiles
               tiles={tiles}
               perRow={perRow}
+              isLinked={isLinked}
               onReorder={onReorder}
             />
           ) : (
             tiles.map((tile, index) => (
-              <YearGridTile
-                key={tile.id}
-                tile={tile}
-                perRow={perRow[index]}
-                isLinked={isLinked}
-              />
+              <TileCell key={tile.id} perRow={perRow[index]}>
+                <TileContent tile={tile} isLinked={isLinked} />
+              </TileCell>
             ))
           )}
         </ul>
