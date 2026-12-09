@@ -166,13 +166,13 @@ export const AsListenerProfile: Story = {
     const nav = await canvas.findByRole("navigation", {
       name: "Profile settings sections",
     });
-    const links = within(nav).getAllByRole("link");
-    await expect(links.map((link) => link.textContent)).toEqual([
-      "Profile",
-      "Look",
-      "Social web",
-      "Delete",
-    ]);
+    await waitFor(() =>
+      expect(
+        within(nav)
+          .getAllByRole("link")
+          .map((link) => link.textContent)
+      ).toEqual(["Profile", "Look", "Social web", "Delete"])
+    );
     await expect(canvas.getByLabelText("Display name")).toBeVisible();
     await expect(
       canvas.queryByRole("heading", { name: "Team" })
