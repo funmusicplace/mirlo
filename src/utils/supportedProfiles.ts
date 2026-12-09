@@ -1,9 +1,10 @@
 import prisma from "@mirlo/prisma";
-import { Prisma } from "@mirlo/prisma/client";
+import { Prisma, YearGridKind } from "@mirlo/prisma/client";
 import {
   compact,
   flatMap,
   groupBy,
+  intersection,
   keyBy,
   max,
   min,
@@ -139,9 +140,11 @@ export const findSupport = async (
     prisma.profileUserSubscription.findMany({
       where: {
         userId,
-        createdAt: during && { lt: during.lt },
-        deletedAt: {},
-        OR: during && [{ deletedAt: null }, { deletedAt: { gte: during.gte } }],
+        ...(during && {
+          createdAt: { lt: during.lt },
+          deletedAt: {},
+          OR: [{ deletedAt: null }, { deletedAt: { gte: during.gte } }],
+        }),
       },
       select: {
         amount: true,
@@ -279,19 +282,40 @@ export const findPublishedReleases = (ids: number[]) =>
     },
   });
 
-export const inOrder = <T extends { id: number }>(ids: number[], rows: T[]) => {
-  const byId = keyBy(rows, "id");
-  return ids.flatMap((id) => byId[id] ?? []);
+const findSupportedArtists = (userId: number, support: Support[]) =>
+  findVisibleProfiles(uniq(flatMap(support, "profileIds")), {
+    userId: { not: userId },
+  });
+
+const releaseIdsOf = (support: Support[]) =>
+  compact(uniq(support.map((s) => s.trackGroupId)));
+
+export const findSupportedItemIds = async (
+  userId: number,
+  year: number,
+  kind: YearGridKind
+) => {
+  const support = await findSupport(userId, year);
+  const profileIds = (await findSupportedArtists(userId, support)).map(
+    (p) => p.id
+  );
+  if (kind === "ARTISTS") {
+    return profileIds;
+  }
+  const byArtists = support.filter(
+    (s) => intersection(s.profileIds, profileIds).length > 0
+  );
+  return (await findPublishedReleases(releaseIdsOf(byArtists))).map(
+    (tg) => tg.id
+  );
 };
 
 export const findSupportedProfiles = async (userId: number, year?: number) => {
   const support = await findSupport(userId, year);
 
   const [profiles, trackGroups] = await Promise.all([
-    findVisibleProfiles(uniq(flatMap(support, "profileIds")), {
-      userId: { not: userId },
-    }),
-    findPublishedReleases(compact(uniq(support.map((s) => s.trackGroupId)))),
+    findSupportedArtists(userId, support),
+    findPublishedReleases(releaseIdsOf(support)),
   ]);
   const trackGroupsById = keyBy(trackGroups, "id");
 

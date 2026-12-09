@@ -428,6 +428,7 @@ describe("analyzePathAndGenerateHTML", () => {
       assert.equal(published.title, "Tapes and tides");
       assert.ok(published.description?.startsWith("Fan's 2026 in music on "));
       assert.ok(published.url?.endsWith("/fan/2026"));
+      assert.equal((await tags("/Fan/2026")).title, "Tapes and tides");
 
       await prisma.yearGrid.update({
         where: { id: grid.id },

@@ -25,7 +25,7 @@ describe("year grid images", () => {
   });
 
   it("renders a story and a link preview PNG", async () => {
-    const fonts = await loadYearGridFonts();
+    const fonts = await loadYearGridFonts(await getSiteSettings());
     const tiles = await Promise.all(
       Array.from({ length: 31 }, async (_, i) =>
         i % 2
@@ -59,7 +59,7 @@ describe("year grid images", () => {
 
   it("uses the instance's woff2 font, else Cubano", async () => {
     const cubano = await fs.readFile(path.join(fontsDir, "cubano-sharp.otf"));
-    const fallback = await loadYearGridFonts();
+    const fallback = await loadYearGridFonts(await getSiteSettings());
     assert.ok(fallback.every((font) => font.data.equals(cubano)));
 
     const font = await prisma.font.create({
@@ -90,7 +90,7 @@ describe("year grid images", () => {
       data: { bodyFontId: font.id },
     });
 
-    const [heading, body] = await loadYearGridFonts();
+    const [heading, body] = await loadYearGridFonts(await getSiteSettings());
     assert.equal(body.data.readUInt32BE(0), 0x00010000);
     assert.ok(heading.data.equals(body.data));
   });

@@ -49,7 +49,11 @@ import { serializeProfile } from "./serializers/artist";
 import { serializeInstanceLogo } from "./serializers/instanceLogo";
 import { serializeInstanceSettings } from "./serializers/instanceSettings";
 import { postInclude } from "./serializers/post";
-import { resolveProfileImageUrl, whereForVisibleProfile } from "./utils/artist";
+import {
+  findProfileIdForURLSlug,
+  resolveProfileImageUrl,
+  whereForVisibleProfile,
+} from "./utils/artist";
 import { fundraiserPageUrl } from "./utils/clientUrl";
 import { getClient } from "./utils/getClient";
 import { storedImageFileUrl, storedImageVariantUrl } from "./utils/images";
@@ -78,6 +82,7 @@ import {
 } from "./utils/trackGroup";
 import { getAvailableLanguages } from "./utils/transifexLanguages";
 import { serializeLoggedInUser, userSelect } from "./utils/user";
+import { wherePublishedYearGrid } from "./utils/yearGrid";
 
 type RouteParams = Record<string, string | number | undefined>;
 
@@ -831,21 +836,16 @@ const handleYearGrid: RouteHandler<YearGridParams> = async (context) => {
     avatarUrl,
     params: { profileSlug, year },
   } = context;
-  const grid = await prisma.yearGrid.findFirst({
-    where: {
-      year,
-      publishedAt: { not: null },
-      profile: {
-        ...whereForVisibleProfile(),
-        urlSlug: profileSlug,
-        isListenerProfile: true,
+  const profileId = await findProfileIdForURLSlug(profileSlug);
+  const grid =
+    profileId &&
+    (await prisma.yearGrid.findFirst({
+      where: wherePublishedYearGrid(profileId, year),
+      include: {
+        profile: { select: { name: true, urlSlug: true } },
+        ogImage: true,
       },
-    },
-    include: {
-      profile: { select: { name: true, urlSlug: true } },
-      ogImage: true,
-    },
-  });
+    }));
   if (!grid) {
     return handleDefault(context);
   }

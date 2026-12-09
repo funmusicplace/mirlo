@@ -4,6 +4,7 @@ import { Request, Response } from "express";
 import { generateAlbumQueue } from "../../../queues/album-queue";
 import { imageQueue } from "../../../queues/processImages";
 import { audioQueue } from "../../../queues/processTrackAudio";
+import { yearGridImagesQueue } from "../../../queues/year-grid-images-queue";
 
 const getJobStatus = async (queue: string, jobId: string) => {
   let job;
@@ -11,6 +12,8 @@ const getJobStatus = async (queue: string, jobId: string) => {
     job = await generateAlbumQueue.getJob(jobId);
   } else if (queue === "optimizeImage") {
     job = await imageQueue.getJob(jobId);
+  } else if (queue === "yearGridImages") {
+    job = await yearGridImagesQueue.getJob(jobId);
   } else {
     job = await audioQueue.getJob(jobId);
   }

@@ -275,6 +275,13 @@ describe("users/{userId}/supportedProfiles", () => {
     assert.deepEqual(await inYear(2026), {
       [ongoing.id]: "2026-01-01T00:00:00.000Z",
     });
+    const allTime = await getSupported(fan.id, accessToken, "");
+    assert.deepEqual(
+      allTime.body.results.map(
+        (r: { profile: { id: number } }) => r.profile.id
+      ),
+      [ongoing.id]
+    );
   });
 
   it("files plays under the first play and orders them by the last", async () => {

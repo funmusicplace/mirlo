@@ -2,13 +2,13 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { FontFormat } from "@mirlo/prisma/client";
-import { minBy } from "lodash";
+import { minBy, once } from "lodash";
 import decompress from "wawoff2/decompress";
 
 import logger from "../logger";
 import type { FontWithFiles } from "../serializers/font";
 
-import { getSiteSettings } from "./settings";
+import type { SettingsType } from "./settings";
 import { getFontFileBuffer } from "./storage";
 
 const FALLBACK_FONT = path.join(
@@ -46,23 +46,28 @@ const loadInstanceFont = async (
   }
 };
 
-export const loadFallbackFonts = async () => {
+export const loadFallbackFonts = once(async () => {
   const data = await fs.readFile(FALLBACK_FONT);
   return [
     { name: "heading", data },
     { name: "body", data },
   ];
-};
+});
 
-export const loadYearGridFonts = async () => {
-  const settings = await getSiteSettings();
-  const [heading, body, fallback] = await Promise.all([
+export const loadYearGridFonts = async (
+  settings: Pick<SettingsType, "headingFont" | "bodyFont">
+) => {
+  const [headingFont, bodyFont] = await Promise.all([
     loadInstanceFont(settings.headingFont, 700),
     loadInstanceFont(settings.bodyFont, 400),
-    fs.readFile(FALLBACK_FONT),
   ]);
+  const heading = headingFont ?? bodyFont;
+  const body = bodyFont ?? headingFont;
+  if (!heading || !body) {
+    return loadFallbackFonts();
+  }
   return [
-    { name: "heading", data: heading ?? body ?? fallback },
-    { name: "body", data: body ?? heading ?? fallback },
+    { name: "heading", data: heading },
+    { name: "body", data: body },
   ];
 };

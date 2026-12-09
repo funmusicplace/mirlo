@@ -70,13 +70,12 @@ const gridWidth = (rows: number[], height: number) =>
       heightOf(rows);
 
 const gridEl = (
-  tiles: Tile[],
+  { tiles, colors }: Pick<Prepared, "tiles" | "colors">,
+  rows: number[],
   width: number,
-  colors: Colors,
   style: Style = {}
-) => {
-  const rows = layoutGrid(tiles.length);
-  return el(
+) =>
+  el(
     "div",
     {
       display: "flex",
@@ -99,7 +98,6 @@ const gridEl = (
       );
     })
   );
-};
 
 const bylineEl = (name: string, address: string, avatar?: string) =>
   el("div", { display: "flex", alignItems: "flex-end", gap: 24 }, [
@@ -141,7 +139,7 @@ const storyEl = (card: Prepared) => {
   const rows = layoutGrid(card.tiles.length);
   const width = Math.max(STORY.width, gridWidth(rows, STORY.height));
   return el("div", frame(STORY.width, STORY.height, card.colors), [
-    gridEl(card.tiles, width, card.colors, {
+    gridEl(card, rows, width, {
       position: "absolute",
       left: (STORY.width - width) / 2,
       top: (STORY.height - gridHeight(rows, width)) / 2,
@@ -223,7 +221,7 @@ const ogEl = (card: Prepared) => {
           bylineEl(card.name, card.address, card.avatar),
         ]
       ),
-      gridEl(card.tiles, gridWidth(rows, height), card.colors),
+      gridEl(card, rows, gridWidth(rows, height)),
     ]
   );
 };

@@ -113,6 +113,8 @@ describe("profiles/{id}/grid/year/{year}", () => {
       published: true,
     });
     assert.deepEqual(await queuedGridIds(), [published.body.result.id]);
+    const [job] = await yearGridImagesQueue.getJobs(["waiting", "delayed"]);
+    assert.equal(published.body.result.imageJobId, job.id);
   });
 
   it("saves an artist grid and shows it once published, in the saved order", async () => {
@@ -288,7 +290,7 @@ describe("profiles/{id}/grid/year/{year}", () => {
     assert.equal(other.statusCode, 403);
   });
 
-  it("takes the shared images down when a grid is saved again", async () => {
+  it("keeps the shared images until new ones are ready, and takes them down on unpublish", async () => {
     const { accessToken, listener, first } = await setUp();
     const body = { kind: "ARTISTS", items: [first.id] };
     const published = await putGrid(listener.id, accessToken, {
@@ -305,6 +307,13 @@ describe("profiles/{id}/grid/year/{year}", () => {
       where: { id: published.body.result.id },
       data: { storyImageId: story.id, ogImageId: og.id },
     });
+
+    const republished = await putGrid(listener.id, accessToken, {
+      ...body,
+      published: true,
+    });
+    assert.equal(republished.body.result.storyImageId, story.id);
+    assert.equal(republished.body.result.ogImageId, og.id);
 
     const unpublished = await putGrid(listener.id, accessToken, {
       ...body,
