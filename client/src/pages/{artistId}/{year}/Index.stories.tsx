@@ -63,7 +63,7 @@ export const Published: Story = {
       await canvas.findByText("My 2026 in music")
     ).toBeInTheDocument();
     await expect(
-      canvas.getByRole("link", { name: "Make your own" })
+      await canvas.findByRole("link", { name: "Make your own" })
     ).toHaveAttribute("href", "/profile/year/2026");
   },
 };
