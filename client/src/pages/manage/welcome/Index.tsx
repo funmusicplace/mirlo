@@ -26,43 +26,23 @@ interface FormData {
   confirmContentPolicy: boolean;
 }
 
-const steps: ("name" | "urlSlug" | "pictures")[] = [
-  "name",
-  "urlSlug",
-  "pictures",
-];
+type Step = "name" | "urlSlug" | "pictures";
 
 function Index() {
   const { user } = useAuthContext();
   const userId = user?.id;
   const [isLoading, setIsLoading] = React.useState(false);
-  const [step, setStep] = React.useState(0);
+  const [step, setStep] = React.useState<Step>("name");
   const [localArtist, setLocalArtist] = React.useState<Artist>();
   const { t } = useTranslation("translation", { keyPrefix: "welcome" });
   const methods = useForm<FormData>();
   const { register, handleSubmit, reset } = methods;
 
-  const saveArtist = React.useCallback(
-    async (artist: Artist, data: FormData) => {
-      const response = await api.put<Partial<Artist>, { result: Artist }>(
-        `manage/artists/${artist.id}`,
-        {
-          name: data.name,
-          urlSlug: data.urlSlug,
-          federatedStreaming: data.federatedStreaming,
-        }
-      );
-      setLocalArtist(response.result);
-      return response.result;
-    },
-    []
-  );
-
   const onClickNext = React.useCallback(
     async (data: FormData) => {
       setIsLoading(true);
       try {
-        if (steps[step] === "name") {
+        if (step === "name") {
           const response = await api.post<Partial<Artist>, { result: Artist }>(
             `manage/artists`,
             {
@@ -77,10 +57,18 @@ function Index() {
             federatedStreaming: false,
             confirmContentPolicy: true,
           });
-          setStep((s) => s + 1);
-        } else if (localArtist && steps[step] === "urlSlug") {
-          await saveArtist(localArtist, data);
-          setStep((s) => s + 1);
+          setStep("urlSlug");
+        } else if (localArtist && step === "urlSlug") {
+          const response = await api.put<Partial<Artist>, { result: Artist }>(
+            `manage/artists/${localArtist.id}`,
+            {
+              name: data.name,
+              urlSlug: data.urlSlug,
+              federatedStreaming: data.federatedStreaming,
+            }
+          );
+          setLocalArtist(response.result);
+          setStep("pictures");
         }
       } catch (e) {
         console.error(e);
@@ -88,7 +76,7 @@ function Index() {
         setIsLoading(false);
       }
     },
-    [localArtist, reset, saveArtist, step, userId]
+    [localArtist, reset, step, userId]
   );
 
   return (
@@ -97,7 +85,7 @@ function Index() {
         <PageWrapper>
           <h1>{t("welcome")}</h1>
 
-          {steps[step] !== "pictures" && (
+          {step !== "pictures" && (
             <>
               <FormComponent>
                 <label htmlFor="input-name">{t("whatPublicName")}</label>
@@ -112,11 +100,11 @@ function Index() {
                 <small id="hint-name">{t("youCanChangeThis")}</small>
               </FormComponent>
 
-              <ContentPolicyCheckbox disabled={step > 0} />
+              <ContentPolicyCheckbox disabled={step !== "name"} />
             </>
           )}
 
-          {step === 0 && (
+          {step === "name" && (
             <>
               <Button
                 isLoading={isLoading}
@@ -135,14 +123,14 @@ function Index() {
             </>
           )}
 
-          {steps[step] === "urlSlug" && (
+          {step === "urlSlug" && (
             <WelcomeUrlSlugStep
               artistId={localArtist?.id}
               isLoading={isLoading}
             />
           )}
 
-          {steps[step] === "pictures" && localArtist && (
+          {step === "pictures" && localArtist && (
             <WelcomePicturesStep artist={localArtist} />
           )}
         </PageWrapper>
