@@ -71,21 +71,4 @@ spec:
             exec:
               command:
                 - "true"
-          volumeMounts:
-            - mountPath: /data/media/processing
-              name: mirlo-processing
       restartPolicy: Always
-      volumes:
-        - name: mirlo-processing
-          persistentVolumeClaim:
-            claimName: mirlo-processing
-      affinity: #FIXME: because of the volume mounts, API pods must be on the same node
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchExpressions:
-                  - key: service
-                    operator: In
-                    values:
-                      - mirlo-background
-              topologyKey: kubernetes.io/hostname

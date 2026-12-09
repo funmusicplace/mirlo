@@ -59,11 +59,6 @@ spec:
                 secretKeyRef:
                   name: redis
                   key: password
-          volumeMounts:
-            - mountPath: /data/media/incoming
-              name: mirlo-incoming
-            - mountPath: /data/media/downloadCache
-              name: mirlo-download-cache
           resources:
             requests:
               cpu: 400m
@@ -78,20 +73,3 @@ spec:
             initialDelaySeconds: 10
             periodSeconds: 5
       restartPolicy: Always
-      volumes:
-        - name: mirlo-incoming
-          persistentVolumeClaim:
-            claimName: mirlo-incoming
-        - name: mirlo-download-cache
-          persistentVolumeClaim:
-            claimName: mirlo-download-cache
-      affinity: #FIXME: because of the volume mounts, API pods must be on the same node
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchExpressions:
-                  - key: service
-                    operator: In
-                    values:
-                      - mirlo-api
-              topologyKey: kubernetes.io/hostname
