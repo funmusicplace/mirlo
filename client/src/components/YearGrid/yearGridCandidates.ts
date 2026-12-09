@@ -74,7 +74,7 @@ export const toYearGrid = (
   ({
     year,
     kind,
-    headline,
+    headline: headline?.trim() || null,
     description: description?.trim() || null,
     items: kept.map((c) => c.item),
     rows: layoutGrid(kept.length),

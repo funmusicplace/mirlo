@@ -1,7 +1,12 @@
 import { css } from "@emotion/css";
 import { AuthWrapper } from "components/AuthWrapper";
 import CanCreateArtists from "components/CanCreateArtists";
-import { Navigate, useParams, type RouteObject } from "react-router-dom";
+import {
+  Navigate,
+  useParams,
+  type LoaderFunction,
+  type RouteObject,
+} from "react-router-dom";
 
 import App from "./App";
 import ErrorPage from "./components/ErrorPage";
@@ -27,6 +32,13 @@ async function markdownPage(source: string) {
     ),
   };
 }
+
+const requireYear: LoaderFunction = ({ params }) => {
+  if (!/^\d{4}$/.test(params.year ?? "")) {
+    throw new Response("Not Found", { status: 404 });
+  }
+  return null;
+};
 
 const routes: RouteObject[] = [
   {
@@ -331,6 +343,7 @@ const routes: RouteObject[] = [
           {
             path: "year/:year",
             handle: { title: "yearGridEditor" },
+            loader: requireYear,
             async lazy() {
               const { default: Component } =
                 await import("pages/profile/year/{year}/Index");
@@ -970,12 +983,7 @@ const routes: RouteObject[] = [
       {
         path: ":artistId/:year",
         handle: { title: "profileYearGrid" },
-        loader: ({ params }) => {
-          if (!/^\d{4}$/.test(params.year ?? "")) {
-            throw new Response("Not Found", { status: 404 });
-          }
-          return null;
-        },
+        loader: requireYear,
         async lazy() {
           const { default: Component } =
             await import("pages/{artistId}/{year}/Index");

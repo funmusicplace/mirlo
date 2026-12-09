@@ -140,18 +140,21 @@ const YearGridEditorForm: React.FC<
   const [description, setDescription] = React.useState(draft?.description);
 
   const yearNumber = Number(year);
-  const savedHeadline = headline.trim() || null;
   const candidates = React.useMemo(
     () => candidatesFor(supported, kind),
     [supported, kind]
   );
-  const keptIds = kept[kind];
   const keptCandidates = React.useMemo(() => {
     const byId = keyBy(candidates, "id");
-    return keptIds.flatMap((id) => byId[id] ?? []);
-  }, [candidates, keptIds]);
+    return kept[kind].flatMap((id) => byId[id] ?? []);
+  }, [candidates, kept, kind]);
+  const keptIds = keptCandidates.map((c) => c.id);
   const setKeptIds = (ids: number[]) =>
     setKept((current) => ({ ...current, [kind]: ids }));
+  const grid = toYearGrid(yearNumber, kind, keptCandidates, {
+    headline,
+    description,
+  });
 
   const isPublished = !!draft?.publishedAt;
   const onSave = async (published: boolean) => {
@@ -160,9 +163,9 @@ const YearGridEditorForm: React.FC<
         profileId: profile.id,
         year,
         kind,
-        items: keptCandidates.map((c) => c.id),
-        headline: savedHeadline,
-        description,
+        items: keptIds,
+        headline: grid.headline,
+        description: grid.description,
         published,
       });
       snackbar(t(published ? "publishedNotice" : "saved"), {
@@ -250,10 +253,7 @@ const YearGridEditorForm: React.FC<
             style={previewStyle}
           >
             <YearGridCard
-              grid={toYearGrid(yearNumber, kind, keptCandidates, {
-                headline: savedHeadline,
-                description,
-              })}
+              grid={grid}
               profile={profile}
               className="shadow-lg"
               isLinked={false}

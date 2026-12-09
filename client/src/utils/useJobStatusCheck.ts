@@ -10,7 +10,7 @@ const useJobStatusCheck = ({
   reload: () => void;
   reset?: () => void;
   onFailed?: () => void;
-  queue?: "optimizeImage";
+  queue?: "optimizeImage" | "yearGridImages";
 }) => {
   const [uploadJobs, setUploadJobs] = React.useState<
     { jobId: string; jobStatus: string }[]

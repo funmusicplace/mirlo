@@ -106,9 +106,7 @@ export const PublishedYearGridShareActions: React.FC<{
   profileSlug: string;
   year: string;
 }> = ({ profileSlug, year }) => {
-  const { data: grid } = useQuery(
-    queryProfileYearGrid({ profileSlug, year }, { untilImage: true })
-  );
+  const { data: grid } = useQuery(queryProfileYearGrid({ profileSlug, year }));
   return grid?.storyImageUrl ? (
     <div className="flex flex-wrap gap-2">
       <YearGridShareActions profileSlug={profileSlug} grid={grid} />

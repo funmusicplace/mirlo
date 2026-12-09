@@ -4,9 +4,11 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { sortBy } from "lodash";
+import React from "react";
+import useJobStatusCheck from "utils/useJobStatusCheck";
 
 import * as api from "./fetch/fetchWrapper";
-import { QUERY_KEY_ARTISTS, queryKeyIncludes } from "./queryKeys";
 
 const fetchProfileYearGrid: QueryFunction<
   YearGrid,
@@ -18,22 +20,13 @@ const fetchProfileYearGrid: QueryFunction<
     }>(`v1/profiles/${profileSlug}/grid/year/${year}`, { signal })
     .then((r) => r.result);
 
-export function queryProfileYearGrid(
-  opts: {
-    profileSlug: string;
-    year: string;
-  },
-  { untilImage = false } = {}
-) {
+export function queryProfileYearGrid(opts: {
+  profileSlug: string;
+  year: string;
+}) {
   return queryOptions({
-    queryKey: ["fetchProfileYearGrid", opts, QUERY_KEY_ARTISTS],
+    queryKey: ["fetchProfileYearGrid", opts],
     queryFn: fetchProfileYearGrid,
-    refetchInterval: (query) =>
-      untilImage &&
-      !query.state.data?.storyImageUrl &&
-      query.state.dataUpdateCount < 30
-        ? 2000
-        : false,
   });
 }
 
@@ -52,7 +45,7 @@ export function queryManagedYearGrid(opts: {
   year: string;
 }) {
   return queryOptions({
-    queryKey: ["fetchManagedYearGrid", opts, QUERY_KEY_ARTISTS],
+    queryKey: ["fetchManagedYearGrid", opts],
     queryFn: fetchManagedYearGrid,
     enabled: !!opts.profileId,
   });
@@ -79,8 +72,23 @@ export function querySupportedProfiles(opts: {
   });
 }
 
+const useRefetchWhenImagesReady = () => {
+  const client = useQueryClient();
+  const reload = React.useCallback(
+    () => client.invalidateQueries({ queryKey: ["fetchProfileYearGrid"] }),
+    [client]
+  );
+  const { setUploadJobs } = useJobStatusCheck({
+    reload,
+    queue: "yearGridImages",
+  });
+  return (jobId: string | null) =>
+    jobId && setUploadJobs([{ jobId, jobStatus: "waiting" }]);
+};
+
 export function useSaveYearGridMutation() {
   const client = useQueryClient();
+  const watchImageJob = useRefetchWhenImagesReady();
   return useMutation({
     mutationFn: ({
       profileId,
@@ -98,13 +106,54 @@ export function useSaveYearGridMutation() {
       api
         .put<
           typeof body,
-          { result: SavedYearGrid }
+          { result: SavedYearGrid & { imageJobId: string | null } }
         >(`v1/manage/profiles/${profileId}/grid/year/${year}`, body)
         .then((r) => r.result),
-    async onSuccess() {
-      await client.invalidateQueries({
-        predicate: (query) => queryKeyIncludes(query, QUERY_KEY_ARTISTS),
-      });
+    async onSuccess({ imageJobId }) {
+      watchImageJob(imageJobId);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["fetchManagedYearGrid"] }),
+        client.invalidateQueries({ queryKey: ["fetchProfileYearGrid"] }),
+      ]);
+    },
+  });
+}
+
+export function useReorderYearGridMutation(profileSlug: string, year: string) {
+  const client = useQueryClient();
+  const { mutateAsync: save } = useSaveYearGridMutation();
+  const { queryKey } = queryProfileYearGrid({ profileSlug, year });
+  return useMutation({
+    mutationFn: ({
+      profileId,
+      grid,
+      ids,
+    }: {
+      profileId: number;
+      grid: YearGrid;
+      ids: number[];
+    }) =>
+      save({
+        profileId,
+        year,
+        kind: grid.kind,
+        items: ids,
+        headline: grid.headline,
+        description: grid.description,
+        published: true,
+      }),
+    onMutate({ grid, ids }) {
+      const previous = client.getQueryData(queryKey);
+      client.setQueryData(queryKey, {
+        ...grid,
+        items: sortBy(grid.items as { id: number }[], (item) =>
+          ids.indexOf(item.id)
+        ),
+      } as YearGrid);
+      return { previous };
+    },
+    onError(_error, _variables, context) {
+      client.setQueryData(queryKey, context?.previous);
     },
   });
 }

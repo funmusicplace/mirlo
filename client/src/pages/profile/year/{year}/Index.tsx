@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import NotFound from "components/404";
 import { checkIfFeatureEnabled } from "components/common/FeatureFlag";
 import ListenerProfileSetup from "components/YearGrid/ListenerProfileSetup";
@@ -13,19 +13,14 @@ const ListenerYear: React.FC<{
   year: string;
   listenerProfile: ManagedArtist | null;
 }> = ({ user, year, listenerProfile }) => {
-  const queryClient = useQueryClient();
   const [isSettingUp, setIsSettingUp] = React.useState(!listenerProfile);
-
-  const finishSetup = async () => {
-    await queryClient.invalidateQueries({
-      queryKey: queryListenerProfile().queryKey,
-    });
-    setIsSettingUp(false);
-  };
 
   if (isSettingUp || !listenerProfile) {
     return (
-      <ListenerProfileSetup currentName={user.name} onDone={finishSetup} />
+      <ListenerProfileSetup
+        currentName={user.name}
+        onDone={() => setIsSettingUp(false)}
+      />
     );
   }
   return (
@@ -38,10 +33,7 @@ const YearGridEditorPage: React.FC = () => {
   const { user } = useAuthContext();
   const { data: listenerProfile, isPending } = useQuery(queryListenerProfile());
 
-  if (
-    !/^\d{4}$/.test(year) ||
-    !checkIfFeatureEnabled(user ?? null, "yearGrid")
-  ) {
+  if (!checkIfFeatureEnabled(user ?? null, "yearGrid")) {
     return <NotFound />;
   }
   if (!user || isPending) {

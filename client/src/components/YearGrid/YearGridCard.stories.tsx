@@ -90,7 +90,7 @@ export const Artists: Story = {
   },
 };
 
-/** In the editor: drag a tile, or focus it and use space and the arrow keys */
+/** Drag a tile by its handle, or focus the handle and use space and the arrow keys */
 export const Rearrange: Story = {
   render: function Render({ colors, grid: initial, ...props }) {
     const [grid, setGrid] = React.useState(initial);
