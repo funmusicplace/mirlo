@@ -3,8 +3,8 @@ import { NextFunction, Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
 import {
+  canUserCreateArtistContent,
   profileBelongsToLoggedInUser,
-  profileIsNotListenerProfile,
   userAuthenticated,
 } from "../../../../../auth/passport";
 import { processSingleTrackGroup } from "../../../../../serializers/trackGroup";
@@ -20,7 +20,7 @@ export default function () {
     GET: [
       userAuthenticated,
       profileBelongsToLoggedInUser,
-      profileIsNotListenerProfile,
+      canUserCreateArtistContent,
       GET,
     ],
   };
