@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import "../instrument";
 
 import { Job, Worker } from "bullmq";
 import * as dotenv from "dotenv";

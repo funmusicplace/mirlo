@@ -1,3 +1,5 @@
+import "./instrument";
+
 import path from "node:path";
 
 import { ExpressAdapter } from "@bull-board/express";
@@ -79,12 +81,14 @@ const isDev = process.env.NODE_ENV === "development";
 
 const formatMb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)}MB`;
 
-setInterval(() => {
-  const mem = process.memoryUsage();
-  logger.info(
-    `memory:heartbeat: rss=${formatMb(mem.rss)} heapUsed=${formatMb(mem.heapUsed)} heapTotal=${formatMb(mem.heapTotal)} external=${formatMb(mem.external)}`
-  );
-}, 30_000).unref();
+if (Boolean(process.env.DISABLE_HEARTBEAT) == false) {
+  setInterval(() => {
+    const mem = process.memoryUsage();
+    logger.info(
+      `memory:heartbeat: rss=${formatMb(mem.rss)} heapUsed=${formatMb(mem.heapUsed)} heapTotal=${formatMb(mem.heapTotal)} external=${formatMb(mem.external)}`
+    );
+  }, 30_000).unref();
+}
 
 app.disable("x-powered-by");
 app.set("query parser", parseTextQuery);
