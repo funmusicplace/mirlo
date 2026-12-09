@@ -90,6 +90,17 @@ describe("profiles/* route aliases", () => {
       paths["/manage/profiles/{artistId}"].put.deprecated,
       undefined
     );
+    assert.deepEqual(paths["/artists/{id}"].get.tags, ["Profiles"]);
+    assert.deepEqual(paths["/profiles/{id}"].get.tags, ["Profiles"]);
+    assert.deepEqual(paths["/manage/artists/{artistId}/merch"].post.tags, [
+      "Manage: merch",
+    ]);
+    assert.deepEqual(paths["/manage/profiles/{artistId}/merch"].post.tags, [
+      "Manage: merch",
+    ]);
+    assert.deepEqual(paths["/profiles/{id}/subscribe"].delete.tags, [
+      "Subscriptions",
+    ]);
     assert.equal(paths["/manage/profileInvites"], undefined);
     assert.equal(paths["/admin/profiles"], undefined);
   });

@@ -17,17 +17,12 @@ export default function () {
       let sendToUsers: { email: string }[] = [];
 
       if (sendToOption === "allArtists") {
-        const users = await prisma.user.findMany({
+        sendToUsers = await prisma.user.findMany({
           where: {
             receivePlatformEmails: true,
-          },
-          include: {
-            profiles: true,
+            profiles: { some: { isListenerProfile: false, deletedAt: null } },
           },
         });
-        sendToUsers = users.filter((u) =>
-          u.profiles.some((p) => !p.isListenerProfile)
-        );
       } else if (sendToOption === "emails") {
         const emails = sendTo.replace(/\s+/, "").split(",");
         sendToUsers = await prisma.user.findMany({

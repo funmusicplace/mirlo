@@ -1,14 +1,19 @@
 import { Request, Response } from "express";
 import type { OpenAPIV2 } from "openapi-types";
 
-const artist = "/artists/{id}";
-const managedArtist = "/manage/artists/{artistId}";
+const ARTIST_ROUTE = /^(\/|\/manage\/|\/users\/\{userId\}\/)artists(?=\/|$)/;
+
+export const toProfilePath = (path: string) =>
+  path.replace(ARTIST_ROUTE, "$1profiles");
+
+const profile = "/profiles/{id}";
+const managedProfile = "/manage/profiles/{artistId}";
 
 const API_TAGS: { name: string; description: string; paths: string[] }[] = [
   {
-    name: "Artists",
-    description: "Artist profiles, following and contact",
-    paths: ["/artists"],
+    name: "Profiles",
+    description: "Artist and listener profiles, following and contact",
+    paths: ["/profiles"],
   },
   {
     name: "Releases",
@@ -35,14 +40,14 @@ const API_TAGS: { name: string; description: string; paths: string[] }[] = [
   {
     name: "Subscriptions",
     description: "Subscribing to an artist's support tiers",
-    paths: [`${artist}/subscribe`, `${artist}/subscriptionTiers`],
+    paths: [`${profile}/subscribe`, `${profile}/subscriptionTiers`],
   },
   {
     name: "Purchases",
     description: "Checkout and payment",
     paths: [
       "/purchase",
-      `${artist}/purchaseCatalogue`,
+      `${profile}/purchaseCatalogue`,
       "/stripe/setupIntentStatus",
     ],
   },
@@ -58,18 +63,23 @@ const API_TAGS: { name: string; description: string; paths: string[] }[] = [
     paths: ["/users", "/manage/subscriptions", "/manage/purchases", "/flag"],
   },
   {
-    name: "Manage: artists & labels",
-    description: "Artist profiles, managers, invites and label rosters",
-    paths: ["/manage/artists", "/manage/artistInvites", "/manage/label"],
+    name: "Manage: profiles & labels",
+    description: "Profiles, managers, invites and label rosters",
+    paths: [
+      "/manage/profiles",
+      "/manage/listenerProfile",
+      "/manage/artistInvites",
+      "/manage/label",
+    ],
   },
   {
     name: "Manage: releases",
     description: "Uploading and editing releases and tracks",
     paths: [
-      `${managedArtist}/trackGroups`,
-      `${managedArtist}/drafts`,
-      `${managedArtist}/trackGroupOrder`,
-      `${managedArtist}/codes`,
+      `${managedProfile}/trackGroups`,
+      `${managedProfile}/drafts`,
+      `${managedProfile}/trackGroupOrder`,
+      `${managedProfile}/codes`,
       "/manage/trackGroups",
       "/manage/tracks",
       "/manage/bulkTrackUpload",
@@ -79,8 +89,8 @@ const API_TAGS: { name: string; description: string; paths: string[] }[] = [
     name: "Manage: merch",
     description: "Merch, options, shipping and downloadable content",
     paths: [
-      `${managedArtist}/merch`,
-      `${managedArtist}/merchOrder`,
+      `${managedProfile}/merch`,
+      `${managedProfile}/merchOrder`,
       "/manage/merch",
       "/manage/downloadableContent",
     ],
@@ -88,29 +98,29 @@ const API_TAGS: { name: string; description: string; paths: string[] }[] = [
   {
     name: "Manage: posts",
     description: "Writing and publishing posts",
-    paths: [`${managedArtist}/posts`, "/manage/posts"],
+    paths: [`${managedProfile}/posts`, "/manage/posts"],
   },
   {
     name: "Manage: fundraisers",
     description: "Running fundraisers and charging pledges",
-    paths: [`${managedArtist}/fundraisers`, "/manage/fundraisers"],
+    paths: [`${managedProfile}/fundraisers`, "/manage/fundraisers"],
   },
   {
     name: "Manage: subscriptions",
     description: "Support tiers and subscribers",
     paths: [
-      `${managedArtist}/subscriptionTiers`,
-      `${managedArtist}/subscriptionTierOrder`,
-      `${managedArtist}/subscribers`,
+      `${managedProfile}/subscriptionTiers`,
+      `${managedProfile}/subscriptionTierOrder`,
+      `${managedProfile}/subscribers`,
     ],
   },
   {
     name: "Manage: sales & payouts",
     description: "Sales, payouts, card readers and Stripe accounts",
     paths: [
-      `${managedArtist}/subscriptionPayouts`,
-      `${managedArtist}/applyPlatformFee`,
-      `${managedArtist}/readers`,
+      `${managedProfile}/subscriptionPayouts`,
+      `${managedProfile}/applyPlatformFee`,
+      `${managedProfile}/readers`,
       "/manage/sales",
       "/users/{userId}/stripe",
     ],
@@ -125,9 +135,9 @@ const API_TAGS: { name: string; description: string; paths: string[] }[] = [
     description: "ActivityPub, RSS and catalog feeds",
     paths: [
       "/activityPub",
-      `${artist}/feed`,
-      `${artist}/remoteFollow`,
-      `${artist}/canimus.json`,
+      `${profile}/feed`,
+      `${profile}/remoteFollow`,
+      `${profile}/canimus.json`,
       "/trackGroups/{id}/canimus.json",
       "/sm",
     ],
@@ -168,13 +178,16 @@ export const serveGroupedApiDoc = (req: Request, res: Response) => {
   const used = new Set<string>();
 
   for (const [path, pathItem] of Object.entries(apiDoc.paths)) {
-    const tag = tagForPath(path);
+    const profilePath = toProfilePath(path);
+    const tag = tagForPath(profilePath);
+    const deprecated = profilePath !== path || undefined;
     for (const method of METHODS) {
       const operation = pathItem[method as keyof typeof pathItem] as
         | OpenAPIV2.OperationObject
         | undefined;
       if (operation) {
         operation.tags = [tag];
+        operation.deprecated = deprecated;
         used.add(tag);
       }
     }
