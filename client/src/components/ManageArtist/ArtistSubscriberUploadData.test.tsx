@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { describe, expect, test, vi, beforeEach } from "vitest";
@@ -25,15 +25,29 @@ vi.mock("components/common/Modal", () => ({
   ),
 }));
 
+const csvReader = vi.hoisted(() => ({
+  onUploadAccepted: undefined as
+    | ((results: { data: string[][] }) => void)
+    | undefined,
+}));
+
 vi.mock("react-papaparse", () => ({
   useCSVReader: () => ({
-    CSVReader: ({ children }: { children: (props: any) => React.ReactNode }) =>
-      children({
+    CSVReader: ({
+      children,
+      onUploadAccepted,
+    }: {
+      children: (props: Record<string, unknown>) => React.ReactNode;
+      onUploadAccepted: (results: { data: string[][] }) => void;
+    }) => {
+      csvReader.onUploadAccepted = onUploadAccepted;
+      return children({
         getRootProps: () => ({}),
         acceptedFile: null,
         ProgressBar: () => null,
         getRemoveFileProps: () => ({}),
-      }),
+      });
+    },
   }),
 }));
 
@@ -162,5 +176,24 @@ describe("ArtistSubscriberUploadData", () => {
 
     expect(screen.getByText("importNeedsVerifiedPayments")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  test("lists the emails of a CSV that has rows shorter than the header", () => {
+    render(<ArtistSubscriberUploadData onDone={vi.fn()} />);
+
+    act(() =>
+      csvReader.onUploadAccepted?.({
+        data: [
+          ["Last Name", "First Name", "Email", "Mobile Phone", "Notes"],
+          ["", "", "fan@example.com", "", "0"],
+          ["met at a show"],
+          ["Doe", "Jane", "jane@example.com", "", ""],
+          [""],
+        ],
+      })
+    );
+
+    expect(screen.getByText("fan@example.com")).toBeInTheDocument();
+    expect(screen.getByText("jane@example.com")).toBeInTheDocument();
   });
 });
