@@ -92,7 +92,7 @@ describe("PurchaseCatalogueButton", () => {
     renderButton();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /purchaseEntireCatalogue:/ })
+      await screen.findByRole("button", { name: /buyFullCatalogueLabel:/ })
     );
 
     await waitFor(() => expect(startPurchase).toHaveBeenCalled());
@@ -108,7 +108,7 @@ describe("PurchaseCatalogueButton", () => {
     renderButton();
 
     await userEvent.click(
-      await screen.findByRole("button", { name: /purchaseEntireCatalogue:/ })
+      await screen.findByRole("button", { name: /buyFullCatalogueLabel:/ })
     );
 
     await waitFor(() => expect(startPurchase).toHaveBeenCalled());
