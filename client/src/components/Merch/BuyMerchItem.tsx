@@ -11,7 +11,6 @@ import { SelectEl } from "components/common/Select";
 import TextArea from "components/common/TextArea";
 import PaymentInputElement from "components/TrackGroup/PaymentInputElement";
 import useSubscriberDiscountPercent from "components/TrackGroup/useSubscriberDiscountPercent";
-import { flatten } from "lodash";
 import { queryUserStripeStatus } from "queries";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -33,6 +32,28 @@ export type BuyMerchFormData = {
   merchOptionIds: string[];
   shippingDestinationId: string;
   message?: string;
+};
+
+const getSelectedOptions = (merch: Merch, optionIds: string[]) =>
+  merch.optionTypes?.flatMap(({ options }) =>
+    options.filter((option) => optionIds.includes(option.id))
+  ) ?? [];
+
+const getStockLimit = (
+  itemStock: number | null,
+  options: MerchOption[]
+): number | undefined => {
+  if (options.length === 0) {
+    return itemStock ?? undefined;
+  }
+
+  let limit: number | undefined;
+  for (const { quantityRemaining } of options) {
+    if (quantityRemaining != null) {
+      limit = Math.min(limit ?? Infinity, quantityRemaining);
+    }
+  }
+  return limit;
 };
 
 const BuyMerchItem: React.FC<{
@@ -87,32 +108,17 @@ const BuyMerchItem: React.FC<{
         return;
       }
       const merchOptionIds = (data.merchOptionIds ?? []).filter(Boolean);
-      const options = flatten(
-        merch.optionTypes?.map((ot) =>
-          ot.options.find((o) => merchOptionIds.includes(o.id))
-        )
+      const stockLimit = getStockLimit(
+        merch.quantityRemaining,
+        getSelectedOptions(merch, merchOptionIds)
       );
-
       if (
-        options &&
-        options.find(
-          (o) =>
-            o &&
-            o.quantityRemaining !== undefined &&
-            o.quantityRemaining !== null &&
-            o.quantityRemaining < data.quantity
-        )
+        data.quantity < 1 ||
+        (stockLimit !== undefined && data.quantity > stockLimit)
       ) {
-        setError("merchOptionIds", {
-          type: "manual",
-          message: t("notEnoughInStockQuantity") ?? "",
-        });
-        return;
-      }
-      if (data.quantity < 1 || data.quantity > merch.quantityRemaining) {
         setError("quantity", {
           type: "manual",
-          message: t("notEnoughInStockCategory") ?? "",
+          message: t("notEnoughInStockQuantity") ?? "",
         });
         return;
       }
@@ -141,18 +147,14 @@ const BuyMerchItem: React.FC<{
     return null;
   }
 
+  const selectedOptions = getSelectedOptions(merch, merchOptionIds);
+  const amountAvailable = getStockLimit(
+    merch.quantityRemaining,
+    selectedOptions
+  );
   let price = Number(currentPrice * quantity);
-  let amountAvailable = merch.quantityRemaining;
-
-  merch.optionTypes?.forEach((ot) => {
-    ot.options.forEach((o) => {
-      if (merchOptionIds.includes(o.id)) {
-        price += (o.additionalPrice * Number(quantity)) / 100;
-        if (o.quantityRemaining !== null && o.quantityRemaining !== undefined) {
-          amountAvailable = Math.min(o.quantityRemaining ?? 0, amountAvailable);
-        }
-      }
-    });
+  selectedOptions.forEach((option) => {
+    price += (option.additionalPrice * Number(quantity)) / 100;
   });
 
   price *= 1 - discountPercent / 100;
@@ -167,9 +169,8 @@ const BuyMerchItem: React.FC<{
     }
   });
 
-  const exceedsAvailable = Number.isFinite(amountAvailable)
-    ? amountAvailable < Number(quantity)
-    : false;
+  const exceedsAvailable =
+    amountAvailable !== undefined && amountAvailable < Number(quantity);
 
   return (
     <div className="p-4">
@@ -205,13 +206,13 @@ const BuyMerchItem: React.FC<{
                 <InputEl
                   {...methods.register("quantity", {
                     min: 1,
-                    max: merch.quantityRemaining,
+                    max: amountAvailable,
                     valueAsNumber: true,
                   })}
                   id="quantity"
                   type="number"
                   min={1}
-                  max={merch.quantityRemaining}
+                  max={amountAvailable}
                 />
                 {formState.errors.quantity && (
                   <Box variant="warning" compact>

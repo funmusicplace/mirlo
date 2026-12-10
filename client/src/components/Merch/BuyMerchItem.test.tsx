@@ -117,6 +117,48 @@ describe("BuyMerchItem", () => {
     );
   });
 
+  test("uses the selected option's stock when buying merch", async () => {
+  const { container } = renderComponent({
+    ...baseMerch,
+    quantityRemaining: 1,
+    optionTypes: [
+      {
+        id: "size",
+        optionName: "Size",
+        required: true,
+        options: [
+          {
+            id: "size-m",
+            name: "M",
+            additionalPrice: 0,
+            quantityRemaining: 2,
+          },
+        ],
+      },
+    ],
+  });
+
+  fireEvent.change(screen.getByLabelText("Size"), {
+    target: { value: "size-m" },
+  });
+  fireEvent.change(screen.getByLabelText("howMany"), {
+    target: { value: "2" },
+  });
+
+  await submitForm(container);
+
+  expect(startPurchase).toHaveBeenCalledWith(
+    expect.objectContaining({
+      items: [
+        expect.objectContaining({
+          quantity: 2,
+          merchOptionIds: ["size-m"],
+        }),
+      ],
+    })
+  );
+});
+
   test("does not request shipping/address collection for a digital-only item (no destinations)", async () => {
     const { container } = renderComponent(baseMerch);
     await submitForm(container);
