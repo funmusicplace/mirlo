@@ -980,6 +980,7 @@ type SupportSource =
   | "subscription"
   | "pledge"
   | "favorite"
+  | "download"
   | "play";
 
 type SupportSummary = {

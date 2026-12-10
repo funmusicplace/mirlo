@@ -1,4 +1,4 @@
-import { flatMap, groupBy, orderBy, uniqBy } from "lodash";
+import { flatMap, groupBy, intersection, orderBy, uniqBy } from "lodash";
 import { layoutGrid } from "utils/layoutGrid";
 
 export const MAX_GRID_ITEMS = 30;
@@ -14,6 +14,32 @@ export type Candidate = SupportSummary & {
 export type SortKey = "mostPlayed" | "firstFound" | "mostRecent";
 
 export const SORT_KEYS: SortKey[] = ["mostPlayed", "firstFound", "mostRecent"];
+
+export type SourceFilter = "all" | "bought" | "played" | "downloaded";
+
+export const SOURCE_FILTERS: SourceFilter[] = [
+  "all",
+  "bought",
+  "played",
+  "downloaded",
+];
+
+const filterSources: Record<SourceFilter, SupportSource[] | null> = {
+  all: null,
+  bought: ["purchase", "merch"],
+  played: ["play"],
+  downloaded: ["download"],
+};
+
+export const filterCandidates = (
+  candidates: Candidate[],
+  filter: SourceFilter
+) => {
+  const sources = filterSources[filter];
+  return sources
+    ? candidates.filter((c) => intersection(c.sources, sources).length > 0)
+    : candidates;
+};
 
 export const candidatesFor = (
   supported: SupportedProfile[],

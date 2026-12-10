@@ -57,7 +57,6 @@ const handlers = ({ taken = [] as string[] } = {}) => {
 const createProfile = async (canvasElement: HTMLElement) => {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByRole("button", { name: "Use it" }));
-  await userEvent.click(canvas.getByRole("checkbox"));
   await userEvent.click(canvas.getByRole("button", { name: "Next" }));
   await expect(
     await canvas.findByRole("heading", { name: "Add a picture" })
@@ -70,8 +69,7 @@ const imageFile = (name: string) =>
 
 /**
  * What a listener without a profile goes through before making their year:
- * choose the address of their profile page and agree to the content policy,
- * then add a profile picture and a background, or skip them.
+ * choose the address of their listener profile page, then add a profile picture and a background, or skip them.
  */
 const meta = {
   title: "Features/ListenerProfile/Setup",
@@ -92,24 +90,12 @@ type Story = StoryObj<typeof meta>;
 /** Step 1: the user's name is offered as an address */
 export const Address: Story = {};
 
-/** Nothing is created until the content policy is agreed to */
-export const NeedsContentPolicy: Story = {
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Use it" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
-    await expect(canvas.getByRole("checkbox")).toBeInvalid();
-    await expect(createdBodies).toEqual([]);
-  },
-};
-
 /** An address someone already has is refused before anything is created */
 export const Taken: Story = {
   parameters: { msw: { handlers: handlers({ taken: ["robin"] }) } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.type(canvas.getByLabelText("Address"), "robin");
-    await userEvent.click(canvas.getByRole("checkbox"));
     await userEvent.click(canvas.getByRole("button", { name: "Next" }));
     await expect(
       await canvas.findByText("This URL is taken, try something else.")

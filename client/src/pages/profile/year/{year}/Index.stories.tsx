@@ -150,6 +150,11 @@ export const ThirtyAlbums: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText("30 of 30 kept");
+    await expect(
+      canvas.getByText(
+        "That's the most a grid can hold. Remove one to add another."
+      )
+    ).toBeInTheDocument();
     await userEvent.click(canvas.getByRole("button", { name: /2\. Sort/ }));
     const preview = await canvas.findByRole("complementary", {
       name: "Preview",
@@ -205,7 +210,7 @@ export const NewListener: Story = {
   parameters: { msw: { handlers: handlers({ withProfile: false }) } },
   play: async ({ canvasElement }) => {
     await expect(
-      await within(canvasElement).findByText("First, pick an address")
+      await within(canvasElement).findByText("Create your listener profile")
     ).toBeInTheDocument();
   },
 };

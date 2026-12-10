@@ -1,5 +1,4 @@
 import Button from "components/common/Button";
-import ContentPolicyCheckbox from "components/ProfileSetup/ContentPolicyCheckbox";
 import ProfileImagesFields from "components/ProfileSetup/ProfileImagesFields";
 import ProfileUrlField from "components/ProfileSetup/ProfileUrlField";
 import { useCreateListenerProfileMutation } from "queries";
@@ -15,8 +14,8 @@ const AddressStep: React.FC<{
 }> = ({ currentName, onCreated }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const errorHandler = useErrorHandler();
-  const methods = useForm<{ urlSlug: string; confirmContentPolicy: boolean }>({
-    defaultValues: { urlSlug: "", confirmContentPolicy: false },
+  const methods = useForm<{ urlSlug: string }>({
+    defaultValues: { urlSlug: "" },
   });
   const { mutateAsync: create, isPending } = useCreateListenerProfileMutation();
 
@@ -38,7 +37,6 @@ const AddressStep: React.FC<{
           label={t("slugLabel")}
           currentName={currentName}
         />
-        <ContentPolicyCheckbox />
         <Button type="submit" isLoading={isPending} endIcon={<FaArrowRight />}>
           {t("next")}
         </Button>

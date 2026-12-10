@@ -24,7 +24,8 @@ const YearGridImageActions: React.FC<{
   imageUrl: string;
   fileName: string;
   text: string;
-}> = ({ imageUrl, fileName, text }) => {
+  secondaryClassName?: string;
+}> = ({ imageUrl, fileName, text, secondaryClassName }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const queryClient = useQueryClient();
   const errorHandler = useErrorHandler();
@@ -63,6 +64,8 @@ const YearGridImageActions: React.FC<{
     <>
       {canShare && (
         <ArtistButton
+          variant={secondaryClassName ? "outlined" : undefined}
+          className={secondaryClassName}
           onClick={share}
           isLoading={isFetching}
           startIcon={<BsShare />}
@@ -72,6 +75,7 @@ const YearGridImageActions: React.FC<{
       )}
       <ArtistButton
         variant="outlined"
+        className={secondaryClassName}
         onClick={download}
         startIcon={<BsDownload />}
       >
@@ -84,7 +88,8 @@ const YearGridImageActions: React.FC<{
 const YearGridShareActions: React.FC<{
   profileSlug: string;
   grid: YearGrid;
-}> = ({ profileSlug, grid }) => {
+  secondaryClassName?: string;
+}> = ({ profileSlug, grid, secondaryClassName }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   if (!grid.storyImageUrl) {
     return null;
@@ -98,6 +103,7 @@ const YearGridShareActions: React.FC<{
       imageUrl={grid.storyImageUrl}
       fileName={`${profileSlug}-${grid.year}.png`}
       text={`${text} ${CLIENT_ROOT}/${profileSlug}/${grid.year}`}
+      secondaryClassName={secondaryClassName}
     />
   );
 };
@@ -108,9 +114,7 @@ export const PublishedYearGridShareActions: React.FC<{
 }> = ({ profileSlug, year }) => {
   const { data: grid } = useQuery(queryProfileYearGrid({ profileSlug, year }));
   return grid?.storyImageUrl ? (
-    <div className="flex flex-wrap gap-2">
-      <YearGridShareActions profileSlug={profileSlug} grid={grid} />
-    </div>
+    <YearGridShareActions profileSlug={profileSlug} grid={grid} />
   ) : null;
 };
 

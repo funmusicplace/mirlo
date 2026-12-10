@@ -2,10 +2,12 @@ import { describe, expect, test } from "vitest";
 
 import {
   candidatesFor,
+  filterCandidates,
   groupByMonth,
   sortCandidates,
   toYearGrid,
 } from "./yearGridCandidates";
+import type { Candidate } from "./yearGridCandidates";
 
 const summary = (
   firstAt: string,
@@ -79,5 +81,22 @@ describe("yearGridCandidates", () => {
 
     expect(ids(grid.items)).toEqual([2, 1]);
     expect(grid.rows).toEqual([1, 1]);
+  });
+
+  test("filters by how each was supported", () => {
+    const withSources = (id: number, sources: SupportSource[]) =>
+      ({ id, sources }) as Candidate;
+    const candidates = [
+      withSources(1, ["purchase", "play"]),
+      withSources(2, ["play"]),
+      withSources(3, ["download", "free"]),
+      withSources(4, ["favorite"]),
+    ];
+    const ids = (filter: Parameters<typeof filterCandidates>[1]) =>
+      filterCandidates(candidates, filter).map((c) => c.id);
+    expect(ids("all")).toEqual([1, 2, 3, 4]);
+    expect(ids("bought")).toEqual([1]);
+    expect(ids("played")).toEqual([1, 2]);
+    expect(ids("downloaded")).toEqual([3]);
   });
 });
