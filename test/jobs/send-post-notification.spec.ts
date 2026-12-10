@@ -279,7 +279,7 @@ describe("send-post-notification", () => {
 
   // ── Subscriber filtering ───────────────────────────────────────────────────
 
-  it("does not email unconfirmed subscribers (emailConfirmationToken set)", async () => {
+  it("emails unconfirmed subscribers", async () => {
     const { artist } = await createArtistWithSubscriber(
       "unconfirmed@test.com",
       {
@@ -290,7 +290,9 @@ describe("send-post-notification", () => {
 
     await sendPostNotification({ data: { postId: post.id } });
 
-    assert.strictEqual(mailQueueStub.callCount, 0);
+    assert.strictEqual(mailQueueStub.callCount, 1);
+    const [, jobData] = mailQueueStub.firstCall.args;
+    assert.strictEqual(jobData.message.to, "unconfirmed@test.com");
   });
 
   it("emails unconfirmed subscribers with a paid subscription", async () => {

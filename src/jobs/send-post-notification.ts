@@ -76,13 +76,11 @@ export default async function sendPostNotification(job: {
                     receiveEmail: true,
                     amount: true,
                     profileSubscriptionTierId: true,
-                    stripeSubscriptionKey: true,
                     user: {
                       select: {
                         id: true,
                         email: true,
                         deletedAt: true,
-                        emailConfirmationToken: true,
                       },
                     },
                   },
@@ -151,11 +149,7 @@ export default async function sendPostNotification(job: {
       (post.profile?.subscriptionTiers ?? []).map((st) =>
         st.userSubscriptions
           .filter(
-            (us) =>
-              us.user.deletedAt === null &&
-              (us.user.emailConfirmationToken === null ||
-                us.stripeSubscriptionKey !== null) &&
-              isSubscriptionAddressed(us)
+            (us) => us.user.deletedAt === null && isSubscriptionAddressed(us)
           )
           .map((us) => ({ ...us.user, receiveEmail: us.receiveEmail }))
       )
