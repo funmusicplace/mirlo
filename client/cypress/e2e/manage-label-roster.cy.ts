@@ -29,7 +29,7 @@ describe("manage label roster tab", () => {
           userId: labelUser.user.id,
           name: labelArtistName,
           urlSlug: labelArtistSlug,
-          isLabelProfile: true,
+          type: "LABEL",
         });
       })
       .then((artist: any) => {

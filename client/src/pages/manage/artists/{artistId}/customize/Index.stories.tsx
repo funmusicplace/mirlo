@@ -159,7 +159,7 @@ export const AsManager: Story = {
 
 export const AsListenerProfile: Story = {
   beforeEach: () => {
-    serverArtist = { ...ARTIST, isListenerProfile: true };
+    serverArtist = { ...ARTIST, type: "LISTENER" };
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

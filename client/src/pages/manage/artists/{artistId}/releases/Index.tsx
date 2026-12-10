@@ -126,7 +126,7 @@ const Index: React.FC<{}> = () => {
 
   const { data: labelTrackGroups } = useQuery(
     queryManagedArtistTrackGroups({
-      artistId: artist?.isLabelProfile ? Number(artistId) : undefined,
+      artistId: artist?.type === "LABEL" ? Number(artistId) : undefined,
       includeLabelReleases: true,
     })
   );
@@ -224,7 +224,7 @@ const Index: React.FC<{}> = () => {
         {isLoading && <LoadingBlocks />}
         <ReleasesSection
           title={t(
-            artist?.isLabelProfile
+            artist?.type === "LABEL"
               ? "unpublishedLabelOwnReleases"
               : "unpublishedReleases"
           )}
@@ -232,13 +232,13 @@ const Index: React.FC<{}> = () => {
         />
         <ReleasesSection
           title={t(
-            artist?.isLabelProfile
+            artist?.type === "LABEL"
               ? "publishedLabelOwnReleases"
               : "publishedReleases"
           )}
           releases={publishedReleases}
         />
-        {artist?.isLabelProfile && (
+        {artist?.type === "LABEL" && (
           <>
             <ReleasesSection
               title={t("unpublishedLabelReleases")}

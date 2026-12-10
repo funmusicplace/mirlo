@@ -333,7 +333,7 @@ describe("users/{userId}/supportedProfiles", () => {
     const own = await createProfile(fan.id, { urlSlug: "own" });
     const listener = await createProfile(artistUser.id, {
       urlSlug: "listener",
-      isListenerProfile: true,
+      type: "LISTENER",
     });
     const artist = await createProfile(artistUser.id, { urlSlug: "artist" });
     const ownRelease = await createTrackGroup(own.id);

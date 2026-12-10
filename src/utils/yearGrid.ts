@@ -37,6 +37,6 @@ export const wherePublishedYearGrid = (
   profile: {
     ...whereForVisibleProfile(),
     id: profileId,
-    isListenerProfile: true,
+    type: "LISTENER",
   },
 });

@@ -95,7 +95,7 @@ export const SHOWCASE_LABEL: ArtistLabel = {
         userId: 31,
         name: "Driftwood Records",
         urlSlug: "driftwood-records",
-        isLabelProfile: true,
+        type: "LABEL",
       },
     ],
   },

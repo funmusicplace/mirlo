@@ -112,7 +112,7 @@ const Layout: React.FC<{}> = () => {
   const isDeepEditPage = dontShowHeader && !isLinksPage;
 
   const labelProfile = hasLabel?.labelUser.artists?.find(
-    (a) => a.isLabelProfile
+    (a) => a.type === "LABEL"
   );
 
   const hasTopWarning = !!(

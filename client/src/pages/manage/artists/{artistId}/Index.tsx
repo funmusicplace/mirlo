@@ -55,7 +55,7 @@ const Index: React.FC<{}> = () => {
     {
       id: "roster",
       label: rosterTitle,
-      visible: !!artist.isLabelProfile,
+      visible: artist.type === "LABEL",
       to: "roster",
     },
     {
@@ -107,7 +107,7 @@ const Index: React.FC<{}> = () => {
       {!isCustomizePage && (
         <nav
           aria-label={
-            artist.isLabelProfile
+            artist.type === "LABEL"
               ? t("manageLabelNavigation")
               : t("manageArtistNavigation")
           }

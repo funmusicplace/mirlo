@@ -20,7 +20,7 @@ export default function () {
         sendToUsers = await prisma.user.findMany({
           where: {
             receivePlatformEmails: true,
-            profiles: { some: { isListenerProfile: false, deletedAt: null } },
+            profiles: { some: { type: { not: "LISTENER" }, deletedAt: null } },
           },
         });
       } else if (sendToOption === "emails") {

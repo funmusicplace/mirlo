@@ -135,7 +135,7 @@ const Menu = forwardRef<
                     </li>
                     {(() => {
                       const labelArtist = artists?.find(
-                        (a) => a.isLabelProfile
+                        (a) => a.type === "LABEL"
                       );
                       return labelArtist?.urlSlug ? (
                         <li>
@@ -183,7 +183,7 @@ const Menu = forwardRef<
                       <LoadingBlocks rows={1} height="2rem" margin=".25rem" />
                     )}
                     {artists
-                      ?.filter((a) => !a.isLabelProfile)
+                      ?.filter((a) => a.type !== "LABEL")
                       .sort((a, b) => a.name.localeCompare(b.name))
                       .map((a) => {
                         return (

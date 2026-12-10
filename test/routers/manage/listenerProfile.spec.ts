@@ -41,7 +41,7 @@ describe("manage/listenerProfile", () => {
       where: { userId: user.id },
       include: { subscriptionTiers: true },
     });
-    assert.equal(profile.isListenerProfile, true);
+    assert.equal(profile.type, "LISTENER");
     assert.equal(profile.subscriptionTiers.length, 1);
     assert.equal(profile.subscriptionTiers[0].isDefaultTier, true);
   });
@@ -93,7 +93,7 @@ describe("manage/listenerProfile", () => {
     );
 
     const profiles = await prisma.profile.findMany({
-      where: { userId: user.id, isListenerProfile: true },
+      where: { userId: user.id, type: "LISTENER" },
     });
     assert.equal(profiles.length, 1);
     const refused = responses.find((r) => r.statusCode !== 200);
@@ -107,7 +107,7 @@ describe("manage/listenerProfile", () => {
     });
     const listener = await createProfile(user.id, {
       urlSlug: "listener",
-      isListenerProfile: true,
+      type: "LISTENER",
     });
     const artist = await createProfile(user.id, { urlSlug: "artist" });
 
@@ -160,7 +160,7 @@ describe("manage/listenerProfile", () => {
     const listener = await createProfile(user.id, {
       name: "Listener",
       urlSlug: "listener",
-      isListenerProfile: true,
+      type: "LISTENER",
     });
 
     const response = await requestApp
@@ -191,7 +191,7 @@ describe("manage/listenerProfile", () => {
     const artist = await createProfile(user.id, { urlSlug: "artist" });
     const listener = await createProfile(user.id, {
       urlSlug: "listener",
-      isListenerProfile: true,
+      type: "LISTENER",
     });
     const trackGroup = await createTrackGroup(artist.id);
 
@@ -253,6 +253,6 @@ describe("manage/listenerProfile", () => {
 
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.results.length, 1);
-    assert.equal(response.body.results[0].isListenerProfile, true);
+    assert.equal(response.body.results[0].type, "LISTENER");
   });
 });

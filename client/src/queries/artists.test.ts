@@ -10,8 +10,7 @@ const managed = (overrides: Partial<ManagedArtist>): ManagedArtist => ({
   id: 1,
   name: "Profile",
   urlSlug: "profile",
-  isLabelProfile: false,
-  isListenerProfile: false,
+  type: "ARTIST",
   relationship: "owner",
   ...overrides,
 });
@@ -19,8 +18,8 @@ const managed = (overrides: Partial<ManagedArtist>): ManagedArtist => ({
 const response = {
   results: [
     managed({ id: 1, name: "Band" }),
-    managed({ id: 2, name: "Me", isListenerProfile: true }),
-    managed({ id: 3, isListenerProfile: true, relationship: "manager" }),
+    managed({ id: 2, name: "Me", type: "LISTENER" }),
+    managed({ id: 3, type: "LISTENER", relationship: "manager" }),
   ],
 };
 

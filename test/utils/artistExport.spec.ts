@@ -1,6 +1,7 @@
 import assert from "node:assert";
 
 import prisma from "@mirlo/prisma";
+import { ProfileType } from "@mirlo/prisma/client";
 import * as dotenv from "dotenv";
 dotenv.config();
 import { afterEach, beforeEach, describe, it } from "mocha";
@@ -33,7 +34,7 @@ const fileNamed = (files: ExportEntry[], name: string) => {
   return String(file.data);
 };
 
-const setupProfile = async (data?: { isLabelProfile?: boolean }) => {
+const setupProfile = async (data?: { type?: ProfileType }) => {
   const { user } = await createUser({
     email: "artist@artist.com",
     currency: "eur",
@@ -41,7 +42,7 @@ const setupProfile = async (data?: { isLabelProfile?: boolean }) => {
   const profile = await createProfile(user.id, {
     name: "Alice",
     urlSlug: "alice",
-    isLabelProfile: data?.isLabelProfile,
+    type: data?.type,
   });
   await prisma.profile.update({
     where: { id: profile.id },
@@ -243,7 +244,7 @@ describe("utils/artistExport", () => {
   });
 
   it("leaves the Faircamp artist manifest out for label profiles", async () => {
-    const { profile } = await setupProfile({ isLabelProfile: true });
+    const { profile } = await setupProfile({ type: "LABEL" });
 
     const { files } = await buildDirectExportFiles(profile.id, PROFILE_ONLY);
 

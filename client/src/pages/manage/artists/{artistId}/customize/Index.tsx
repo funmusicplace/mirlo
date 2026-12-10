@@ -254,7 +254,9 @@ export const Index: React.FC = () => {
             {section("sales", <SalesSection artistId={artist.id} />)}
             {section(
               "socialWeb",
-              <SocialWebSection isListenerProfile={artist.isListenerProfile} />
+              <SocialWebSection
+                isListenerProfile={artist.type === "LISTENER"}
+              />
             )}
             {section("tabs", <CustomNamesForTabs />)}
             {section("layout", <LayoutSettings />)}
@@ -283,7 +285,7 @@ export const Index: React.FC = () => {
         {section(
           "export",
           <>
-            {userId === artist.userId && !artist.isLabelProfile && (
+            {userId === artist.userId && artist.type !== "LABEL" && (
               <ArtistFormSection>
                 <ProfileImportPanel artistId={artist.id} />
               </ArtistFormSection>
@@ -291,7 +293,7 @@ export const Index: React.FC = () => {
             <ArtistFormSection>
               <ExportPanel
                 artistId={artist.id}
-                isLabelProfile={artist.isLabelProfile}
+                isLabelProfile={artist.type === "LABEL"}
               />
             </ArtistFormSection>
           </>

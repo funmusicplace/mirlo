@@ -15,7 +15,7 @@ import generateSlug from "../../../utils/generateSlug";
 
 const hasListenerProfile = async (userId: number) =>
   !!(await prisma.profile.findFirst({
-    where: { userId, isListenerProfile: true },
+    where: { userId, type: "LISTENER" },
     select: { id: true },
   }));
 
@@ -57,7 +57,7 @@ export default function () {
       const profile = await createProfileForUser(user, {
         name: name || urlSlug,
         urlSlug,
-        isListenerProfile: true,
+        type: "LISTENER",
       });
       res.json({ result: serializeProfile(profile, user.id) });
     } catch (e) {

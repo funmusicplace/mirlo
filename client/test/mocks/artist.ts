@@ -11,5 +11,5 @@ export const ARTIST_EXAMPLE: Artist = {
   merch: [],
   activityPub: false,
   federatedStreaming: false,
-  isLabelProfile: false,
+  type: "ARTIST",
 };

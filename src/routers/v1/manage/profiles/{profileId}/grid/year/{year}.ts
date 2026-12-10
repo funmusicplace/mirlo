@@ -112,9 +112,9 @@ export default function () {
       assertSavable(year, items, published);
       const profile = await prisma.profile.findUniqueOrThrow({
         where: { id: await findProfileIdForURLSlug(req.params.profileId) },
-        select: { id: true, userId: true, isListenerProfile: true },
+        select: { id: true, userId: true, type: true },
       });
-      if (!profile.isListenerProfile) {
+      if (profile.type !== "LISTENER") {
         throw new AppError({
           httpCode: 400,
           description: "Only listener profiles can have a grid",

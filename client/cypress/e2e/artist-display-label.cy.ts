@@ -32,7 +32,7 @@ describe("opt-in display label on artist pages", () => {
           userId: labelUserId,
           name: labelArtistName,
           urlSlug: labelArtistSlug,
-          isLabelProfile: true,
+          type: "LABEL",
         });
       })
       .then(() =>

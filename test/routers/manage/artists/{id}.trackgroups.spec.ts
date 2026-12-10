@@ -142,7 +142,7 @@ describe("manage/artists/{artistId}/trackGroups", () => {
       const label = await createArtist(labelUser.id, {
         name: "Test Label",
         urlSlug: "test-label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const managedArtist = await createArtist(artistUser.id, {
         name: "Managed Artist",
@@ -185,7 +185,7 @@ describe("manage/artists/{artistId}/trackGroups", () => {
       const label = await createArtist(labelUser.id, {
         name: "Test Label 2",
         urlSlug: "test-label-2",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const unrelatedArtist = await createArtist(otherUser.id, {
         name: "Unrelated Artist",
@@ -216,7 +216,7 @@ describe("manage/artists/{artistId}/trackGroups", () => {
       const label = await createArtist(labelUser.id, {
         name: "Test Label 3",
         urlSlug: "test-label-3",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const managedArtist = await createArtist(artistUser.id, {
         name: "Managed Artist 3",
@@ -265,7 +265,7 @@ describe("manage/artists/{artistId}/trackGroups", () => {
       const label = await createArtist(labelUser.id, {
         name: "Test Label 4",
         urlSlug: "test-label-4",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const managedArtist = await createArtist(artistUser.id, {
         name: "Managed Artist 4",

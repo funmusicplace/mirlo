@@ -710,7 +710,7 @@ export const trackGroupSingleInclude = (options: {
                 name: true,
                 urlSlug: true,
                 profiles: {
-                  where: { isLabelProfile: true },
+                  where: { type: "LABEL" },
                   select: { name: true, urlSlug: true, id: true },
                 },
               },

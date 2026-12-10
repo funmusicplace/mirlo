@@ -42,7 +42,7 @@ export const CustomNamesForTabs: React.FC = () => {
                 {...methods.register("properties.titles.supportButton")}
               />
             </FormComponent>
-            {artist.isLabelProfile && (
+            {artist.type === "LABEL" && (
               <FormComponent>
                 <label htmlFor="input-group-name">{t("groupName")}</label>
                 <InputEl

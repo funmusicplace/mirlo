@@ -28,8 +28,8 @@ export const customizeSectionId = (key: CustomizeSectionKey) =>
   `customize-${key}`;
 
 export const customizeSections = (artist: Artist, hasOwnerRights: boolean) => {
-  const isArtist = !artist.isListenerProfile;
-  const isOwner = hasOwnerRights && !artist.isLabelProfile;
+  const isArtist = artist.type !== "LISTENER";
+  const isOwner = hasOwnerRights && artist.type !== "LABEL";
   return SECTIONS.filter(
     (section) =>
       (!("artistOnly" in section) || isArtist) &&

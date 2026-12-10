@@ -143,12 +143,12 @@ const ReleaseArtistBlock: React.FC<{
   const { data: labelTrackGroups, isPending: isLoadingLabelReleases } =
     useQuery(
       queryPublicLabelTrackGroups(
-        artist.isLabelProfile ? artist.urlSlug : undefined
+        artist.type === "LABEL" ? artist.urlSlug : undefined
       )
     );
 
   const otherReleases = (
-    artist.isLabelProfile
+    artist.type === "LABEL"
       ? (labelTrackGroups?.results ?? [])
       : artist.trackGroups.map((tg) => ({ ...tg, artist }))
   )
@@ -156,7 +156,7 @@ const ReleaseArtistBlock: React.FC<{
     .slice(0, MAX_OTHER_RELEASES);
   const hasReleases =
     otherReleases.length > 0 ||
-    (artist.isLabelProfile && isLoadingLabelReleases);
+    (artist.type === "LABEL" && isLoadingLabelReleases);
 
   const isOwner = canUserEditArtist(user, artist, { allowAdmin: false });
   const showSupport =
@@ -253,9 +253,10 @@ const ReleaseArtistBlock: React.FC<{
                   release.releaseDate
                 ).getFullYear()
               : undefined;
-            const subtitle = artist.isLabelProfile
-              ? [releaseArtistName(release), year].filter(Boolean).join(" · ")
-              : year;
+            const subtitle =
+              artist.type === "LABEL"
+                ? [releaseArtistName(release), year].filter(Boolean).join(" · ")
+                : year;
             return (
               <li key={release.id}>
                 <ReleaseLinkCard trackGroup={release} subtitle={subtitle} />

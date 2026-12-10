@@ -401,7 +401,7 @@ describe("analyzePathAndGenerateHTML", () => {
       const listener = await createProfile(user.id, {
         name: "Fan",
         urlSlug: "fan",
-        isListenerProfile: true,
+        type: "LISTENER",
       });
       const grid = await prisma.yearGrid.create({
         data: {

@@ -119,7 +119,7 @@ describe("artists", () => {
       // Create a regular artist with a published track group
       const artist = await createProfile(user1.id, {
         name: "Regular Artist",
-        isLabelProfile: false,
+        type: "ARTIST",
       });
       const trackGroup = await createTrackGroup(artist.id);
       await createTrack(trackGroup.id);
@@ -127,7 +127,7 @@ describe("artists", () => {
       // Create a label with a published track group
       const label = await createProfile(user2.id, {
         name: "My Label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const labelTrackGroup = await createTrackGroup(label.id);
       await createTrack(labelTrackGroup.id);
@@ -158,7 +158,7 @@ describe("artists", () => {
       // Create a regular artist with a published track group
       const artist = await createProfile(user1.id, {
         name: "Regular Artist",
-        isLabelProfile: false,
+        type: "ARTIST",
       });
       const trackGroup = await createTrackGroup(artist.id);
       await createTrack(trackGroup.id);
@@ -166,7 +166,7 @@ describe("artists", () => {
       // Create a label with a published track group
       const label = await createProfile(user2.id, {
         name: "My Label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const labelTrackGroup = await createTrackGroup(label.id);
       await createTrack(labelTrackGroup.id);
@@ -177,7 +177,7 @@ describe("artists", () => {
 
       assert.equal(response.body.results.length, 1);
       assert.equal(response.body.results[0].name, "My Label");
-      assert.equal(response.body.results[0].isLabelProfile, true);
+      assert.equal(response.body.results[0].type, "LABEL");
       assert.equal(response.statusCode, 200);
     });
 
@@ -196,7 +196,7 @@ describe("artists", () => {
       // Create a regular artist with a published track group
       const artist = await createProfile(user1.id, {
         name: "Regular Artist",
-        isLabelProfile: false,
+        type: "ARTIST",
       });
       const trackGroup = await createTrackGroup(artist.id);
       await createTrack(trackGroup.id);
@@ -204,7 +204,7 @@ describe("artists", () => {
       // Create a label with a published track group
       const label = await createProfile(user2.id, {
         name: "My Label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const labelTrackGroup = await createTrackGroup(label.id);
       await createTrack(labelTrackGroup.id);
@@ -215,7 +215,7 @@ describe("artists", () => {
 
       assert.equal(response.body.results.length, 1);
       assert.equal(response.body.results[0].name, "Regular Artist");
-      assert.equal(response.body.results[0].isLabelProfile, false);
+      assert.equal(response.body.results[0].type, "ARTIST");
       assert.equal(response.statusCode, 200);
     });
 
@@ -236,7 +236,7 @@ describe("artists", () => {
       // Create a label with a published track group
       const activeLabel = await createProfile(user1.id, {
         name: "Active Label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const activeTrackGroup = await createTrackGroup(activeLabel.id);
       await createTrack(activeTrackGroup.id);
@@ -244,7 +244,7 @@ describe("artists", () => {
       // Create a label WITHOUT any published track groups
       await createProfile(user2.id, {
         name: "Empty Label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
 
       const response = await request(baseURL)
@@ -271,13 +271,13 @@ describe("artists", () => {
       // Create a regular artist WITHOUT published track groups
       await createProfile(user1.id, {
         name: "Artist Without Tracks",
-        isLabelProfile: false,
+        type: "ARTIST",
       });
 
       // Create a regular artist WITH published track groups
       const profile2 = await createProfile(user2.id, {
         name: "Artist With Tracks",
-        isLabelProfile: false,
+        type: "ARTIST",
       });
       const trackGroup2 = await createTrackGroup(profile2.id);
       await createTrack(trackGroup2.id);
@@ -314,21 +314,21 @@ describe("artists", () => {
       // Create multiple labels with published track groups
       const label1 = await createProfile(user1.id, {
         name: "Label One",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const tg1 = await createTrackGroup(label1.id);
       await createTrack(tg1.id);
 
       const label2 = await createProfile(user2.id, {
         name: "Label Two",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const tg2 = await createTrackGroup(label2.id);
       await createTrack(tg2.id);
 
       const label3 = await createProfile(user3.id, {
         name: "Label Three",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const tg3 = await createTrackGroup(label3.id);
       await createTrack(tg3.id);
@@ -358,7 +358,7 @@ describe("artists", () => {
       // Create the label (label profile)
       const label = await createProfile(labelUser.id, {
         name: "My Label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
 
       // Create a signed artist under the label
@@ -387,7 +387,7 @@ describe("artists", () => {
       // The label should appear because it has a signed artist with published track groups
       assert.equal(response.body.results.length, 1);
       assert.equal(response.body.results[0].name, "My Label");
-      assert.equal(response.body.results[0].isLabelProfile, true);
+      assert.equal(response.body.results[0].type, "LABEL");
       assert.equal(response.statusCode, 200);
     });
 
@@ -401,11 +401,11 @@ describe("artists", () => {
 
       const activeLabel = await createProfile(activeLabelUser.id, {
         name: "Active Label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const turnedOffLabel = await createProfile(turnedOffLabelUser.id, {
         name: "Turned-off Label",
-        isLabelProfile: true,
+        type: "LABEL",
         urlSlug: "turned-off-label",
       });
 
@@ -443,13 +443,13 @@ describe("artists", () => {
       // Create the label
       const label = await createProfile(labelUser.id, {
         name: "Empty Label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
 
       // Create a signed artist under the label
       const signedArtist = await createProfile(signedArtistUser.id, {
         name: "Signed Artist",
-        isLabelProfile: false,
+        type: "ARTIST",
       });
 
       // Create the ArtistLabel relationship

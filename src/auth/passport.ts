@@ -297,7 +297,7 @@ export const canUserCreateArtistContent = async (
     ? await prisma.profile.findFirst({
         where: { id: profileId },
         select: {
-          isListenerProfile: true,
+          type: true,
           user: {
             select: {
               canCreateArtists: true,
@@ -309,7 +309,7 @@ export const canUserCreateArtistContent = async (
       })
     : null;
 
-  if (profile?.isListenerProfile) {
+  if (profile?.type === "LISTENER") {
     throw new AppError({
       description: "Listener profiles can't have artist content",
       httpCode: 400,

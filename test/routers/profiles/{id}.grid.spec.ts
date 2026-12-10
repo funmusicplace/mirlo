@@ -56,7 +56,7 @@ const setUp = async () => {
   });
   const listener = await createProfile(fan.id, {
     urlSlug: "fan",
-    isListenerProfile: true,
+    type: "LISTENER",
   });
   const { user: artistUser } = await createUser({
     email: "artist@test.com",

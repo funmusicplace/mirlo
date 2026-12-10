@@ -38,7 +38,7 @@ export const artists: Prisma.ProfileCreateInput[] = [
   {
     name: "Label user",
     urlSlug: "label-user",
-    isLabelProfile: true,
+    type: "LABEL",
     user: {
       connect: { email: "label@admin.example" },
     },

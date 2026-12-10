@@ -26,7 +26,7 @@ export default function () {
 
     try {
       let where: Prisma.ProfileWhereInput = {
-        isLabelProfile: true,
+        type: "LABEL",
         // Hide labels whose owner has turned off Label/Collective mode (#1804)
         user: { isLabelAccount: true, deletedAt: null },
         deletedAt: null,

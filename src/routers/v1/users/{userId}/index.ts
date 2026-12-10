@@ -185,7 +185,7 @@ export default function () {
         const hasLabelProfile = await prisma.profile.findFirst({
           where: {
             userId: user.id,
-            isLabelProfile: true,
+            type: "LABEL",
             deletedAt: null,
           },
         });
@@ -194,7 +194,7 @@ export default function () {
             data: {
               userId: user.id,
               name: updatedUser.name ?? updatedUser.email,
-              isLabelProfile: true,
+              type: "LABEL",
               // other artist fields
               urlSlug: await generateUniqueProfileSlug(
                 updatedUser.urlSlug ?? updatedUser.name ?? updatedUser.email

@@ -21,7 +21,7 @@ export default function () {
       const label = await prisma.profile.findFirst({
         where: {
           id: labelId,
-          isLabelProfile: true,
+          type: "LABEL",
           deletedAt: null,
           user: { isLabelAccount: true, deletedAt: null },
         },

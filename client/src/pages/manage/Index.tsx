@@ -22,10 +22,10 @@ export const Index: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "manage" });
 
   const ownedArtists = artists.filter(
-    (a) => !a.isLabelProfile && a.relationship === "owner"
+    (a) => a.type !== "LABEL" && a.relationship === "owner"
   );
   const sharedArtists = artists.filter(
-    (a) => !a.isLabelProfile && a.relationship === "manager"
+    (a) => a.type !== "LABEL" && a.relationship === "manager"
   );
 
   return (

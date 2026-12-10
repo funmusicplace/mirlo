@@ -39,8 +39,7 @@ export default function () {
           id: true,
           name: true,
           urlSlug: true,
-          isLabelProfile: true,
-          isListenerProfile: true,
+          type: true,
           avatar: true,
           userId: true,
           managers: {

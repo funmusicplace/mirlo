@@ -65,7 +65,7 @@ const sendArtistNotificationOfLabel = async (
       const label = await prisma.profile.findFirst({
         where: {
           userId: labelUser.id,
-          isLabelProfile: true,
+          type: "LABEL",
         },
       });
 
@@ -176,7 +176,7 @@ export default function () {
         where: {
           id: labelUserId,
           deletedAt: null,
-          profiles: { some: { isLabelProfile: true, deletedAt: null } },
+          profiles: { some: { type: "LABEL", deletedAt: null } },
         },
       });
 

@@ -8,7 +8,7 @@ export const LISTENER: Artist = {
   id: 90,
   name: "Robin Ashe",
   urlSlug: "robin",
-  isListenerProfile: true,
+  type: "LISTENER",
 };
 
 const COVER_RELEASES = Object.values(RELEASES).filter((r) => r.cover);
