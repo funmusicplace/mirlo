@@ -15,7 +15,7 @@ const Layout: React.FC = () => {
     <>
       <div
         className={css`
-          overflow-x: hidden;
+          overflow-x: clip;
           padding: 0 !important;
           width: 100%;
           h1 {

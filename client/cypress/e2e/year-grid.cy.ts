@@ -60,11 +60,10 @@ describe("year grid", () => {
   it("sets up a listener profile, then sorts and publishes the grid", () => {
     cy.visit(`/profile/year/${year}`);
 
-    cy.findByRole("heading", { name: "First, pick an address" }).should(
+    cy.findByRole("heading", { name: "Create your listener profile" }).should(
       "be.visible"
     );
     cy.findByLabelText("Address").clear().type(listenerSlug);
-    cy.get("#confirmContentPolicy").check();
     cy.findByRole("button", { name: "Next" }).click();
 
     cy.findByRole("heading", { name: "Add a picture" }).should("be.visible");

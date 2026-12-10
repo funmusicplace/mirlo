@@ -107,8 +107,16 @@ const YearGridCard: React.FC<{
   profile: Pick<Artist, "name" | "urlSlug" | "id" | "avatar">;
   className?: string;
   isLinked?: boolean;
+  isWideOnLarge?: boolean;
   onReorder?: (ids: number[]) => void;
-}> = ({ grid, profile, className, isLinked = true, onReorder }) => {
+}> = ({
+  grid,
+  profile,
+  className,
+  isLinked = true,
+  isWideOnLarge = false,
+  onReorder,
+}) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const tiles = useTiles(grid);
 
@@ -116,35 +124,51 @@ const YearGridCard: React.FC<{
   const width =
     height > GRID_HEIGHT_TO_WIDTH ? GRID_HEIGHT_TO_WIDTH / height : 1;
   const perRow = grid.rows.flatMap((count) => Array(count).fill(count));
+  const wide = (classes: string) => (isWideOnLarge ? classes : "");
 
   return (
     <figure
-      className={`@container m-0 flex aspect-9/16 flex-col overflow-hidden bg-(--mi-background-color) text-(--mi-text-color) ${className ?? ""}`}
+      className={`@container m-0 flex aspect-9/16 flex-col overflow-hidden bg-(--mi-background-color) text-(--mi-text-color) ${wide("lg:aspect-40/21 lg:flex-row lg:gap-[4cqw] lg:p-[5cqw]")} ${className ?? ""}`}
     >
-      <figcaption className="flex h-1/4 flex-col justify-center gap-[2cqw] px-[6cqw]">
-        <p className="m-0 text-[8cqw] font-bold leading-tight wrap-break-word">
+      <figcaption
+        className={`flex h-1/4 flex-col justify-center gap-[2cqw] px-[6cqw] ${wide("lg:h-full lg:min-w-0 lg:flex-1 lg:justify-start lg:px-0")}`}
+      >
+        <p
+          className={`m-0 text-[8cqw] font-bold leading-tight wrap-break-word ${wide("lg:text-[4.7cqw]")}`}
+        >
           {grid.headline || t("defaultHeadline", { year: grid.year })}
         </p>
-        <p className="m-0 flex items-center gap-[2cqw] text-[4cqw] opacity-80">
+        <p
+          className={`m-0 flex items-center gap-[2cqw] text-[4cqw] opacity-80 ${wide("lg:order-last lg:mt-auto lg:text-[2.5cqw]")}`}
+        >
           {profile.avatar?.sizes?.[120] && (
             <img
               src={profile.avatar.sizes[120]}
               alt=""
-              className="h-[7cqw] w-[7cqw] rounded-full object-cover"
+              className={`h-[7cqw] w-[7cqw] rounded-full object-cover ${wide("lg:h-[5cqw] lg:w-[5cqw]")}`}
             />
           )}
           {profile.name}
         </p>
         {grid.description && (
-          <p className="m-0 line-clamp-4 text-[3.2cqw] leading-snug wrap-break-word">
+          <p
+            className={`m-0 line-clamp-4 text-[3.2cqw] leading-snug wrap-break-word ${wide("lg:line-clamp-6 lg:text-[2.3cqw]")}`}
+          >
             {grid.description}
           </p>
         )}
       </figcaption>
-      <div className="flex h-3/4 items-center justify-center">
+      <div
+        className={`flex h-3/4 items-center justify-center ${wide("lg:h-full lg:shrink-0")}`}
+      >
         <ul
-          className="m-0 flex list-none flex-wrap p-[0.75cqw]"
-          style={{ width: `${width * 100}%` }}
+          className={`m-0 flex list-none flex-wrap p-[0.75cqw] ${wide("lg:h-full lg:w-auto! lg:aspect-(--grid-aspect)")}`}
+          style={
+            {
+              width: `${width * 100}%`,
+              "--grid-aspect": 1 / height,
+            } as React.CSSProperties
+          }
         >
           {onReorder ? (
             <SortableTiles

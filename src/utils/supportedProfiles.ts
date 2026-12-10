@@ -28,6 +28,7 @@ export type SupportSource =
   | "subscription"
   | "pledge"
   | "favorite"
+  | "download"
   | "play";
 
 export type Support = {
@@ -103,6 +104,7 @@ export const findSupport = async (
     subscriptions,
     pledges,
     favorites,
+    downloads,
     plays,
   ] = await Promise.all([
     prisma.userTrackGroupPurchase.findMany({
@@ -172,6 +174,15 @@ export const findSupport = async (
         track: { select: { trackGroup: { select: releaseOwnersSelect } } },
       },
     }),
+    prisma.trackGroupDownload.findMany({
+      where: { userId, createdAt: during },
+      distinct: ["trackGroupId"],
+      orderBy: { createdAt: "asc" },
+      select: {
+        createdAt: true,
+        trackGroup: { select: releaseOwnersSelect },
+      },
+    }),
     prisma.trackPlay.groupBy({
       by: ["trackId"],
       where: { userId, createdAt: during },
@@ -231,6 +242,9 @@ export const findSupport = async (
     ]),
     ...favorites.map((f) =>
       releaseSupport(f.track.trackGroup, "favorite", false, f.createdAt)
+    ),
+    ...downloads.map((d) =>
+      releaseSupport(d.trackGroup, "download", false, d.createdAt)
     ),
     ...playedTracks.map((track) => {
       const play = playsByTrack[track.id];

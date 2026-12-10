@@ -23,16 +23,35 @@ import {
 import LookBackStep from "./LookBackStep";
 import SayItStep from "./SayItStep";
 import SortStep from "./SortStep";
-import { candidatesFor, toYearGrid } from "./yearGridCandidates";
+import {
+  candidatesFor,
+  MAX_GRID_ITEMS,
+  toYearGrid,
+} from "./yearGridCandidates";
 import YearGridCard from "./YearGridCard";
 import { PublishedYearGridShareActions } from "./YearGridShareActions";
 
 type Kind = YearGrid["kind"];
 const STEPS = ["lookBack", "sort", "sayIt"] as const;
 
+const KeptCount: React.FC<{ count: number }> = ({ count }) => {
+  const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
+  const isFull = count >= MAX_GRID_ITEMS;
+  return (
+    <p
+      aria-live="polite"
+      className={`m-0 text-sm ${isFull ? "font-bold text-(--mi-warning-color)" : ""}`}
+    >
+      <span>{t("kept", { count, max: MAX_GRID_ITEMS })}</span>
+      {isFull && <span className="block font-normal">{t("atLimit")}</span>}
+    </p>
+  );
+};
+
 const EditorActions: React.FC<{
   step: number;
   onStep: (step: number) => void;
+  keptCount: number;
   isPublished: boolean;
   canSave: boolean;
   canPublish: boolean;
@@ -42,6 +61,7 @@ const EditorActions: React.FC<{
 }> = ({
   step,
   onStep,
+  keptCount,
   isPublished,
   canSave,
   canPublish,
@@ -52,7 +72,7 @@ const EditorActions: React.FC<{
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const isLastStep = step === STEPS.length - 1;
   return (
-    <>
+    <div className="sticky bottom-0 z-10 flex w-full flex-wrap items-center justify-between gap-3 border-t border-(--mi-tint-x-color) bg-(--mi-background-color) py-3">
       <div className="flex flex-wrap gap-2">
         {step > 0 && (
           <Button
@@ -63,11 +83,6 @@ const EditorActions: React.FC<{
             {t("back")}
           </Button>
         )}
-        {!isLastStep && (
-          <Button type="button" onClick={() => onStep(step + 1)}>
-            {t("next")}
-          </Button>
-        )}
         <Button
           type="button"
           variant="outlined"
@@ -76,7 +91,21 @@ const EditorActions: React.FC<{
         >
           {t(isPublished ? "unpublish" : "saveDraft")}
         </Button>
-        {isLastStep && (
+      </div>
+      <KeptCount count={keptCount} />
+      <div className="flex flex-wrap items-center gap-2">
+        {isPublished && profileSlug && (
+          <>
+            <ButtonLink to={`/${profileSlug}/${year}`} variant="outlined">
+              {t("seeIt")}
+            </ButtonLink>
+            <PublishedYearGridShareActions
+              profileSlug={profileSlug}
+              year={year}
+            />
+          </>
+        )}
+        {isLastStep ? (
           <Button
             type="button"
             disabled={!canSave || !canPublish}
@@ -84,24 +113,13 @@ const EditorActions: React.FC<{
           >
             {t(isPublished ? "update" : "publish")}
           </Button>
+        ) : (
+          <Button type="button" onClick={() => onStep(step + 1)}>
+            {t("next")}
+          </Button>
         )}
       </div>
-      {isPublished && (
-        <p className="m-0 flex items-center gap-2">
-          {t("isLive")}
-          <ButtonLink
-            to={`/${profileSlug}/${year}`}
-            variant="link"
-            size="compact"
-          >
-            {t("seeIt")}
-          </ButtonLink>
-        </p>
-      )}
-      {isPublished && profileSlug && (
-        <PublishedYearGridShareActions profileSlug={profileSlug} year={year} />
-      )}
-    </>
+    </div>
   );
 };
 
@@ -236,20 +254,10 @@ const YearGridEditorForm: React.FC<
                 onDescriptionChange={setDescription}
               />
             )}
-            <EditorActions
-              step={step}
-              onStep={setStep}
-              isPublished={isPublished}
-              canSave={!isSaving && hasSupported}
-              canPublish={keptCandidates.length > 0}
-              onSave={onSave}
-              profileSlug={profile.urlSlug}
-              year={year}
-            />
           </div>
           <aside
             aria-label={t("preview")}
-            className="w-full max-w-80 shrink-0 self-center lg:sticky lg:top-4 lg:self-start"
+            className="w-full max-w-80 shrink-0 self-center lg:sticky lg:top-[calc(var(--header-cover-sticky-height,0px)+1rem)] lg:self-start"
             style={previewStyle}
           >
             <YearGridCard
@@ -271,6 +279,17 @@ const YearGridEditorForm: React.FC<
           </aside>
         </div>
       </SideNavLayout>
+      <EditorActions
+        step={step}
+        keptCount={keptIds.length}
+        onStep={setStep}
+        isPublished={isPublished}
+        canSave={!isSaving && hasSupported}
+        canPublish={keptCandidates.length > 0}
+        onSave={onSave}
+        profileSlug={profile.urlSlug}
+        year={year}
+      />
     </div>
   );
 };

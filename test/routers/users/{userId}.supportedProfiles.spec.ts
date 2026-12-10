@@ -142,6 +142,17 @@ describe("users/{userId}/supportedProfiles", () => {
     await createTrackPlay(playTrack.id, { userId: fan.id });
     await createTrackPlay(playTrack.id, { userId: fan.id });
 
+    const downloadProfile = await make("download");
+    const downloadRelease = await createTrackGroup(downloadProfile.id, {
+      urlSlug: "downloaded",
+    });
+    await prisma.trackGroupDownload.createMany({
+      data: [
+        { trackGroupId: downloadRelease.id, userId: fan.id },
+        { trackGroupId: downloadRelease.id, userId: fan.id },
+      ],
+    });
+
     const trackProfile = await make("track");
     const trackRelease = await createTrackGroup(trackProfile.id, {
       urlSlug: "single",
@@ -160,7 +171,7 @@ describe("users/{userId}/supportedProfiles", () => {
         ]
       )
     );
-    assert.equal(response.body.results.length, 7);
+    assert.equal(response.body.results.length, 8);
     assert.deepEqual(byProfile[merchProfile.id].sources, ["merch"]);
     assert.deepEqual(byProfile[tipProfile.id].sources, ["tip"]);
     assert.deepEqual(byProfile[subscriptionProfile.id].sources, [
@@ -175,6 +186,8 @@ describe("users/{userId}/supportedProfiles", () => {
     assert.equal(byProfile[playProfile.id].plays, 2);
     assert.equal(byProfile[playProfile.id].releases[0].plays, 2);
     assert.equal(byProfile[merchProfile.id].plays, 0);
+    assert.deepEqual(byProfile[downloadProfile.id].sources, ["download"]);
+    assert.equal(byProfile[downloadProfile.id].releases.length, 1);
     assert.deepEqual(byProfile[trackProfile.id].sources, ["purchase"]);
     assert.equal(byProfile[trackProfile.id].releases.length, 1);
   });

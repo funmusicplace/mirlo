@@ -113,7 +113,7 @@ const Menu = forwardRef<
                   <li>
                     <MenuLink
                       onClick={onClose}
-                      to={`/${listenerProfile.urlSlug}`}
+                      to={`/${listenerProfile.urlSlug}/${new Date().getUTCFullYear()}`}
                     >
                       {t("yourProfile")}
                     </MenuLink>
