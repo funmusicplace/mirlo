@@ -25,7 +25,7 @@ const setUp = async (publishedAt: Date | null = new Date()) => {
   const listener = await createProfile(fan.id, {
     name: "Fan",
     urlSlug: "fan",
-    isListenerProfile: true,
+    type: "LISTENER",
   });
   const { user: artistUser } = await createUser({ email: "artist@test.com" });
   const artist = await createProfile(artistUser.id, { name: "Tidal Hours" });

@@ -100,7 +100,7 @@ const RelationshipsTable: React.FC = () => {
   const relations = React.useMemo(() => data?.results ?? [], [data?.results]);
   const { user } = useAuthContext();
   const labelName =
-    user?.artists?.find((a) => a.isLabelProfile)?.name ?? user?.name ?? "";
+    user?.artists?.find((a) => a.type === "LABEL")?.name ?? user?.name ?? "";
   const { t } = useTranslation("translation", { keyPrefix: "label" });
   const [orderedRelationships, setOrderedRelationships] =
     React.useState<Relationship[]>(relations);
@@ -320,7 +320,7 @@ const OtherArtistsTable: React.FC = () => {
 
   const filteredArtists = React.useMemo(() => {
     return managedArtists?.filter((artist) => {
-      if (artist.isLabelProfile) {
+      if (artist.type === "LABEL") {
         return false;
       }
       const isInRelationships = relationships?.some(
@@ -415,7 +415,7 @@ const Index: React.FC = () => {
     return <p>{t("notALabel")}</p>;
   }
 
-  const labelProfile = user.artists?.find((a) => a.isLabelProfile);
+  const labelProfile = user.artists?.find((a) => a.type === "LABEL");
 
   if (!labelProfile) {
     return <p>{t("notALabel")}</p>;

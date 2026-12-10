@@ -112,7 +112,7 @@ const resolveTargetProfileId = async (
     where: {
       id: profileId,
       deletedAt: null,
-      isListenerProfile: false,
+      type: { not: "LISTENER" },
       ...(user.isAdmin ? {} : { userId: user.id }),
     },
     select: { id: true },

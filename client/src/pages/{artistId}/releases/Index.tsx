@@ -29,9 +29,10 @@ const Index: React.FC = () => {
     return null;
   }
 
-  const releases = artist.isLabelProfile
-    ? labelTrackGroups?.results
-    : artist.trackGroups.map((tg) => ({ ...tg, artist }));
+  const releases =
+    artist.type === "LABEL"
+      ? labelTrackGroups?.results
+      : artist.trackGroups.map((tg) => ({ ...tg, artist }));
 
   const isArtistUserLoggedInUser = canUserEditArtist(user, artist);
 
@@ -55,11 +56,11 @@ const Index: React.FC = () => {
           <NewAlbumButton artist={artist} />
         </SectionActionStrip>
       )}
-      {isArtistUserLoggedInUser && !artist.isLabelProfile && (
+      {isArtistUserLoggedInUser && artist.type !== "LABEL" && (
         <SortableArtistAlbums />
       )}
       {(!isArtistUserLoggedInUser ||
-        (isArtistUserLoggedInUser && artist.isLabelProfile)) && (
+        (isArtistUserLoggedInUser && artist.type === "LABEL")) && (
         <>
           <TrackgroupGrid
             gridNumber={String(artist.properties?.releasesPerRow ?? 3)}
@@ -72,7 +73,7 @@ const Index: React.FC = () => {
               <ReleaseCard
                 key={release.id}
                 trackGroup={release}
-                showArtist={artist.isLabelProfile}
+                showArtist={artist.type === "LABEL"}
                 headingLevel="h2"
               />
             ))}

@@ -1,5 +1,10 @@
 import prisma, { SafeUser } from "@mirlo/prisma";
-import { ProfileSubscriptionTier, Profile, Prisma } from "@mirlo/prisma/client";
+import {
+  ProfileSubscriptionTier,
+  Profile,
+  Prisma,
+  ProfileType,
+} from "@mirlo/prisma/client";
 import {
   DefaultArgs,
   PrismaClientKnownRequestError,
@@ -290,12 +295,12 @@ export const createProfileForUser = async (
     name,
     bio,
     urlSlug,
-    isListenerProfile = false,
+    type = "ARTIST",
   }: {
     name: string;
     bio?: string;
     urlSlug: string;
-    isListenerProfile?: boolean;
+    type?: ProfileType;
   }
 ) => {
   const settings = await getSiteSettings();
@@ -304,7 +309,7 @@ export const createProfileForUser = async (
       name,
       bio,
       urlSlug,
-      isListenerProfile,
+      type,
       user: { connect: { id: user.id } },
       properties: {
         colors: settings.settings?.instanceCustomization?.colors ?? {
@@ -323,7 +328,7 @@ export const createProfileForUser = async (
         },
       },
       ...(user.isLabelAccount &&
-        !isListenerProfile && {
+        type !== "LISTENER" && {
           artistLabels: {
             create: {
               labelUserId: user.id,
@@ -819,7 +824,7 @@ export const singleInclude = (queryOptions?: {
             urlSlug: true,
             profiles: {
               where: {
-                isLabelProfile: true,
+                type: "LABEL",
               },
             },
           },

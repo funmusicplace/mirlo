@@ -444,14 +444,15 @@ interface LocationTag {
   updatedAt: string;
 }
 
+type ProfileType = "ARTIST" | "LABEL" | "LISTENER";
+
 interface Artist {
   name: string;
   canImportSubscribers?: boolean;
   maxFreePlays?: number;
   shortDescription?: string;
   bio: string;
-  isLabelProfile: boolean;
-  isListenerProfile?: boolean;
+  type: ProfileType;
   activityPub: boolean;
   federatedStreaming: boolean;
   allowDirectMessages?: boolean;

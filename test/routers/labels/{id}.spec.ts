@@ -26,7 +26,7 @@ describe("GET /v1/labels/{id}", () => {
     });
     const label = await createProfile(labelUser.id, {
       name: "Disabled Label",
-      isLabelProfile: true,
+      type: "LABEL",
       urlSlug: "disabled-label",
     });
 
@@ -44,7 +44,7 @@ describe("GET /v1/labels/{id}", () => {
     });
     const label = await createProfile(labelUser.id, {
       name: "Label With Deleted Member",
-      isLabelProfile: true,
+      type: "LABEL",
     });
 
     const { user: liveArtistUser } = await createUser({

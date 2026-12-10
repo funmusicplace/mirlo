@@ -504,8 +504,7 @@ model Profile {
   tourDates                           ArtistTourDate[]
   paymentToUserId                     Int? // User to which the payments for this artist go
   paymentToUser                       User?                                 @relation(fields: [paymentToUserId], references: [id], name: "paymentToUser")
-  isLabelProfile                      Boolean                               @default(false)
-  isListenerProfile                   Boolean                               @default(false)
+  type                                ProfileType                           @default(ARTIST)
   yearGrids                           YearGrid[]
   profileLocationTags                 ProfileLocationTag[]
   allowDirectMessages                 Boolean                               @default(false)
@@ -517,7 +516,13 @@ model Profile {
   catalogExports                      CatalogExport[]
 
   @@unique([urlSlug], where: { deletedAt: null })
-  @@unique([userId], where: { isListenerProfile: true, deletedAt: null }, map: "Profile_userId_listener_key")
+  @@unique([userId], where: { type: "LISTENER", deletedAt: null }, map: "Profile_userId_listener_key")
+}
+
+enum ProfileType {
+  ARTIST
+  LABEL
+  LISTENER
 }
 
 model ProfileManager {

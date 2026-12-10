@@ -18,7 +18,7 @@ const LabelInvite: React.FC<{
     return null;
   }
   const labelArtist = notification?.relatedUser?.artists?.find(
-    (a) => a.isLabelProfile
+    (a) => a.type === "LABEL"
   );
   if (!labelArtist) {
     return null;

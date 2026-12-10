@@ -138,7 +138,7 @@ describe("admin/send-email", () => {
         });
         await createArtist(listener.id, {
           urlSlug: "listener",
-          isListenerProfile: true,
+          type: "LISTENER",
         });
 
         await sendMailAdminEndpoint().POST[2](

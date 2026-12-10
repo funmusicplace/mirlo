@@ -95,7 +95,7 @@ describe("GET /v1/merch/{id}", () => {
     const label = await createProfile(labelUser.id, {
       name: "Timeless Records",
       urlSlug: "timeless-records",
-      isLabelProfile: true,
+      type: "LABEL",
     });
 
     const { user: rosterUser } = await createUser({

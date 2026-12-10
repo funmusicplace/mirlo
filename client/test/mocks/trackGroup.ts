@@ -30,7 +30,7 @@ export const TRACK_GROUP_EXAMPLE: TrackGroup = {
     subscriptionTiers: [],
     activityPub: false,
     federatedStreaming: false,
-    isLabelProfile: false,
+    type: "ARTIST",
   },
   releaseArtists: [
     { name: "Example Artist", urlSlug: "example-artist", artistId: 1 },

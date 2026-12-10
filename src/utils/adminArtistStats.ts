@@ -156,7 +156,7 @@ export const topArtists = (
       JOIN "User" lu ON lu.id = al."labelUserId"
       LEFT JOIN "Profile" lp
         ON lp."userId" = al."labelUserId"
-        AND lp."isLabelProfile" = true
+        AND lp."type" = 'LABEL'
         AND lp."deletedAt" IS NULL
       WHERE al."artistId" = p.id
         AND al."isLabelApproved" = true

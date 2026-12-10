@@ -79,7 +79,7 @@ export const SortableTabsOrder: React.FC = () => {
 
   const visibleTabs = tabOrder.filter(
     (tabId) =>
-      (tabId !== "roster" || artist.isLabelProfile) && tabId !== undefined
+      (tabId !== "roster" || artist.type === "LABEL") && tabId !== undefined
   );
 
   return (

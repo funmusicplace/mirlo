@@ -24,7 +24,7 @@ const setup = async ({ labelIsArtistPayee = false } = {}) => {
   });
   await createProfile(labelUser.id, {
     name: "Driftwood Records",
-    isLabelProfile: true,
+    type: "LABEL",
   });
   const artist = await createProfile(artistUser.id, {
     name: "Moss Choir",

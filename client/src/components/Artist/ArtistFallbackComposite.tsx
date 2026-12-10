@@ -52,11 +52,12 @@ export const ArtistFallbackComposite: React.FC<{
   artist: Artist;
 }> = ({ artist }) => {
   // Get covers: for regular artists use their trackGroups, for labels use roster artists' trackGroups
-  const tracksForCovers = artist.isLabelProfile
-    ? (artist.user?.artistLabels
-        ?.flatMap((label) => label.artist.trackGroups)
-        .slice(0, 4) ?? [])
-    : (artist.trackGroups?.slice(0, 4) ?? []);
+  const tracksForCovers =
+    artist.type === "LABEL"
+      ? (artist.user?.artistLabels
+          ?.flatMap((label) => label.artist.trackGroups)
+          .slice(0, 4) ?? [])
+      : (artist.trackGroups?.slice(0, 4) ?? []);
 
   const covers = tracksForCovers
     .map((tg) => tg.cover?.sizes?.[300])

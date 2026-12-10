@@ -85,7 +85,7 @@ const ManageSubscriptionTierReleases: React.FC<{
           onSelectChange={handleSelectionsChange}
           isSaving={isSaving}
           maxHeight="350px"
-          includeLabelReleases={!!artist?.isLabelProfile}
+          includeLabelReleases={artist?.type === "LABEL"}
         />
       </FormComponent>
     </div>

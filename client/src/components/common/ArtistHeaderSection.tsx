@@ -147,7 +147,7 @@ const ArtistHeaderSection: React.FC<{
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
 
   const displayedLabelArtist = React.useMemo(() => {
-    if (!artist || artist.isLabelProfile) return null;
+    if (!artist || artist.type === "LABEL") return null;
     const match = (artist.artistLabels ?? []).find(
       (al) =>
         al.isDisplayedOnArtistPage && al.isArtistApproved && al.isLabelApproved
@@ -183,7 +183,7 @@ const ArtistHeaderSection: React.FC<{
     !!artist.shortDescription ||
     !!artist.location ||
     !!artist.artistLocationTags?.length ||
-    !!(artist.isLabelProfile && artist.properties?.titles?.groupName);
+    !!(artist.type === "LABEL" && artist.properties?.titles?.groupName);
 
   return (
     <div
@@ -221,14 +221,15 @@ const ArtistHeaderSection: React.FC<{
             {artist.name}
           </ArtistTitle>
           <div className="flex items-baseline gap-2 min-w-0 max-md:text-sm">
-            {artist.isLabelProfile && artist.properties?.titles?.groupName && (
-              <>
-                <span className="max-md:hidden text-(--mi-button-color)">
-                  {artist.properties.titles.groupName}
-                </span>
-                <span className="max-md:hidden opacity-50">-</span>
-              </>
-            )}
+            {artist.type === "LABEL" &&
+              artist.properties?.titles?.groupName && (
+                <>
+                  <span className="max-md:hidden text-(--mi-button-color)">
+                    {artist.properties.titles.groupName}
+                  </span>
+                  <span className="max-md:hidden opacity-50">-</span>
+                </>
+              )}
             <ArtistFormLocation
               isManage={!!isManage}
               artist={artist}

@@ -121,7 +121,7 @@ export const OPEN_WEB_LABEL: Label = {
     id: 7201,
     name: "Saltmarsh Records",
     urlSlug: "saltmarsh-records",
-    isLabelProfile: true,
+    type: "LABEL",
     avatar: { ...COVERS.moss, url: COVERS.moss.url[0] },
     properties: {
       colors: {

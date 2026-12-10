@@ -52,7 +52,7 @@ describe("manage/artists/{artistId}/labels", () => {
 
         // Create label user's label profile
         const label = await createProfile(labelUser.id, {
-          isLabelProfile: true,
+          type: "LABEL",
         });
 
         // Create label relationship
@@ -103,7 +103,7 @@ describe("manage/artists/{artistId}/labels", () => {
 
         const artist = await createProfile(artistUser.id);
         const label = await createProfile(labelUser.id, {
-          isLabelProfile: true,
+          type: "LABEL",
         });
 
         const response = await requestApp
@@ -139,7 +139,7 @@ describe("manage/artists/{artistId}/labels", () => {
         });
 
         const artist = await createProfile(artistUser.id);
-        await createProfile(labelUser.id, { isLabelProfile: true });
+        await createProfile(labelUser.id, { type: "LABEL" });
         const trackGroup = await createTrackGroup(artist.id);
         const track = await createTrack(trackGroup.id);
 
@@ -169,7 +169,7 @@ describe("manage/artists/{artistId}/labels", () => {
 
         const artist = await createProfile(artistUser.id);
         const label = await createProfile(labelUser.id, {
-          isLabelProfile: true,
+          type: "LABEL",
         });
 
         const response = await requestApp
@@ -236,7 +236,7 @@ describe("manage/artists/{artistId}/labels", () => {
 
         const artist = await createProfile(artistUser.id);
         const label = await createProfile(labelUser.id, {
-          isLabelProfile: true,
+          type: "LABEL",
         });
 
         // Create the notification first
@@ -352,7 +352,7 @@ describe("manage/artists/{artistId}/labels", () => {
 
         const artist = await createProfile(artistUser.id);
         const label = await createProfile(labelUser.id, {
-          isLabelProfile: true,
+          type: "LABEL",
         });
 
         await prisma.artistLabel.create({
@@ -417,7 +417,7 @@ describe("manage/artists/{artistId}/labels", () => {
       const artist = await createProfile(artistUser.id);
       const label = await createProfile(labelUser.id, {
         name: "Label Name",
-        isLabelProfile: true,
+        type: "LABEL",
       });
 
       const operations = labelsEndpoint();
@@ -469,7 +469,7 @@ describe("manage/artists/{artistId}/labels", () => {
 
       const artist = await createProfile(artistUser.id);
       await createProfile(labelUser.id, {
-        isLabelProfile: true,
+        type: "LABEL",
       });
 
       const operations = labelsEndpoint();
@@ -518,7 +518,7 @@ describe("manage/artists/{artistId}/labels", () => {
 
       const artist = await createProfile(artistUser.id);
       await createProfile(labelUser.id, {
-        isLabelProfile: true,
+        type: "LABEL",
       });
 
       const operations = labelsEndpoint();
@@ -574,7 +574,7 @@ describe("manage/artists/{artistId}/labels", () => {
 
       const artist = await createProfile(artistUser.id);
       await createProfile(labelUser.id, {
-        isLabelProfile: true,
+        type: "LABEL",
       });
 
       // Create notification first

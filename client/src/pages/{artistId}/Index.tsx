@@ -109,7 +109,7 @@ function Index() {
       id: "roster",
       label: rosterTitle,
       visible:
-        artist.isLabelProfile && (artist.user?.artistLabels?.length ?? 0) > 0,
+        artist.type === "LABEL" && (artist.user?.artistLabels?.length ?? 0) > 0,
       to: "roster",
     },
     {
@@ -163,7 +163,7 @@ function Index() {
       <nav
         className="max-md:-mt-2"
         aria-label={
-          artist.isLabelProfile ? t("labelNavigation") : t("artistNavigation")
+          artist.type === "LABEL" ? t("labelNavigation") : t("artistNavigation")
         }
       >
         <div

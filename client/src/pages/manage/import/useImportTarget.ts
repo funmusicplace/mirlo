@@ -26,7 +26,7 @@ const useExistingTarget = (
   const profile =
     importedProfile ??
     (user?.artists ?? []).find(
-      (artist) => !artist.isLabelProfile && artist.id === requestedId
+      (artist) => artist.type !== "LABEL" && artist.id === requestedId
     );
   return profile
     ? { kind: "existing", artistId: profile.id, name: profile.name }

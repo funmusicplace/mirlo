@@ -336,7 +336,7 @@ export const buildDirectExportFiles = async (
   const profileFiles = await includedProfileFiles(
     profile,
     artistFolderName(profile, new Set()),
-    !profile.isLabelProfile,
+    profile.type !== "LABEL",
     includeProfile
   );
   const posts = includePosts
@@ -381,7 +381,7 @@ export const buildCatalogExportFiles = async ({
     [...archivedReleases.values()].map(({ folder }) => folder.toLowerCase())
   );
   const artistFolder = artistFolderName(profile, folders);
-  const withFaircampManifests = asFaircampSite && !profile.isLabelProfile;
+  const withFaircampManifests = asFaircampSite && profile.type !== "LABEL";
   const { files, exported } = await includedProfileFiles(
     profile,
     artistFolder,

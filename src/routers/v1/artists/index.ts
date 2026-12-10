@@ -8,6 +8,15 @@ import { turnItemsIntoRSS } from "../../../utils/rss";
 import { getInstanceName } from "../../../utils/settings";
 import { whereForPublishedTrackGroups } from "../../../utils/trackGroup";
 
+const profileTypeFilter = (
+  isLabel: unknown
+): Prisma.ProfileWhereInput["type"] => {
+  if (isLabel === undefined) {
+    return { not: "LISTENER" };
+  }
+  return isLabel === "true" ? "LABEL" : "ARTIST";
+};
+
 export default function () {
   const operations = {
     GET,
@@ -27,17 +36,17 @@ export default function () {
     } = req.query;
 
     try {
-      const where: Prisma.ProfileWhereInput = { isListenerProfile: false };
-      if (isLabel !== undefined) {
-        where.isLabelProfile = isLabel === "true";
-      }
+      const isLabelListing = isLabel === "true";
+      const where: Prisma.ProfileWhereInput = {
+        type: profileTypeFilter(isLabel),
+      };
       // When listing labels, hide any whose owner has turned off
       // Label/Collective mode (#1804).
-      if (where.isLabelProfile) {
+      if (isLabelListing) {
         where.user = { isLabelAccount: true, deletedAt: null };
       }
       if (!includeUnpublished) {
-        if (where.isLabelProfile) {
+        if (isLabelListing) {
           where.OR = [
             {
               trackGroups: {

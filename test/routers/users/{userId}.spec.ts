@@ -151,7 +151,7 @@ describe("users/{userId}", () => {
 
       assert.equal(response.statusCode, 200);
       const labelProfile = await prisma.profile.findFirst({
-        where: { userId: user.id, isLabelProfile: true },
+        where: { userId: user.id, type: "LABEL" },
       });
       assert.equal(artist.urlSlug, "glo-waves");
       assert.equal(labelProfile?.urlSlug, "glo-waves-2");

@@ -97,7 +97,7 @@ export default function () {
           let artist = await prisma.profile.findFirst({
             where: {
               name: artistName,
-              isListenerProfile: false,
+              type: { not: "LISTENER" },
               OR: [
                 { userId: loggedInUserId },
                 { paymentToUserId: loggedInUserId },

@@ -119,7 +119,7 @@ const ManageArtistButtons: React.FC = () => {
         to: `/manage/artists/${artist.id}/customize`,
         icon: <FaUserCog />,
         label: t(
-          artist.isLabelProfile ? "customizeLabelLook" : "customizeLook"
+          artist.type === "LABEL" ? "customizeLabelLook" : "customizeLook"
         ),
       });
     }
@@ -128,7 +128,7 @@ const ManageArtistButtons: React.FC = () => {
         key: "editPage",
         to: `/manage/artists/${artist.id}`,
         icon: <FaPen />,
-        label: t(artist.isLabelProfile ? "editLabelPage" : "editPage"),
+        label: t(artist.type === "LABEL" ? "editLabelPage" : "editPage"),
       });
     }
     if (seeViewLink && !isAlbumPage && !merch && !tier && !post) {

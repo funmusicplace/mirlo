@@ -375,7 +375,7 @@ describe("admin/stats/top*", () => {
     });
     await createArtist(labelUser.id, {
       name: "Label Co",
-      isLabelProfile: true,
+      type: "LABEL",
     });
     await createArtistLabel({ artistId: artist.id, labelUserId: labelUser.id });
 

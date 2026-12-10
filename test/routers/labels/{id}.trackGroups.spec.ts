@@ -31,7 +31,7 @@ describe("GET /v1/labels/{id}/trackGroups", () => {
     });
     const label = await createArtist(labelUser.id, {
       name: "My Record Label",
-      isLabelProfile: true,
+      type: "LABEL",
     });
 
     const { user: artistUser } = await createUser({
@@ -83,7 +83,7 @@ describe("GET /v1/labels/{id}/trackGroups", () => {
     });
     const label = await createArtist(labelUser.id, {
       name: "Label as Artist",
-      isLabelProfile: true,
+      type: "LABEL",
     });
 
     // Create album directly by the label artist
@@ -112,7 +112,7 @@ describe("GET /v1/labels/{id}/trackGroups", () => {
     });
     const label = await createArtist(labelUser.id, {
       name: "Managing Label",
-      isLabelProfile: true,
+      type: "LABEL",
     });
 
     const { user: artistUser } = await createUser({
@@ -176,7 +176,7 @@ describe("GET /v1/labels/{id}/trackGroups", () => {
     });
     const label = await createArtist(labelUser.id, {
       name: "Draft Label",
-      isLabelProfile: true,
+      type: "LABEL",
     });
 
     const { user: artistUser } = await createUser({
@@ -227,7 +227,7 @@ describe("GET /v1/labels/{id}/trackGroups", () => {
     });
     const label = await createArtist(labelUser.id, {
       name: "Filtering Label",
-      isLabelProfile: true,
+      type: "LABEL",
     });
 
     const { user: artistUser1 } = await createUser({

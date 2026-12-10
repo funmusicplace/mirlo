@@ -8,7 +8,7 @@ const payeeName = async (userId: number) => {
     select: {
       name: true,
       profiles: {
-        where: { isLabelProfile: true },
+        where: { type: "LABEL" },
         select: { name: true },
         take: 1,
       },

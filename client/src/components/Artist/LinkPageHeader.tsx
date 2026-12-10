@@ -11,7 +11,7 @@ import { ArtistButtonLink } from "./ArtistButtons";
 import Avatar from "./Avatar";
 
 const LinkPageHeader: React.FC<{
-  artist: Pick<Artist, "id" | "name" | "avatar" | "isLabelProfile" | "urlSlug">;
+  artist: Pick<Artist, "id" | "name" | "avatar" | "type" | "urlSlug">;
 }> = ({ artist }) => {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
   const artistAvatar = artist.avatar;
@@ -57,7 +57,7 @@ const LinkPageHeader: React.FC<{
             margin-top: 0.25rem;
           `}
         >
-          {t(artist.isLabelProfile ? "backToLabel" : "backToArtist")}
+          {t(artist.type === "LABEL" ? "backToLabel" : "backToArtist")}
         </ArtistButtonLink>
       </div>
     </div>

@@ -99,7 +99,7 @@ const GenerateAlbumDownloadCodes: React.FC<{ onDone: () => void }> = ({
           }
           onSelectChange={(ids) => setSelectedTrackGroupId(ids[0] ?? null)}
           maxHeight="240px"
-          includeLabelReleases={!!artist?.isLabelProfile}
+          includeLabelReleases={artist?.type === "LABEL"}
         />
       </div>
 

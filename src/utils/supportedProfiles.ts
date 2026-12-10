@@ -281,7 +281,7 @@ export const findVisibleProfiles = (
       ...whereForVisibleProfile(),
       ...where,
       id: { in: ids },
-      isListenerProfile: false,
+      type: { not: "LISTENER" },
     },
     include: { avatar: true },
   });

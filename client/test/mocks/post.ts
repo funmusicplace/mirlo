@@ -22,6 +22,6 @@ export const POST_EXAMPLE: Post = {
     merch: [],
     activityPub: false,
     federatedStreaming: false,
-    isLabelProfile: false,
+    type: "ARTIST",
   },
 };

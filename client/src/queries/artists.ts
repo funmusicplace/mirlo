@@ -87,7 +87,7 @@ export function queryCataloguePrice(opts: { artistId?: number }) {
 
 export type ManagedArtist = Pick<
   Artist,
-  "id" | "name" | "urlSlug" | "isLabelProfile" | "isListenerProfile" | "avatar"
+  "id" | "name" | "urlSlug" | "type" | "avatar"
 > & { relationship: "owner" | "manager" | "label" };
 
 type ManagedArtistsKey = ["fetchManagedArtists", object, ...unknown[]];
@@ -108,7 +108,7 @@ export function queryManagedArtists() {
   return queryOptions({
     ...managedArtistsQuery,
     select: ({ results }) => ({
-      results: results.filter((a) => !a.isListenerProfile),
+      results: results.filter((a) => a.type !== "LISTENER"),
     }),
   });
 }
@@ -117,8 +117,9 @@ export function queryListenerProfile() {
   return queryOptions({
     ...managedArtistsQuery,
     select: ({ results }) =>
-      results.find((a) => a.isListenerProfile && a.relationship === "owner") ??
-      null,
+      results.find(
+        (a) => a.type === "LISTENER" && a.relationship === "owner"
+      ) ?? null,
   });
 }
 

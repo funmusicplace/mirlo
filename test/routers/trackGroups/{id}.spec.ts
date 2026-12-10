@@ -141,7 +141,7 @@ describe("trackGroups/{id}", () => {
       const label = await createProfile(labelUser.id, {
         name: "The Label",
         urlSlug: "the-label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const trackGroup = await createTrackGroup(artist.id, {
         title: "Label exclusive",

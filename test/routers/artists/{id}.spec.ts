@@ -404,7 +404,7 @@ describe("artists", () => {
       const label = await createProfile(labelUser.id, {
         name: "Empty Label",
         urlSlug: "empty-label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
 
       const response = await requestApp
@@ -423,7 +423,7 @@ describe("artists", () => {
       const label = await createProfile(labelUser.id, {
         name: "Stocked Label",
         urlSlug: "stocked-label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const { user: profileOwner } = await createUser({
         email: "rosterartist@test.com",
@@ -457,7 +457,7 @@ describe("artists", () => {
       const label = await createProfile(labelUser.id, {
         name: "Busy Label",
         urlSlug: "busy-label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const { user: profileOwner } = await createUser({
         email: "rosterartist4@test.com",
@@ -522,7 +522,7 @@ describe("artists", () => {
       const label = await createProfile(labelUser.id, {
         name: "Label With Deleted Member",
         urlSlug: "label-with-deleted",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const { user: deletedProfileUser } = await createUser({
         email: "deletedrosterartist@test.com",
@@ -560,7 +560,7 @@ describe("artists", () => {
       const label = await createProfile(labelUser.id, {
         name: "Pending Label",
         urlSlug: "pending-label",
-        isLabelProfile: true,
+        type: "LABEL",
       });
       const { user: profileOwner } = await createUser({
         email: "pendingrosterartist@test.com",

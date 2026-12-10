@@ -86,7 +86,7 @@ const Index: React.FC = () => {
     return null;
   }
 
-  const userLabel = user.artists.find((a) => a.isLabelProfile);
+  const userLabel = user.artists.find((a) => a.type === "LABEL");
 
   return (
     <WidthContainer variant="medium" justify="center">
