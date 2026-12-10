@@ -85,22 +85,23 @@ const ArtistSubscriberUploadData: React.FC<{
     }
   }, [tiers, selectedTierId]);
 
-  const processData = async (results: { data: string[][] }) => {
-    const data = results.data;
-    const headers = data.splice(0, 1)[0];
+  const processData = (results: { data: string[][] }) => {
+    try {
+      const data = results.data;
+      const headers = data.splice(0, 1)[0];
 
-    const firstLineHasEmail = headers.findIndex((text) => text.includes("@"));
-    const newData = data.map((line) => {
-      if (firstLineHasEmail !== -1) {
-        return { email: line[firstLineHasEmail] };
-      } else {
-        const obj = headers.reduce(
+      const firstLineHasEmail = headers.findIndex((text) => text.includes("@"));
+      const newData = data.map((line) => {
+        if (firstLineHasEmail !== -1) {
+          return { email: line[firstLineHasEmail] };
+        }
+        return headers.reduce(
           (aggr, header, idx) => {
             if (
               (header.toLowerCase() === "email" ||
                 header.toLowerCase() === "e-mail" ||
                 header.toLowerCase() === "subscriber") &&
-              line[idx].includes("@")
+              line[idx]?.includes("@")
             ) {
               aggr["email"] = line[idx];
             }
@@ -109,16 +110,17 @@ const ArtistSubscriberUploadData: React.FC<{
           },
           {} as { email: string; name: string }
         );
-        return obj;
-      }
-    });
+      });
 
-    setUploadedUsers(
-      uniqBy(
-        newData.filter((data) => !!data.email),
-        "email"
-      )
-    );
+      setUploadedUsers(
+        uniqBy(
+          newData.filter((data) => !!data.email),
+          "email"
+        )
+      );
+    } catch {
+      snackbar(t("somethingWentWrongUploadingEmails"), { type: "warning" });
+    }
   };
 
   const uploadSubscriberData = React.useCallback(
@@ -268,7 +270,10 @@ const ArtistSubscriberUploadData: React.FC<{
               >
                 {t("fileUploadDescription")}
               </p>
-              <CSVReader onUploadAccepted={processData}>
+              <CSVReader
+                onUploadAccepted={processData}
+                config={{ skipEmptyLines: "greedy" }}
+              >
                 {({
                   getRootProps,
                   acceptedFile,
