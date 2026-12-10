@@ -260,8 +260,8 @@ const catalogueRoute = reactRouterParameters({
 });
 
 /**
- * Lumen Tide's releases page with "Purchase entire catalogue for $24.00" under
- * the four releases. Clicking it leaves the button spinning, since Stripe
+ * Lumen Tide's releases page with the "Full catalogue · $24.00" line under
+ * the four releases. Clicking Buy leaves the button spinning, since Stripe
  * checkout can't run in Storybook: cut the recording there.
  */
 export const BuyEntireCatalogue: Story = {

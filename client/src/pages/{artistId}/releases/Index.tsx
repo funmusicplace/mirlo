@@ -79,15 +79,7 @@ const Index: React.FC = () => {
           </TrackgroupGrid>
         </>
       )}
-      <div
-        className={css`
-          margin-top: 2rem;
-          display: flex;
-          justify-content: center;
-        `}
-      >
-        <PurchaseCatalogueButton artist={artist} />
-      </div>
+      <PurchaseCatalogueButton artist={artist} />
     </div>
   );
 };

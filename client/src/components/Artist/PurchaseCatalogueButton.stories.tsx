@@ -18,7 +18,7 @@ const ARTIST: Artist = {
 };
 
 /**
- * "Purchase entire catalogue" on an artist's releases page. Clicking it
+ * The "Full catalogue" line under an artist's releases. Clicking Buy
  * quotes the catalogue at its floor price and opens the payment modal;
  * nothing is charged or created with Stripe until the buyer pays.
  */
@@ -49,7 +49,7 @@ export const OpensCheckout: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: /Purchase entire catalogue/ })
+      await canvas.findByRole("button", { name: /Buy the full catalogue/ })
     );
     await expect(
       await within(document.body).findByRole("button", {

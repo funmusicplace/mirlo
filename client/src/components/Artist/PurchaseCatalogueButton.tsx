@@ -32,9 +32,8 @@ const PurchaseCatalogueButton: React.FC<{ artist: Artist }> = ({ artist }) => {
   }
 
   const currency = artist.user.currency ?? "usd";
-  const title = t("purchaseEntireCatalogue", {
-    amount: moneyDisplay({ amount: floorPrice / 100, currency }),
-  });
+  const amount = moneyDisplay({ amount: floorPrice / 100, currency });
+  const title = t("purchaseEntireCatalogue", { amount });
 
   const completePath = (buyerEmail?: string) =>
     buildCheckoutCompletePath(artist, {
@@ -43,15 +42,21 @@ const PurchaseCatalogueButton: React.FC<{ artist: Artist }> = ({ artist }) => {
     });
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span>
+        <strong>{t("fullCatalogue")}</strong>
+        {" · "}
+        {amount}
+      </span>
       <ArtistButton
-        size="big"
-        wrap
+        variant="outlined"
+        size="compact"
         type="button"
         isLoading={isLoading}
         onClick={purchaseCatalogue}
+        aria-label={t("buyFullCatalogueLabel", { amount })}
       >
-        {title}
+        {t("buyFullCatalogue")}
       </ArtistButton>
       <PurchaseModal
         onClose={reset}
