@@ -72,7 +72,7 @@ const EditorActions: React.FC<{
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const isLastStep = step === STEPS.length - 1;
   return (
-    <div className="sticky bottom-0 z-10 flex w-full flex-wrap items-center justify-between gap-3 border-t border-(--mi-tint-x-color) bg-(--mi-background-color) py-3">
+    <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-(--mi-tint-x-color) bg-(--mi-background-color) p-3 shadow-md">
       <div className="flex flex-wrap gap-2">
         {step > 0 && (
           <Button
@@ -254,6 +254,17 @@ const YearGridEditorForm: React.FC<
                 onDescriptionChange={setDescription}
               />
             )}
+            <EditorActions
+              step={step}
+              keptCount={keptIds.length}
+              onStep={setStep}
+              isPublished={isPublished}
+              canSave={!isSaving && hasSupported}
+              canPublish={keptCandidates.length > 0}
+              onSave={onSave}
+              profileSlug={profile.urlSlug}
+              year={year}
+            />
           </div>
           <aside
             aria-label={t("preview")}
@@ -279,17 +290,6 @@ const YearGridEditorForm: React.FC<
           </aside>
         </div>
       </SideNavLayout>
-      <EditorActions
-        step={step}
-        keptCount={keptIds.length}
-        onStep={setStep}
-        isPublished={isPublished}
-        canSave={!isSaving && hasSupported}
-        canPublish={keptCandidates.length > 0}
-        onSave={onSave}
-        profileSlug={profile.urlSlug}
-        year={year}
-      />
     </div>
   );
 };

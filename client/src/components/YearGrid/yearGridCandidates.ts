@@ -15,20 +15,23 @@ export type SortKey = "mostPlayed" | "firstFound" | "mostRecent";
 
 export const SORT_KEYS: SortKey[] = ["mostPlayed", "firstFound", "mostRecent"];
 
-export type SourceFilter = "all" | "bought" | "played" | "downloaded";
-
-export const SOURCE_FILTERS: SourceFilter[] = [
-  "all",
-  "bought",
-  "played",
-  "downloaded",
-];
+export type SourceFilter =
+  | "all"
+  | "bought"
+  | "played"
+  | "downloaded"
+  | "subscribed"
+  | "tipped"
+  | "pledged";
 
 const filterSources: Record<SourceFilter, SupportSource[] | null> = {
   all: null,
   bought: ["purchase", "merch"],
   played: ["play"],
   downloaded: ["download"],
+  subscribed: ["subscription"],
+  tipped: ["tip"],
+  pledged: ["pledge"],
 };
 
 export const filterCandidates = (
@@ -40,6 +43,12 @@ export const filterCandidates = (
     ? candidates.filter((c) => intersection(c.sources, sources).length > 0)
     : candidates;
 };
+
+export const availableFilters = (candidates: Candidate[]): SourceFilter[] =>
+  (Object.keys(filterSources) as SourceFilter[]).filter(
+    (filter) =>
+      filter === "all" || filterCandidates(candidates, filter).length > 0
+  );
 
 export const candidatesFor = (
   supported: SupportedProfile[],
