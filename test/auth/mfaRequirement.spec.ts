@@ -55,7 +55,7 @@ describe("auth/mfa/requirement", () => {
     assert.equal(after.body.result.canDecideRequirement, false);
   });
 
-  it("records a yes and keeps the admin unverified", async () => {
+  it("leaves an unchanged requirement alone without verifying", async () => {
     await createSiteSettings();
     const { accessToken } = await createUnverifiedAdmin();
 
@@ -67,20 +67,19 @@ describe("auth/mfa/requirement", () => {
       .get("mfa")
       .set("Cookie", [`jwt=${accessToken}`]);
     assert.equal(status.body.result.verified, false);
-    assert.equal(status.body.result.canDecideRequirement, false);
+    assert.equal(status.body.result.canDecideRequirement, true);
   });
 
-  it("refuses an unverified opt-out once the question was answered", async () => {
+  it("accepts a second no after another admin already opted out", async () => {
     await createSiteSettings();
-    await prisma.settings.updateMany({
-      data: { adminSecondFactorRequired: true },
-    });
-    const { accessToken } = await createUnverifiedAdmin();
+    const { accessToken: first } = await createUnverifiedAdmin();
+    const { accessToken: second } = await createUnverifiedAdmin(
+      "second-admin@test.com"
+    );
 
-    const response = await setRequirement(accessToken, false);
-    assert.equal(response.status, 403);
-    assert.equal(response.body.code, "second_factor_required");
-    assert.equal(await storedRequirement(), true);
+    assert.equal((await setRequirement(first, false)).status, 200);
+    assert.equal((await setRequirement(second, false)).status, 200);
+    assert.equal(await storedRequirement(), false);
   });
 
   it("refuses an unverified opt-out once any admin has a second factor", async () => {
@@ -99,7 +98,7 @@ describe("auth/mfa/requirement", () => {
 
     const response = await setRequirement(accessToken, false);
     assert.equal(response.status, 403);
-    assert.equal(await storedRequirement(), null);
+    assert.equal(await storedRequirement(), true);
   });
 
   it("lets a verified admin turn the requirement off and back on", async () => {
@@ -124,6 +123,6 @@ describe("auth/mfa/requirement", () => {
 
     const { accessToken } = await createUnverifiedAdmin();
     assert.equal((await setRequirement(accessToken, "no")).status, 400);
-    assert.equal(await storedRequirement(), null);
+    assert.equal(await storedRequirement(), true);
   });
 });

@@ -98,6 +98,18 @@ describe("AdminOnly", () => {
     );
   });
 
+  test("goes to set up a second factor on yes without saving anything", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.mocked(get).mockResolvedValue(status({ canDecideRequirement: true }));
+    renderAdminOnly();
+
+    await userEvent.click(await screen.findByText("requireSecondFactor"));
+
+    expect(screen.getByText("gateIntroSetup")).toBeInTheDocument();
+    expect(screen.queryByText("requirementTitle")).not.toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+  });
+
   test("warns and disables security keys where the browser can't use them", async () => {
     authState.user = { isAdmin: false, needsAdminVerification: true };
     vi.stubGlobal("PublicKeyCredential", undefined);

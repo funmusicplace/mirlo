@@ -9,8 +9,8 @@ import {
   replaceRecoveryCodes,
 } from "../../../utils/mfa/recoveryCodes";
 import {
-  anyAdminHasSecondFactor,
-  getAdminSecondFactorRequirement,
+  canDecideAdminSecondFactorRequirement,
+  isAdminSecondFactorRequired,
 } from "../../../utils/mfa/requirement";
 import { secondFactorVerifiedUntil } from "../../../utils/mfa/session";
 import { relyingParty } from "../../../utils/mfa/webauthn";
@@ -35,13 +35,13 @@ router.use(siteUserAuthenticated);
 router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const account = await loadAdminAccount(req);
-    const requirement = await getAdminSecondFactorRequirement();
+    const secondFactorRequired = await isAdminSecondFactorRequired();
     res.json({
       result: {
         verified: !!req.user?.isAdmin,
-        secondFactorRequired: requirement !== false,
+        secondFactorRequired,
         canDecideRequirement:
-          requirement === null && !(await anyAdminHasSecondFactor()),
+          await canDecideAdminSecondFactorRequirement(secondFactorRequired),
         webauthnOrigin: (await relyingParty()).origin,
         verifiedUntil: secondFactorVerifiedUntil(req.user?.mfaAt),
         hasFactors: factorCount(account) > 0,
@@ -117,18 +117,18 @@ router.put(
           description: "required must be true or false",
         });
       }
-      const isVerified = !!req.user?.isAdmin;
-      if (!isVerified && (await anyAdminHasSecondFactor())) {
+      const current =
+        (await getSiteSettings()).adminSecondFactorRequired ?? true;
+      if (current === required) {
+        res.json({ result: { required } });
+        return;
+      }
+      if (!(await canDecideAdminSecondFactorRequirement(current))) {
         assertVerified(req);
       }
-      await getSiteSettings();
-      const { count } = await prisma.settings.updateMany({
-        where: isVerified ? {} : { adminSecondFactorRequired: null },
+      await prisma.settings.updateMany({
         data: { adminSecondFactorRequired: required },
       });
-      if (count === 0) {
-        assertVerified(req);
-      }
       await sendSecurityAlert(
         req,
         required ? "adminSecondFactorRequired" : "adminSecondFactorNotRequired",

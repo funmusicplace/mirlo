@@ -33,7 +33,6 @@ async function main() {
     data: { setupCompletedAt: new Date() },
   });
   await prisma.settings.updateMany({
-    where: { adminSecondFactorRequired: null },
     data: { adminSecondFactorRequired: false },
   });
 

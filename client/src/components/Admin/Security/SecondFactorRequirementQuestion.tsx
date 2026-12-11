@@ -5,18 +5,17 @@ import { useTranslation } from "react-i18next";
 
 import { useMfaErrorHandler } from "./useMfaErrorHandler";
 
-const SecondFactorRequirementQuestion: React.FC = () => {
+const SecondFactorRequirementQuestion: React.FC<{
+  onRequire: () => void;
+}> = ({ onRequire }) => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
   const onError = useMfaErrorHandler();
-  const {
-    mutateAsync: setRequirement,
-    isPending,
-    variables,
-  } = useSetSecondFactorRequirementMutation();
+  const { mutateAsync: setRequirement, isPending } =
+    useSetSecondFactorRequirementMutation();
 
-  const choose = async (required: boolean) => {
+  const dontRequire = async () => {
     try {
-      await setRequirement(required);
+      await setRequirement(false);
     } catch (e) {
       onError(e);
     }
@@ -31,8 +30,7 @@ const SecondFactorRequirementQuestion: React.FC = () => {
         <Button
           type="button"
           buttonRole="primary"
-          onClick={() => choose(true)}
-          isLoading={isPending && variables === true}
+          onClick={onRequire}
           disabled={isPending}
         >
           {t("requireSecondFactor")}
@@ -40,8 +38,8 @@ const SecondFactorRequirementQuestion: React.FC = () => {
         <Button
           type="button"
           variant="outlined"
-          onClick={() => choose(false)}
-          isLoading={isPending && variables === false}
+          onClick={dontRequire}
+          isLoading={isPending}
           disabled={isPending}
         >
           {t("dontRequireSecondFactor")}
