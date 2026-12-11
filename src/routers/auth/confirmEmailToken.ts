@@ -2,6 +2,7 @@ import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
 import logger from "../../logger";
+import { subscribeUserToInstanceProfile } from "../../utils/artist";
 import { AppError } from "../../utils/error";
 
 import { setTokens } from "./utils";
@@ -95,6 +96,10 @@ const confirmEmailToken = async (
         tokenVersion: true,
       },
     });
+
+    if (user.receiveMailingList) {
+      await subscribeUserToInstanceProfile(user);
+    }
 
     setTokens(res, updatedUser);
 

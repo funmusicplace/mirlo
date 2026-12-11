@@ -3,7 +3,6 @@ import { NextFunction, Request, Response } from "express";
 import { omit } from "lodash";
 
 import logger from "../../logger";
-import { subscribeUserToProfile } from "../../utils/artist";
 import { hasTranslation } from "../../utils/emailTranslation";
 import { AppError } from "../../utils/error";
 import { getSiteSettings } from "../../utils/settings";
@@ -153,30 +152,6 @@ const signup = async (req: Request, res: Response, next: NextFunction) => {
           },
         });
       }
-      if (receiveMailingList) {
-        const settings = await prisma.settings.findFirst();
-        if (
-          settings?.settings?.instanceCustomization?.artistId &&
-          Number.isFinite(
-            Number(settings.settings.instanceCustomization.artistId)
-          )
-        ) {
-          const artist = await prisma.profile.findFirst({
-            where: {
-              id:
-                Number(settings.settings.instanceCustomization.artistId) || -1,
-            },
-            include: {
-              user: true,
-              subscriptionTiers: true,
-            },
-          });
-          if (artist) {
-            await subscribeUserToProfile(artist, result);
-          }
-        }
-      }
-
       await sendVerificationEmail({
         user: result,
         clientId: client.id,
