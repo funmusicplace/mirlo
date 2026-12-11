@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  availableFilters,
   candidatesFor,
   filterCandidates,
   groupByMonth,
@@ -91,12 +92,28 @@ describe("yearGridCandidates", () => {
       withSources(2, ["play"]),
       withSources(3, ["download", "free"]),
       withSources(4, ["favorite"]),
+      withSources(5, ["subscription", "tip"]),
+      withSources(6, ["pledge"]),
     ];
     const ids = (filter: Parameters<typeof filterCandidates>[1]) =>
       filterCandidates(candidates, filter).map((c) => c.id);
-    expect(ids("all")).toEqual([1, 2, 3, 4]);
+    expect(ids("all")).toEqual([1, 2, 3, 4, 5, 6]);
     expect(ids("bought")).toEqual([1]);
     expect(ids("played")).toEqual([1, 2]);
     expect(ids("downloaded")).toEqual([3]);
+    expect(ids("subscribed")).toEqual([5]);
+    expect(ids("tipped")).toEqual([5]);
+    expect(ids("pledged")).toEqual([6]);
+  });
+
+  test("offers only the filters something matches", () => {
+    const withSources = (id: number, sources: SupportSource[]) =>
+      ({ id, sources }) as Candidate;
+    expect(
+      availableFilters([
+        withSources(1, ["purchase", "play"]),
+        withSources(2, ["favorite"]),
+      ])
+    ).toEqual(["all", "bought", "played"]);
   });
 });

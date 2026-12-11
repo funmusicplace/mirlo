@@ -128,7 +128,7 @@ const YearGridCard: React.FC<{
 
   return (
     <figure
-      className={`@container m-0 flex aspect-9/16 flex-col overflow-hidden bg-(--mi-background-color) text-(--mi-text-color) ${wide("lg:aspect-40/21 lg:flex-row lg:gap-[4cqw] lg:p-[5cqw]")} ${className ?? ""}`}
+      className={`@container m-0 flex aspect-9/16 flex-col overflow-hidden bg-(--mi-background-color) text-(--mi-text-color) ${wide("lg:aspect-40/21 lg:flex-row lg:gap-[3cqw] lg:p-[2.5cqw]")} ${className ?? ""}`}
     >
       <figcaption
         className={`flex h-1/4 flex-col justify-center gap-[2cqw] px-[6cqw] ${wide("lg:h-full lg:min-w-0 lg:flex-1 lg:justify-start lg:px-0")}`}

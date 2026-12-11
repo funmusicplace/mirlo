@@ -1,5 +1,5 @@
 import Button from "components/common/Button";
-import SegmentedRadioGroup from "components/common/SegmentedRadioGroup";
+import FilterGroup from "components/Profile/UserNotificationFeed/FilterGroup";
 import { formatDate } from "components/TrackGroup/ReleaseDate";
 import { uniq, upperFirst } from "lodash";
 import { useInstanceSettings } from "queries/instanceSettings";
@@ -8,11 +8,11 @@ import { useTranslation } from "react-i18next";
 import { FaCheck } from "react-icons/fa";
 
 import {
+  availableFilters,
   Candidate,
   filterCandidates,
   groupByMonth,
   MAX_GRID_ITEMS,
-  SOURCE_FILTERS,
   SourceFilter,
 } from "./yearGridCandidates";
 
@@ -88,7 +88,9 @@ const LookBackStep: React.FC<{
 }> = ({ year, candidates, kept, onToggle, onKeepAll }) => {
   const { t, i18n } = useTranslation("translation", { keyPrefix: "yearGrid" });
   const [filter, setFilter] = React.useState<SourceFilter>("all");
-  const groups = groupByMonth(filterCandidates(candidates, filter));
+  const filters = availableFilters(candidates);
+  const activeFilter = filters.includes(filter) ? filter : "all";
+  const groups = groupByMonth(filterCandidates(candidates, activeFilter));
   const monthName = (month: number) =>
     formatDate({
       date: new Date(Date.UTC(year, month)).toISOString(),
@@ -103,21 +105,19 @@ const LookBackStep: React.FC<{
   return (
     <div className="flex flex-col gap-6">
       <p className="m-0">{t("lookBackIntro", { year })}</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <span id="year-grid-filter">{t("filterLabel")}</span>
-        <SegmentedRadioGroup<SourceFilter>
+      {filters.length > 1 && (
+        <FilterGroup
+          legend={t("filterLabel")}
           name="year-grid-filter"
-          idPrefix="year-grid-filter"
-          ariaLabelledBy="year-grid-filter"
-          size="compact"
-          value={filter}
-          onChange={setFilter}
-          options={SOURCE_FILTERS.map((value) => ({
+          options={filters.map((value) => ({
             value,
             label: t(`filter${upperFirst(value)}`),
           }))}
+          value={activeFilter}
+          onChange={(value) => setFilter(value as SourceFilter)}
+          noMargin
         />
-      </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -143,7 +143,6 @@ const LookBackStep: React.FC<{
           {t("clear")}
         </Button>
       </div>
-      {groups.length === 0 && <p className="m-0">{t("filterEmpty")}</p>}
       <div className="flex flex-wrap gap-x-8 gap-y-6">
         {groups.map((group) => (
           <section key={group.month} className="max-w-full">

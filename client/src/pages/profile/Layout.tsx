@@ -6,10 +6,11 @@ import WidthContainer from "components/common/WidthContainer";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink, Outlet } from "react-router-dom";
+import { currentGridYear } from "utils/currentGridYear";
 
 const Layout: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "profile" });
-  const year = new Date().getUTCFullYear();
+  const year = currentGridYear();
 
   return (
     <>

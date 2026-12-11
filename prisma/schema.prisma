@@ -1067,6 +1067,7 @@ model TrackGroupDownload {
   createdAt    DateTime   @default(now())
 
   @@index([trackGroupId, createdAt])
+  @@index([userId, createdAt])
 }
 
 enum CatalogExportState {

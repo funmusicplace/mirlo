@@ -17,6 +17,7 @@ import { FaArrowRight, FaTimes } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { useSnackbar } from "state/SnackbarContext";
 import { getArtistManageUrl } from "utils/artist";
+import { currentGridYear } from "utils/currentGridYear";
 
 const Menu = forwardRef<
   HTMLDialogElement,
@@ -113,7 +114,7 @@ const Menu = forwardRef<
                   <li>
                     <MenuLink
                       onClick={onClose}
-                      to={`/${listenerProfile.urlSlug}/${new Date().getUTCFullYear()}`}
+                      to={`/${listenerProfile.urlSlug}/${currentGridYear()}`}
                     >
                       {t("yourProfile")}
                     </MenuLink>
