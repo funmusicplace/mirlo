@@ -39,6 +39,7 @@ model Settings {
   cookiePolicy                 String?
   defconLevel                  Int?          @default(0) // 0 = normal, 1 = low, 2 = medium, 3 = high
   setupCompletedAt             DateTime?
+  adminSecondFactorRequired    Boolean?
   logoId                       String?       @unique @db.Uuid
   logo                         InstanceLogo? @relation("logo", fields: [logoId], references: [id], onDelete: SetNull)
   mobileLogoId                 String?       @unique @db.Uuid

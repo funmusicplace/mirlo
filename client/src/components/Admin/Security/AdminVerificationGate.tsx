@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 import AddAuthenticatorApp from "./AddAuthenticatorApp";
 import AddSecurityKey from "./AddSecurityKey";
+import SecondFactorRequirementQuestion from "./SecondFactorRequirementQuestion";
 import VerifySecondFactor from "./VerifySecondFactor";
 
 const AdminVerificationGate: React.FC<{
@@ -20,10 +21,14 @@ const AdminVerificationGate: React.FC<{
       <div className="flex flex-col gap-6 py-8">
         <h1>{t("gateTitle")}</h1>
         {isLoading && <LoadingSpinner />}
-        {status && !status.hasFactors && (
+        {status?.canDecideRequirement && <SecondFactorRequirementQuestion />}
+        {status && !status.canDecideRequirement && !status.hasFactors && (
           <>
             <p>{t("gateIntroSetup")}</p>
-            <AddSecurityKey onRecoveryCodes={onRecoveryCodes} />
+            <AddSecurityKey
+              expectedOrigin={status.webauthnOrigin}
+              onRecoveryCodes={onRecoveryCodes}
+            />
             <AddAuthenticatorApp onRecoveryCodes={onRecoveryCodes} />
           </>
         )}

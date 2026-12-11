@@ -25,6 +25,11 @@ export const PageMarkdownWrapper = styled.div`
     margin-bottom: 0.5rem;
   }
 
+  h3 {
+    font-size: 1.5rem;
+    font-weight: bold;
+  }
+
   p {
     line-height: 1.75;
     margin-bottom: 1rem;

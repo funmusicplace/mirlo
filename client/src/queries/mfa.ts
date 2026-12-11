@@ -22,6 +22,9 @@ export type SecurityKey = {
 
 export type MfaStatus = {
   verified: boolean;
+  secondFactorRequired: boolean;
+  canDecideRequirement: boolean;
+  webauthnOrigin: string;
   verifiedUntil: string | null;
   hasFactors: boolean;
   totpEnabled: boolean;
@@ -63,6 +66,17 @@ function useMfaMutation<V, R>(mutationFn: (variables: V) => Promise<R>) {
         predicate: (query) => query.queryKey.includes(QUERY_KEY_AUTH),
       }),
   });
+}
+
+export function useSetSecondFactorRequirementMutation() {
+  return useMfaMutation((required: boolean) =>
+    api
+      .put<
+        { required: boolean },
+        { result: { required: boolean } }
+      >("auth/mfa/requirement", { required })
+      .then((r) => r.result)
+  );
 }
 
 export type SecurityKeyKind = "securityKey" | "passkey";

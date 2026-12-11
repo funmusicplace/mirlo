@@ -12,6 +12,7 @@ import {
   whereForAllProfilesUserCanEdit,
 } from "../utils/artist";
 import { AppError } from "../utils/error";
+import { isAdminSecondFactorRequired } from "../utils/mfa/requirement";
 import { isSecondFactorFresh } from "../utils/mfa/session";
 import {
   doesMerchBelongToUser,
@@ -80,7 +81,10 @@ passport.use(
       }
       return done(null, {
         ...jwtPayload,
-        isAdmin: foundUser.isAdmin && isSecondFactorFresh(jwtPayload.mfaAt),
+        isAdmin:
+          foundUser.isAdmin &&
+          (isSecondFactorFresh(jwtPayload.mfaAt) ||
+            !(await isAdminSecondFactorRequired())),
         isLabelAccount: foundUser?.isLabelAccount,
         canCreateArtists: foundUser?.canCreateArtists,
         language: foundUser?.language,

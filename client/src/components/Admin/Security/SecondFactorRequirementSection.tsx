@@ -1,0 +1,45 @@
+import { Toggle } from "components/common/Toggle";
+import { useSetSecondFactorRequirementMutation } from "queries/mfa";
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { useConfirm } from "utils/useConfirm";
+
+import { useMfaErrorHandler } from "./useMfaErrorHandler";
+
+const SecondFactorRequirementSection: React.FC<{ required: boolean }> = ({
+  required,
+}) => {
+  const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
+  const { ask } = useConfirm();
+  const onError = useMfaErrorHandler();
+  const { mutateAsync: setRequirement } =
+    useSetSecondFactorRequirementMutation();
+  const [toggled, setToggled] = React.useState(required);
+
+  React.useEffect(() => {
+    setToggled(required);
+  }, [required]);
+
+  const onToggle = async (next: boolean) => {
+    setToggled(next);
+    if (!next && !(await ask(t("confirmTurnOffRequirement")))) {
+      setToggled(required);
+      return;
+    }
+    try {
+      await setRequirement(next);
+    } catch (e) {
+      setToggled(required);
+      onError(e);
+    }
+  };
+
+  return (
+    <>
+      <Toggle label={t("requireToggle")} toggled={toggled} onClick={onToggle} />
+      <p>{required ? t("requirementOn") : t("requirementOff")}</p>
+    </>
+  );
+};
+
+export default SecondFactorRequirementSection;

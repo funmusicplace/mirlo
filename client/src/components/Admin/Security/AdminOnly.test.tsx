@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { get, post } from "queries/fetch/fetchWrapper";
+import { get, post, put } from "queries/fetch/fetchWrapper";
 import React from "react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -20,6 +20,7 @@ vi.mock("@simplewebauthn/browser", () => ({
 vi.mock("queries/fetch/fetchWrapper", () => ({
   get: vi.fn(),
   post: vi.fn(),
+  put: vi.fn(),
   del: vi.fn(),
 }));
 
@@ -38,6 +39,9 @@ import AdminOnly from "./AdminOnly";
 const status = (overrides: object) => ({
   result: {
     verified: false,
+    secondFactorRequired: true,
+    canDecideRequirement: false,
+    webauthnOrigin: window.location.origin,
     verifiedUntil: null,
     hasFactors: false,
     totpEnabled: false,
@@ -64,6 +68,62 @@ describe("AdminOnly", () => {
   beforeEach(() => {
     vi.mocked(get).mockReset();
     vi.mocked(post).mockReset();
+    vi.mocked(put).mockReset();
+    Object.defineProperty(window, "isSecureContext", {
+      value: true,
+      configurable: true,
+    });
+    vi.stubGlobal("PublicKeyCredential", class {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("asks whether to require a second factor before anyone has one", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.mocked(get).mockResolvedValue(status({ canDecideRequirement: true }));
+    vi.mocked(put).mockResolvedValue({ result: { required: false } });
+    renderAdminOnly();
+
+    expect(await screen.findByText("requirementTitle")).toBeInTheDocument();
+    expect(screen.queryByText("gateIntroSetup")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("dontRequireSecondFactor"));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith("auth/mfa/requirement", {
+        required: false,
+      })
+    );
+  });
+
+  test("warns and disables security keys where the browser can't use them", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.stubGlobal("PublicKeyCredential", undefined);
+    vi.mocked(get).mockResolvedValue(status({}));
+    renderAdminOnly();
+
+    expect(await screen.findByText("webauthnUnavailable")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("securityKeyName"), "My key");
+    expect(screen.getByText("addSecurityKey").closest("button")).toBeDisabled();
+    expect(
+      screen.getByText("useAuthenticatorApp").closest("button")
+    ).toBeEnabled();
+  });
+
+  test("warns when the page isn't on the origin the server expects", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.mocked(get).mockResolvedValue(
+      status({ webauthnOrigin: "https://mirlo.example" })
+    );
+    renderAdminOnly();
+
+    expect(
+      await screen.findByText("webauthnOriginMismatch")
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("securityKeyName"), "My key");
+    expect(screen.getByText("addSecurityKey").closest("button")).toBeEnabled();
   });
 
   test("shows the admin tools once the session is verified", () => {
