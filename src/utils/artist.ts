@@ -455,6 +455,23 @@ export const subscribeUserToProfile = async (
   return subscriptions;
 };
 
+export const subscribeUserToInstanceProfile = async (user: { id: number }) => {
+  const settings = await getSiteSettings();
+  const instanceProfileId = Number(
+    settings.settings?.instanceCustomization?.artistId
+  );
+  if (!instanceProfileId) {
+    return;
+  }
+  const profile = await prisma.profile.findFirst({
+    where: { id: instanceProfileId },
+    include: { user: true, subscriptionTiers: true },
+  });
+  if (profile) {
+    await subscribeUserToProfile(profile, user);
+  }
+};
+
 export const deleteProfile = async (userId: number, profileId: number) => {
   await prisma.profile.update({
     where: {
