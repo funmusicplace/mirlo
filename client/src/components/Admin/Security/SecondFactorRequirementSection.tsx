@@ -22,7 +22,10 @@ const SecondFactorRequirementSection: React.FC<{ required: boolean }> = ({
 
   const onToggle = async (next: boolean) => {
     setToggled(next);
-    if (!next && !(await ask(t("confirmTurnOffRequirement")))) {
+    const confirmation = next
+      ? t("confirmTurnOnRequirement")
+      : t("confirmTurnOffRequirement");
+    if (!(await ask(confirmation))) {
       setToggled(required);
       return;
     }

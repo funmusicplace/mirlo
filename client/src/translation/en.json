@@ -3424,6 +3424,7 @@
     "requirementOn": "Admins must verify with a second factor before using admin tools.",
     "requirementOff": "Admins can use admin tools with just their password. Anyone who gets an admin's password can change this server's settings.",
     "requireToggle": "Require two-factor authentication for admins",
+    "confirmTurnOnRequirement": "If you don't have two-factor authentication set up, you'll be asked to set it up after turning this on. Turn on the requirement?",
     "confirmTurnOffRequirement": "Admins will be able to use admin tools with just their password. Turn off the requirement?",
     "webauthnUnavailable": "This browser can't use security keys or passkeys here. They only work over https or on localhost. Use an authenticator app instead.",
     "webauthnOriginMismatch": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so adding one will probably fail. Open the site at {{expected}}, or have whoever runs the server update it with the setup:client script. An authenticator app works either way."
