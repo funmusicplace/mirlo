@@ -42,7 +42,10 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
         secondFactorRequired,
         canDecideRequirement:
           await canDecideAdminSecondFactorRequirement(secondFactorRequired),
-        webauthnOrigin: (await relyingParty()).origin,
+        webauthnOrigin: await relyingParty().then(
+          ({ origin }) => origin,
+          () => null
+        ),
         verifiedUntil: secondFactorVerifiedUntil(req.user?.mfaAt),
         hasFactors: factorCount(account) > 0,
         totpEnabled: !!account.totpSecret,

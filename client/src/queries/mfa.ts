@@ -24,7 +24,7 @@ export type MfaStatus = {
   verified: boolean;
   secondFactorRequired: boolean;
   canDecideRequirement: boolean;
-  webauthnOrigin: string;
+  webauthnOrigin: string | null;
   verifiedUntil: string | null;
   hasFactors: boolean;
   totpEnabled: boolean;

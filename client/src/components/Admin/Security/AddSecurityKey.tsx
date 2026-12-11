@@ -16,7 +16,7 @@ import SecurityKeySupportWarning, {
 } from "./SecurityKeySupportWarning";
 
 const AddSecurityKey: React.FC<{
-  expectedOrigin: string;
+  expectedOrigin: string | null;
   onRecoveryCodes: (codes: string[]) => void;
 }> = ({ expectedOrigin, onRecoveryCodes }) => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });

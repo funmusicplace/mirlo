@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 export const isWebAuthnAvailable = () =>
   window.isSecureContext && typeof window.PublicKeyCredential === "function";
 
-const SecurityKeySupportWarning: React.FC<{ expectedOrigin: string }> = ({
-  expectedOrigin,
-}) => {
+const SecurityKeySupportWarning: React.FC<{
+  expectedOrigin: string | null;
+}> = ({ expectedOrigin }) => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
   const actualOrigin = window.location.origin;
 

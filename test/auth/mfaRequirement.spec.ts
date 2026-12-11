@@ -4,6 +4,7 @@ import prisma from "@mirlo/prisma";
 import request from "supertest";
 
 import { buildTokens } from "../../src/routers/auth/utils";
+import { getClient } from "../../src/utils/getClient";
 import { clearTables, createSiteSettings, createUser } from "../utils";
 
 const authRequestApp = request(`${process.env.API_DOMAIN}/auth/`);
@@ -124,5 +125,21 @@ describe("auth/mfa/requirement", () => {
     const { accessToken } = await createUnverifiedAdmin();
     assert.equal((await setRequirement(accessToken, "no")).status, 400);
     assert.equal(await storedRequirement(), true);
+  });
+
+  it("still serves the status when the site address has no scheme", async () => {
+    await createSiteSettings();
+    const { accessToken } = await createUnverifiedAdmin();
+    const client = await getClient();
+    await prisma.client.update({
+      where: { id: client.id },
+      data: { applicationUrl: "mirlo.example" },
+    });
+
+    const status = await authRequestApp
+      .get("mfa")
+      .set("Cookie", [`jwt=${accessToken}`]);
+    assert.equal(status.status, 200);
+    assert.equal(status.body.result.webauthnOrigin, null);
   });
 });
