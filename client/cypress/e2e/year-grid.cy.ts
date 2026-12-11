@@ -58,7 +58,14 @@ describe("year grid", () => {
   });
 
   it("sets up a listener profile, then sorts and publishes the grid", () => {
-    cy.visit(`/profile/year/${year}`);
+    cy.visit(`/profile/year/${year}`, {
+      onBeforeLoad(win) {
+        win.localStorage.setItem(
+          "nomadState",
+          JSON.stringify({ cookieDisclaimerRead: true })
+        );
+      },
+    });
 
     cy.findByRole("heading", { name: "Create your listener profile" }).should(
       "be.visible"
@@ -87,7 +94,7 @@ describe("year grid", () => {
 
     cy.findByRole("button", { name: /3\. Sum it up/ }).click();
     cy.findByRole("button", { name: "Publish" }).click();
-    cy.findByText("Your grid is live.").should("be.visible");
+    cy.findByRole("link", { name: "See it" }).should("be.visible");
   });
 
   it("shows the published grid on the public page", () => {
