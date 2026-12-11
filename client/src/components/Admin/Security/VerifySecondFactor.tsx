@@ -13,6 +13,7 @@ import { FaKey } from "react-icons/fa";
 import { useSnackbar } from "state/SnackbarContext";
 
 import CodeForm from "./CodeForm";
+import SecurityKeySupportWarning from "./SecurityKeySupportWarning";
 
 const VerifySecondFactor: React.FC<{ status: MfaStatus }> = ({ status }) => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
@@ -64,7 +65,8 @@ const VerifySecondFactor: React.FC<{ status: MfaStatus }> = ({ status }) => {
   return (
     <div className="flex flex-col gap-6">
       {status.securityKeys.length > 0 && (
-        <div>
+        <div className="flex flex-col gap-2">
+          <SecurityKeySupportWarning expectedOrigin={status.webauthnOrigin} />
           <Button
             type="button"
             buttonRole="primary"
