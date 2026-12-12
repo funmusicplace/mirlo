@@ -10,6 +10,7 @@ export const ARTIST_EXAMPLE: Artist = {
   subscriptionTiers: [],
   merch: [],
   activityPub: false,
+  apActorUrl: "http://localhost:3000/v1/ap/profiles/1",
   federatedStreaming: false,
   type: "ARTIST",
 };

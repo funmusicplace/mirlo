@@ -4,8 +4,7 @@ import { matchRoute, splitPathIntoSegments } from "../parseIndex/routeMatcher";
 import { whereForVisibleProfile } from "../utils/artist";
 import { trackGroupPublishedObject } from "../utils/trackGroup";
 
-const apArtistUrl = (artistSlug: string) =>
-  `${process.env.API_DOMAIN}/v1/ap/artists/${encodeURIComponent(artistSlug)}`;
+import { apActorUrl } from "./utils";
 
 export const findActivityPubAlternate = async (
   pathname: string
@@ -25,9 +24,9 @@ export const findActivityPubAlternate = async (
     case "profile": {
       const artist = await prisma.profile.findFirst({
         where: profileWhere,
-        select: { urlSlug: true },
+        select: { id: true, apIdentifier: true },
       });
-      return artist ? apArtistUrl(artist.urlSlug) : null;
+      return artist ? apActorUrl(artist) : null;
     }
     case "post": {
       const post = await prisma.post.findFirst({
@@ -45,9 +44,14 @@ export const findActivityPubAlternate = async (
           publishedAt: { lte: new Date() },
           profile: profileWhere,
         },
-        select: { id: true },
+        select: {
+          id: true,
+          profile: { select: { id: true, apIdentifier: true } },
+        },
       });
-      return post ? `${apArtistUrl(artistSlug)}/posts/${post.id}` : null;
+      return post?.profile
+        ? `${apActorUrl(post.profile)}/posts/${post.id}`
+        : null;
     }
     case "album": {
       const trackGroup = await prisma.trackGroup.findFirst({
@@ -57,10 +61,13 @@ export const findActivityPubAlternate = async (
           adminEnabled: true,
           profile: profileWhere,
         },
-        select: { id: true },
+        select: {
+          id: true,
+          profile: { select: { id: true, apIdentifier: true } },
+        },
       });
       return trackGroup
-        ? `${apArtistUrl(artistSlug)}/releases/${trackGroup.id}`
+        ? `${apActorUrl(trackGroup.profile)}/releases/${trackGroup.id}`
         : null;
     }
     default:

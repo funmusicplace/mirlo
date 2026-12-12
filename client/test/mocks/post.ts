@@ -21,6 +21,7 @@ export const POST_EXAMPLE: Post = {
     subscriptionTiers: [],
     merch: [],
     activityPub: false,
+    apActorUrl: "http://localhost:3000/v1/ap/profiles/1",
     federatedStreaming: false,
     type: "ARTIST",
   },

@@ -78,7 +78,7 @@ describe("sending to ActivityPub followers", () => {
 
       assert.strictEqual(sendActivityStub.callCount, 1);
       const [sender, recipients, activity] = sendActivityStub.firstCall.args;
-      assert.deepStrictEqual(sender, { identifier: "test-artist" });
+      assert.deepStrictEqual(sender, { identifier: `profiles/${artist.id}` });
       assert.strictEqual(recipients, "followers");
       assert(activity instanceof Create);
       assert(
@@ -168,7 +168,7 @@ describe("sending to ActivityPub followers", () => {
 
       assert.strictEqual(sendActivityStub.callCount, 1);
       const [sender, recipients, activity] = sendActivityStub.firstCall.args;
-      assert.deepStrictEqual(sender, { identifier: "test-artist" });
+      assert.deepStrictEqual(sender, { identifier: `profiles/${artist.id}` });
       assert.strictEqual(recipients, "followers");
       assert(activity instanceof Create);
       assert(activity.id?.href.endsWith(`/activities/post-${post.id}`));

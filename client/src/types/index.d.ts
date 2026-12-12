@@ -455,6 +455,7 @@ interface Artist {
   bio: string;
   type: ProfileType;
   activityPub: boolean;
+  apActorUrl?: string;
   federatedStreaming: boolean;
   allowDirectMessages?: boolean;
   notifyOnSubscriptionEnd?: boolean;

@@ -52,16 +52,85 @@ describe(".well-known/webfinger", () => {
       `acct:${artist.urlSlug}@${webfingerDomain}`
     );
     assert.equal(response.body.aliases?.length, 1);
-    assert(
-      response.body.aliases[0].endsWith(`/v1/ap/artists/${artist.urlSlug}`)
-    );
+    assert(response.body.aliases[0].endsWith(`/v1/ap/profiles/${artist.id}`));
 
     const selfLink = response.body.links?.find(
       (link: { rel?: string }) => link.rel === "self"
     );
     assert(selfLink);
     assert.equal(selfLink.type, "application/activity+json");
-    assert(selfLink.href.endsWith(`/v1/ap/artists/${artist.urlSlug}`));
+    assert(selfLink.href.endsWith(`/v1/ap/profiles/${artist.id}`));
+  });
+
+  it("should keep the stored actor URL of a profile whose slug changed", async () => {
+    const { user } = await createUser({
+      email: "test@test.com",
+    });
+
+    const artist = await prisma.profile.create({
+      data: {
+        name: "Test artist",
+        urlSlug: "renamed-artist",
+        apIdentifier: "artists/test-artist",
+        userId: user.id,
+        enabled: true,
+        activityPub: true,
+      },
+    });
+
+    const response = await requestApp
+      .get(".well-known/webfinger")
+      .query({
+        resource: `acct:${artist.urlSlug}@${webfingerDomain}`,
+      })
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 200);
+    const selfLink = response.body.links?.find(
+      (link: { rel?: string }) => link.rel === "self"
+    );
+    assert(selfLink.href.endsWith("/v1/ap/artists/test-artist"));
+  });
+
+  it("should match underscores in a handle literally", async () => {
+    const { user } = await createUser({
+      email: "test@test.com",
+    });
+    await prisma.profile.create({
+      data: {
+        name: "Test artist",
+        urlSlug: "test-artist",
+        userId: user.id,
+        enabled: true,
+        activityPub: true,
+      },
+    });
+
+    const lookup = () =>
+      requestApp
+        .get(".well-known/webfinger")
+        .query({ resource: `acct:test_artist@${webfingerDomain}` })
+        .set("Accept", "application/json");
+
+    const wildcard = await lookup();
+    assert.equal(wildcard.statusCode, 404);
+
+    const underscored = await prisma.profile.create({
+      data: {
+        name: "Underscored artist",
+        urlSlug: "test_artist",
+        userId: user.id,
+        enabled: true,
+        activityPub: true,
+      },
+    });
+
+    const response = await lookup();
+    assert.equal(response.statusCode, 200);
+    const selfLink = response.body.links?.find(
+      (link: { rel?: string }) => link.rel === "self"
+    );
+    assert(selfLink.href.endsWith(`/v1/ap/profiles/${underscored.id}`));
   });
 
   it("should return 404 when artist is not ActivityPub enabled", async () => {

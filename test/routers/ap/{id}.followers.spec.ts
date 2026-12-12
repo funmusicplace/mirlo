@@ -5,6 +5,7 @@ import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it } from "mocha";
 
+import { apIdentifierForProfile } from "../../../src/activityPub/utils";
 import { clearTables } from "../../utils";
 import { requestApp } from "../utils";
 
@@ -34,14 +35,16 @@ describe("ActivityPub followers endpoint", () => {
     });
 
     const response = await requestApp
-      .get(`ap/artists/${artist.urlSlug}/followers`)
+      .get(`ap/${apIdentifierForProfile(artist)}/followers`)
       .set("Accept", "application/activity+json");
 
     assert(response.statusCode === 200);
     assert.equal(response.body.type, "OrderedCollection");
     assert.equal(response.body.totalItems, 0);
     assert(
-      response.body.id.includes(`v1/ap/artists/${artist.urlSlug}/followers`)
+      response.body.id.includes(
+        `v1/ap/${apIdentifierForProfile(artist)}/followers`
+      )
     );
     // Fedify returns items inline (no cursor pagination), so orderedItems is
     // at the top level rather than inside a first.orderedItems page.
@@ -77,7 +80,7 @@ describe("ActivityPub followers endpoint", () => {
     });
 
     const response = await requestApp
-      .get(`ap/artists/${artist.urlSlug}/followers`)
+      .get(`ap/${apIdentifierForProfile(artist)}/followers`)
       .set("Accept", "application/activity+json");
 
     assert(response.statusCode === 200);

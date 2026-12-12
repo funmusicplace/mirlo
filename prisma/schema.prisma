@@ -493,6 +493,7 @@ model Profile {
   federatedStreamingOptOutDate        DateTime?
   apPublicKey                         String?
   apPrivateKey                        String?
+  apIdentifier                        String?                               @unique
   announcementText                    String?
   profileUserSubscriptionConfirmation ProfileUserSubscriptionConfirmation[]
   userProfileNotificationSettings     UserProfileNotificationSetting[]
