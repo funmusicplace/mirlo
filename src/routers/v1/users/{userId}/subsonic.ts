@@ -8,13 +8,42 @@ import {
   createSubsonicCredential,
   deleteSubsonicCredential,
   getSubsonicCredential,
+  subsonicEnabled,
 } from "../../../../utils/subsonicCredentials";
+
+// Without SUBSONIC_SECRET the feature is off and these routes don't exist. The
+// account page asks on every visit, and an AppError would be reported to
+// Sentry each time, so the 404 is answered here
+const requireSubsonic = (_req: Request, res: Response, next: NextFunction) => {
+  if (!subsonicEnabled()) {
+    res
+      .status(404)
+      .json({ error: "Subsonic isn't turned on for this instance" });
+    return;
+  }
+  next();
+};
 
 export default function () {
   const operations = {
-    GET: [siteUserAuthenticated, userHasPermission("owner"), GET],
-    POST: [siteUserAuthenticated, userHasPermission("owner"), POST],
-    DELETE: [siteUserAuthenticated, userHasPermission("owner"), DELETE],
+    GET: [
+      requireSubsonic,
+      siteUserAuthenticated,
+      userHasPermission("owner"),
+      GET,
+    ],
+    POST: [
+      requireSubsonic,
+      siteUserAuthenticated,
+      userHasPermission("owner"),
+      POST,
+    ],
+    DELETE: [
+      requireSubsonic,
+      siteUserAuthenticated,
+      userHasPermission("owner"),
+      DELETE,
+    ],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {

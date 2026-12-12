@@ -2,12 +2,15 @@ import assert from "node:assert";
 import { createHash } from "node:crypto";
 
 import prisma from "@mirlo/prisma";
+import { Request, Response } from "express";
 import { describe, it } from "mocha";
 
+import subsonicOperations from "../../../src/routers/v1/users/{userId}/subsonic";
 import {
   authenticateSubsonic,
   createSubsonicCredential,
   getSubsonicCredential,
+  subsonicEnabled,
 } from "../../../src/utils/subsonicCredentials";
 import { clearTables, createUser } from "../../utils";
 import { requestApp } from "../utils";
@@ -210,18 +213,21 @@ describe("users/{userId}/subsonic", () => {
       assert.deepEqual(result, { error: 44 });
     });
 
-    it("should treat a secret sealed under another JWT_SECRET as no credential", async () => {
-      const original = process.env.JWT_SECRET;
-      process.env.JWT_SECRET = `${original}-rotated`;
+    it("should treat a secret sealed under another SUBSONIC_SECRET as no credential", async () => {
+      const original = process.env.SUBSONIC_SECRET;
+      process.env.SUBSONIC_SECRET = `${original}-rotated`;
 
       try {
         assert.deepEqual(
           await authenticateSubsonic({ u: username, p: password }),
           { error: 40 }
         );
+        assert.deepEqual(await authenticateSubsonic({ apiKey: password }), {
+          error: 44,
+        });
         assert.equal(await getSubsonicCredential(userId), null);
       } finally {
-        process.env.JWT_SECRET = original;
+        process.env.SUBSONIC_SECRET = original;
       }
     });
 
@@ -238,6 +244,40 @@ describe("users/{userId}/subsonic", () => {
       assert.deepEqual(await authenticateSubsonic({ apiKey: password }), {
         error: 44,
       });
+    });
+  });
+
+  describe("without SUBSONIC_SECRET", () => {
+    it("should turn the feature off and answer 404", async () => {
+      const original = process.env.SUBSONIC_SECRET;
+      delete process.env.SUBSONIC_SECRET;
+
+      try {
+        assert.equal(subsonicEnabled(), false);
+        const operations = subsonicOperations();
+        for (const method of ["GET", "POST", "DELETE"] as const) {
+          let status: number | undefined;
+          const res = {
+            status(code: number) {
+              status = code;
+              return this;
+            },
+            json() {
+              return this;
+            },
+          };
+          await operations[method][0](
+            {} as Request,
+            res as unknown as Response,
+            () => assert.fail(`${method} passed the request on`)
+          );
+          assert.equal(status, 404, method);
+        }
+      } finally {
+        if (original !== undefined) {
+          process.env.SUBSONIC_SECRET = original;
+        }
+      }
     });
   });
 });

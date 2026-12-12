@@ -6,6 +6,7 @@ const SCOPE_KEYS: Record<string, string> = {
   email: "email",
   "subscribers:read": "subscribersRead",
   pos: "pos",
+  subsonic: "subsonic",
   offline_access: "offline_access",
 };
 

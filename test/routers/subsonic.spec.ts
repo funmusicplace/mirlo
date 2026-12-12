@@ -6,6 +6,7 @@ import { beforeEach, describe, it } from "mocha";
 import request from "supertest";
 
 import { createSubsonicCredential } from "../../src/utils/subsonicCredentials";
+import { createOAuthClient, tokensFor } from "../auth/oidc/utils";
 import {
   clearTables,
   createProfile,
@@ -241,6 +242,17 @@ describe("subsonic", () => {
       assert.deepStrictEqual(envelope(response).albumList2.album, []);
     });
 
+    it("tells which username an API key belongs to", async () => {
+      const { credential } = await setup();
+
+      const response = await api
+        .get(rest("tokenInfo"))
+        .query({ apiKey: credential.password, f: "json" });
+
+      assert.equal(envelope(response).status, "ok");
+      assert.equal(envelope(response).tokenInfo.username, credential.username);
+    });
+
     it("rejects an unknown API key", async () => {
       await setup();
 
@@ -249,6 +261,115 @@ describe("subsonic", () => {
         .query({ apiKey: "not-a-key", f: "json" });
 
       assert.equal(envelope(response).error.code, 44);
+    });
+
+    it("rejects an API key holding a NUL byte", async () => {
+      await setup();
+
+      const response = await api
+        .get(rest("ping"))
+        .query({ apiKey: "not\u0000a-key", f: "json" });
+
+      assert.equal(response.status, 200);
+      assert.equal(envelope(response).error.code, 44);
+    });
+  });
+
+  describe("access tokens from Sign in with Mirlo", () => {
+    const setupToken = async (scope: string) => {
+      const { user, accessToken } = await createUser({
+        email: "listener@test.com",
+        emailConfirmationToken: null,
+      });
+      const client = await createOAuthClient({ applicationName: "Player" });
+      const tokens = await tokensFor(accessToken, client, scope);
+      return { user, accessToken, token: tokens.access_token };
+    };
+
+    // An authenticated GET with the token as the apiKey, answering in JSON
+    const callWithToken = (
+      method: string,
+      token: string,
+      params: Record<string, string> = {}
+    ) =>
+      api.get(rest(method)).query({ apiKey: token, f: "json" }).query(params);
+
+    it("lists the user's own library with the subsonic scope", async () => {
+      const { user, token } = await setupToken("subsonic");
+      const { user: seller } = await createUser({ email: "seller@test.com" });
+      const { user: stranger } = await createUser({ email: "other@test.com" });
+      const profile = await createProfile(seller.id);
+      const mine = await createAlbum(profile.id, "Mine", ["M1"]);
+      const theirs = await createAlbum(profile.id, "Theirs", ["T1"]);
+      await createUserTrackGroupPurchase(user.id, mine.id);
+      await createUserTrackGroupPurchase(stranger.id, theirs.id);
+
+      const response = await callWithToken("getAlbumList2", token, {
+        type: "newest",
+      });
+
+      assert.equal(envelope(response).status, "ok");
+      assert.deepStrictEqual(
+        envelope(response).albumList2.album.map(
+          (album: { id: string }) => album.id
+        ),
+        [`al-${mine.id}`]
+      );
+    });
+
+    it("accepts a token with the api scope", async () => {
+      const { token } = await setupToken("openid api");
+
+      const response = await callWithToken("ping", token);
+
+      assert.equal(envelope(response).status, "ok");
+    });
+
+    it("tells which username a token belongs to", async () => {
+      const { user, token } = await setupToken("subsonic");
+
+      const response = await callWithToken("tokenInfo", token);
+
+      assert.equal(envelope(response).status, "ok");
+      assert.equal(envelope(response).tokenInfo.username, `mirlo-${user.id}`);
+    });
+
+    it("refuses a token without the subsonic or api scope with 50", async () => {
+      const { token } = await setupToken("openid profile");
+
+      const response = await callWithToken("ping", token);
+
+      assert.equal(envelope(response).status, "failed");
+      assert.equal(envelope(response).error.code, 50);
+    });
+
+    it("refuses a token with 44 once the app is disconnected", async () => {
+      const { user, accessToken, token } = await setupToken("subsonic");
+      assert.equal(envelope(await callWithToken("ping", token)).status, "ok");
+      const grant = await prisma.oAuthPayload.findFirstOrThrow({
+        where: { model: "Grant" },
+      });
+
+      const disconnect = await api
+        .delete(`/v1/users/${user.id}/connectedApps/${grant.id}`)
+        .set("Cookie", [`jwt=${accessToken}`]);
+      assert.equal(disconnect.status, 200, disconnect.text);
+
+      const response = await callWithToken("ping", token);
+
+      assert.equal(envelope(response).status, "failed");
+      assert.equal(envelope(response).error.code, 44);
+    });
+
+    it("refuses a token sent together with a username with 43", async () => {
+      const { user, token } = await setupToken("subsonic");
+
+      const response = await callWithToken("ping", token, {
+        u: `mirlo-${user.id}`,
+      });
+
+      assert.equal(envelope(response).status, "failed");
+      assert.equal(envelope(response).error.code, 43);
     });
   });
 
@@ -372,6 +493,49 @@ describe("subsonic", () => {
         ),
         [`al-${alpha.id}`]
       );
+    });
+
+    it("orders a year range, reversed when fromYear is above toYear", async () => {
+      const { credential, alpha, bravo, charlie } = await setupLibrary();
+      await prisma.trackGroup.update({
+        where: { id: bravo.id },
+        data: { releaseDate: new Date(Date.UTC(2010, 5, 1)) },
+      });
+      await prisma.trackGroup.update({
+        where: { id: charlie.id },
+        data: { releaseDate: new Date(Date.UTC(2001, 5, 1)) },
+      });
+      const ids = async (fromYear: number, toYear: number) => {
+        const response = await call("getAlbumList2", credential, {
+          type: "byYear",
+          fromYear,
+          toYear,
+        });
+        return envelope(response).albumList2.album.map(
+          (album: { id: string }) => album.id
+        );
+      };
+
+      assert.deepStrictEqual(await ids(2000, 2026), [
+        `al-${charlie.id}`,
+        `al-${bravo.id}`,
+        `al-${alpha.id}`,
+      ]);
+      assert.deepStrictEqual(await ids(2026, 2000), [
+        `al-${alpha.id}`,
+        `al-${bravo.id}`,
+        `al-${charlie.id}`,
+      ]);
+
+      // Within a year the newest purchase comes first
+      await prisma.trackGroup.update({
+        where: { id: charlie.id },
+        data: { releaseDate: new Date(Date.UTC(2020, 5, 1)) },
+      });
+      assert.deepStrictEqual(await ids(2020, 2020), [
+        `al-${charlie.id}`,
+        `al-${alpha.id}`,
+      ]);
     });
 
     it("lists nothing for the types Mirlo has no data for", async () => {
@@ -925,6 +1089,24 @@ describe("subsonic", () => {
       assert.equal(envelope(response).error.code, 70);
     });
 
+    it("answers 404 when the file is gone from storage", async () => {
+      const { buyer, profile, credential } = await setup();
+      const album = await createAlbum(profile.id, "Alpha", ["A1"]);
+      const [track] = await tracksOf(album.id);
+      await prisma.trackAudio.updateMany({
+        where: { trackId: track.id },
+        data: { fileExtension: "wav" },
+      });
+      await createUserTrackGroupPurchase(buyer.id, album.id);
+
+      const response = await call("stream", credential, {
+        id: `tr-${track.id}`,
+      });
+
+      assert.equal(response.status, 404);
+      assert.equal(envelope(response).error.code, 70);
+    });
+
     it("answers 404 once an admin disables the release", async () => {
       const { buyer, profile, credential } = await setup();
       const album = await createAlbum(profile.id, "Alpha", ["A1"]);
@@ -998,6 +1180,16 @@ describe("subsonic", () => {
         assert.equal(envelope(response).status, "failed", method);
         assert.equal(envelope(response).error.code, 0, method);
       }
+    });
+
+    it("answers 404 for a path outside the API", async () => {
+      const { credential } = await setup();
+
+      const response = await api
+        .get("/subsonic/nope/nope")
+        .query({ u: credential.username, p: credential.password, f: "json" });
+
+      assert.equal(response.status, 404);
     });
   });
 });

@@ -22,10 +22,14 @@ const results = new WeakMap<Request, Promise<BearerResult>>();
 export const bearerTokenOf = (req: Request) =>
   req.headers.authorization?.match(/^Bearer\s+(\S+)$/i)?.[1];
 
-const resolve = async (req: Request): Promise<BearerResult> => {
-  const value = bearerTokenOf(req);
-  if (!value) {
-    return { status: "none" };
+// Checks an access token, whether it came in a bearer header or elsewhere,
+// such as the Subsonic apiKey parameter
+export const resolveAccessToken = async (
+  value: string
+): Promise<Exclude<BearerResult, { status: "none" }>> => {
+  // No token holds a NUL byte, and Postgres rejects a lookup with one
+  if (value.includes("\0")) {
+    return { status: "invalid" };
   }
   const provider = await getProvider();
   const token = await provider.AccessToken.find(value);
@@ -54,6 +58,11 @@ const resolve = async (req: Request): Promise<BearerResult> => {
   };
 };
 
+const resolve = async (req: Request): Promise<BearerResult> => {
+  const value = bearerTokenOf(req);
+  return value ? resolveAccessToken(value) : { status: "none" };
+};
+
 export const resolveBearer = (req: Request) => {
   let result = results.get(req);
   if (!result) {
@@ -63,8 +72,12 @@ export const resolveBearer = (req: Request) => {
   return result;
 };
 
+// The api scope allows everything a narrower scope does
+export const scopesAllow = (scopes: string[], scope: string) =>
+  scopes.some((s) => s === scope || s === "api");
+
 export const hasScope = (req: Request, scope: string) =>
-  !!req.oauth?.scopes.some((s) => s === scope || s === "api");
+  !!req.oauth && scopesAllow(req.oauth.scopes, scope);
 
 export const rejectBearer = (
   res: Response,

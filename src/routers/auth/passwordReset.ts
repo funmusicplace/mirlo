@@ -8,6 +8,7 @@ import logger from "../../logger";
 import { sendMailQueue } from "../../queues/send-mail-queue";
 import { AppError } from "../../utils/error";
 import { getClient } from "../../utils/getClient";
+import { deleteSubsonicCredential } from "../../utils/subsonicCredentials";
 
 import { hashPassword, setTokens } from "./utils";
 
@@ -206,6 +207,7 @@ export const passwordResetSetPassword = async (
         },
       });
       await revokeAllConnectedApps(updatedUser.id);
+      await deleteSubsonicCredential(updatedUser.id);
       setTokens(res, updatedUser);
       res.status(200).json({
         message: "Success",

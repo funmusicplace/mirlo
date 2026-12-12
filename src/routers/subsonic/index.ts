@@ -22,7 +22,10 @@ import {
   presignOriginalAudio,
   streamOriginalAudio,
 } from "../../utils/storage";
-import { authenticateSubsonic } from "../../utils/subsonicCredentials";
+import {
+  authenticateSubsonic,
+  subsonicUsername,
+} from "../../utils/subsonicCredentials";
 import {
   LibraryAlbum,
   findOwnedTrack,
@@ -104,15 +107,21 @@ const sortAlbums = (
       return [...library].sort(byArtistThenTitle);
     case "random":
       return shuffle(library);
+    // fromYear above toYear asks for the same range, latest year first
     case "byYear": {
       const from = intParam(params.fromYear, 0);
       const to = intParam(params.toYear, Infinity);
+      const year = (album: LibraryAlbum) => albumYear(album) ?? NaN;
       return library
-        .filter((album) => {
-          const year = albumYear(album);
-          return year !== undefined && year >= from && year <= to;
-        })
-        .sort(newestFirst);
+        .filter(
+          (album) =>
+            year(album) >= Math.min(from, to) &&
+            year(album) <= Math.max(from, to)
+        )
+        .sort(
+          (a, b) =>
+            (from > to ? -1 : 1) * (year(a) - year(b)) || newestFirst(a, b)
+        );
     }
     default:
       throw new SubsonicError(0, 200, "Unsupported list type.");
@@ -167,6 +176,11 @@ const audioLocation: Handler = async ({ userId, params }) => {
 
 const handlers: Record<string, Handler> = {
   ping: async () => ({}),
+
+  // Part of the apiKeyAuthentication extension
+  tokenInfo: async ({ userId }) => ({
+    tokenInfo: { username: subsonicUsername(userId) },
+  }),
 
   getLicense: async () => ({ license: { valid: true } }),
 

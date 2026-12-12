@@ -61,6 +61,7 @@ services:
       STRIPE_PROTOCOL: http
       STRIPE_KEY: sk_test_123
       S3_PUBLIC_ENDPOINT: ""
+      SUBSONIC_SECRET: test-subsonic-secret
     profiles: [test]
 
   garage-test:
@@ -122,6 +123,7 @@ services:
       CI: "${CI:-false}"
       API_DOMAIN: http://api:3000
       S3_PUBLIC_ENDPOINT: ""
+      SUBSONIC_SECRET: test-subsonic-secret
     command: yarn api:test
     restart: no
     profiles: [test]

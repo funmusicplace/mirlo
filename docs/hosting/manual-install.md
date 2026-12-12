@@ -77,6 +77,10 @@ API_DOMAIN=https://yourdomain.com
 # Security
 JWT_SECRET=your-secure-jwt-secret-here
 REFRESH_TOKEN_SECRET=your-secure-refresh-token-secret-here
+# Optional: turns on the Subsonic API so listeners can play their purchases in
+# Subsonic apps. To turn it on, uncomment the line and set a long random
+# value, for example from `openssl rand -hex 24`
+# SUBSONIC_SECRET=
 
 # Database
 DATABASE_URL="postgresql://mirlo:secure-password@pgsql:5432/mirlo?schema=public"

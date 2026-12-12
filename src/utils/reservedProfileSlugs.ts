@@ -37,6 +37,7 @@ const reservedProfileSlugs = [
   "search",
   "signup",
   "static",
+  "subsonic",
   "system",
   "tags",
   "track",

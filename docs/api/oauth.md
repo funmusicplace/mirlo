@@ -97,6 +97,7 @@ The response has an `access_token` (valid for an hour), an `id_token` if you ask
 | `email`            | The user's email address and `email_verified`                                                                                                         |
 | `api`              | Use the REST API as the user. See [What `api` tokens can do](#what-api-tokens-can-do).                                                                |
 | `subscribers:read` | `GET /v1/manage/artists/{artistId}/subscribers/active` for artists the user can edit. Add `?paid=true` to leave out people who only follow the artist |
+| `subsonic`         | The music the user has bought, through the [Subsonic API](#calling-the-subsonic-api)                                                                  |
 | `offline_access`   | A refresh token. OpenID Connect only honours it together with `prompt=consent`.                                                                       |
 
 Ask for the fewest scopes your app needs. The consent screen warns people strongly about `api`.
@@ -131,6 +132,29 @@ An `api` token can read anything the user can, except the list of connected apps
 - add or remove an artist's managers or labels, or accept manager invites
 - connect or disconnect other apps
 - use admin endpoints
+
+### Calling the Subsonic API
+
+The Subsonic API at `https://{instance}/subsonic` serves the music the user has bought, so music players that speak Subsonic can play it. Send the access token as the OpenSubsonic `apiKey` parameter. The token needs the `subsonic` scope, and an `api` token works too.
+
+```
+POST https://{instance}/subsonic/rest/getAlbumList2
+Content-Type: application/x-www-form-urlencoded
+
+apiKey={access_token}&type=newest&f=json
+```
+
+Parameters can also go in the query string, as in any Subsonic request, but a form body keeps the token out of URLs and server logs.
+
+Errors come back as a failed Subsonic response with one of these codes:
+
+- `43`: the request also sent `u`, `p`, `t` or `s`. Send `apiKey` alone.
+- `44`: the token expired or was revoked. Refresh it, or start the flow again.
+- `50`: the token doesn't have the `subsonic` scope.
+
+The OpenSubsonic spec assumes an API key works until the user revokes it, and access tokens expire. Refresh the token before it expires, and retry once with a fresh token after a `44`. Stream and cover art URLs carry the token, so build them again after each refresh. `tokenInfo` returns the Subsonic username the token belongs to.
+
+On instances that haven't turned the Subsonic API on, everything under `/subsonic` answers `404`. For what listeners see, read [Listening in Subsonic apps](../how-tos/listening-in-subsonic-apps.md).
 
 ## Refreshing and revoking
 

@@ -58,6 +58,7 @@ import { getSiteSettings } from "./utils/settings";
 import { setBucketConfig, ensureAllBucketsExist } from "./utils/storage";
 import { refreshStripeClient } from "./utils/stripe";
 import { syncStripeConnectWebhookOnBoot } from "./utils/stripe/webhooks";
+import { subsonicEnabled } from "./utils/subsonicCredentials";
 import { startAvailableLanguagesRefresh } from "./utils/transifexLanguages";
 import wellKnown from "./wellKnown";
 
@@ -130,8 +131,17 @@ app.get(
 );
 
 // Subsonic apps authenticate with request parameters and have no cookies, so
-// the router answers CORS itself and never reaches the cookie stack below
-app.use("/subsonic", subsonicRouter);
+// the router answers CORS itself. Nothing under /subsonic reaches the cookie
+// stack or the request logger below, which would log the credentials in the
+// query string, and src/instrument.ts keeps them out of Sentry. Without
+// SUBSONIC_SECRET the feature is off and every path answers 404
+app.use(
+  "/subsonic",
+  ...(subsonicEnabled() ? [subsonicRouter] : []),
+  (_req: Request, res: Response) => {
+    res.sendStatus(404);
+  }
+);
 
 app.use(corsMiddleware);
 app.use(cookieParser());
