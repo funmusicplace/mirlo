@@ -32,6 +32,9 @@ async function main() {
     where: { setupCompletedAt: null },
     data: { setupCompletedAt: new Date() },
   });
+  await prisma.settings.updateMany({
+    data: { adminSecondFactorRequired: false },
+  });
 
   for (const u of users) {
     u.password = await hashPassword("test1234");

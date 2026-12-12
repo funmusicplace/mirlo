@@ -5,6 +5,7 @@ import AdminVerificationGate from "components/Admin/Security/AdminVerificationGa
 import AuthenticatorAppSection from "components/Admin/Security/AuthenticatorAppSection";
 import RecoveryCodesModal from "components/Admin/Security/RecoveryCodesModal";
 import RecoveryCodesSection from "components/Admin/Security/RecoveryCodesSection";
+import SecondFactorRequirementSection from "components/Admin/Security/SecondFactorRequirementSection";
 import SecurityKeysList from "components/Admin/Security/SecurityKeysList";
 import LoadingSpinner from "components/common/LoadingSpinner";
 import { queryMfaStatus } from "queries/mfa";
@@ -31,9 +32,18 @@ const Index: React.FC = () => {
     return (
       <div className="flex flex-col gap-8 py-4">
         <section className="flex flex-col gap-4">
+          <h2>{t("requirement")}</h2>
+          <SecondFactorRequirementSection
+            required={status.secondFactorRequired}
+          />
+        </section>
+        <section className="flex flex-col gap-4">
           <h2>{t("securityKeys")}</h2>
           <SecurityKeysList securityKeys={status.securityKeys} />
-          <AddSecurityKey onRecoveryCodes={setRecoveryCodes} />
+          <AddSecurityKey
+            expectedOrigin={status.webauthnOrigin}
+            onRecoveryCodes={setRecoveryCodes}
+          />
         </section>
         <section className="flex flex-col gap-4">
           <h2>{t("authenticatorApp")}</h2>

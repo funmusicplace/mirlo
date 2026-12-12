@@ -19,7 +19,7 @@ type StoredCredential = {
   transports: string[];
 };
 
-const relyingParty = async () => {
+export const relyingParty = async () => {
   const url = new URL((await getClient()).applicationUrl);
   return { rpID: url.hostname, origin: url.origin };
 };

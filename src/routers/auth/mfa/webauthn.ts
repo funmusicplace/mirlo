@@ -13,8 +13,9 @@ import { getSiteSettings, resolveInstanceName } from "../../../utils/settings";
 
 import {
   assertCanChangeFactors,
-  assertNotLastFactor,
+  assertCanRemoveFactor,
   assertVerified,
+  clearRecoveryCodesIfLastFactor,
   consumeWebAuthnChallenge,
   factorCount,
   finishEnrollment,
@@ -168,8 +169,9 @@ router.delete(
           description: "Security key not found",
         });
       }
-      assertNotLastFactor(account);
+      await assertCanRemoveFactor(account);
       await prisma.webAuthnCredential.delete({ where: { id: credential.id } });
+      await clearRecoveryCodesIfLastFactor(account);
       await sendSecurityAlert(req, "securityKeyRemoved", {
         name: credential.name,
       });

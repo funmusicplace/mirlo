@@ -3317,6 +3317,8 @@
     "authenticatorDisabled": "{{actor}} turned off their authenticator app.",
     "recoveryCodesRegenerated": "{{actor}} generated new recovery codes.",
     "recoveryCodeUsed": "{{actor}} used a recovery code to verify. {{remaining}} codes are left.",
+    "adminSecondFactorRequired": "{{actor}} made two-factor authentication required for admins.",
+    "adminSecondFactorNotRequired": "{{actor}} turned off the two-factor authentication requirement for admins. Admins can now use admin tools with just their password.",
     "when": "This happened at {{time}} from IP address {{ip}}.",
     "notYou": "If this wasn't expected, follow the incident runbook: rotate secrets, remove the admin's access, and check the logs."
   },
@@ -3412,7 +3414,22 @@
     "recoveryCodesRemaining_one": "{{count}} recovery code left.",
     "recoveryCodesRemaining_other": "{{count}} recovery codes left.",
     "regenerateRecoveryCodes": "Generate new codes",
-    "confirmRegenerate": "Your old recovery codes will stop working. Continue?"
+    "confirmRegenerate": "Your old recovery codes will stop working. Continue?",
+    "requirementTitle": "Require two-factor authentication for admins?",
+    "requirementIntro": "Two-factor authentication makes admins confirm it's them with a security key, passkey or authenticator app before using admin tools. It protects this server if an admin's password leaks. We recommend it for any server on the internet.",
+    "requirementLocalHint": "On a local or test server you might not need it. You can change this later under Admin → Security.",
+    "requireSecondFactor": "Yes, require it",
+    "dontRequireSecondFactor": "No, don't require it",
+    "requirement": "Admin requirement",
+    "requirementOn": "Admins must verify with a second factor before using admin tools.",
+    "requirementOff": "Admins can use admin tools with just their password. Anyone who gets an admin's password can change this server's settings.",
+    "requireToggle": "Require two-factor authentication for admins",
+    "confirmTurnOnRequirement": "Every admin, you included, will need to have verified with a second factor in the last 7 days to keep using admin tools. Anyone who hasn't will be sent to verify, or to set one up if they don't have one yet. Turn on the requirement?",
+    "confirmTurnOffRequirement": "Admins will be able to use admin tools with just their password. Turn off the requirement?",
+    "webauthnUnavailable": "This browser can't use security keys or passkeys here. They only work over https or on localhost. Use an authenticator app instead.",
+    "webauthnOriginMismatch": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so adding one will probably fail. Open the site at {{expected}}, or have whoever runs the server update it with the setup:client script. An authenticator app works either way.",
+    "webauthnUnavailableVerify": "This browser can't use security keys or passkeys here. They only work over https or on localhost. Verify another way below, such as with one of your recovery codes.",
+    "webauthnOriginMismatchVerify": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so verifying with one will probably fail. Open the site at {{expected}}, or verify another way below, such as with one of your recovery codes."
   },
   "yearGrid": {
     "defaultHeadline": "My {{year}} in music",

@@ -1,3 +1,4 @@
+import AdminOnly from "components/Admin/Security/AdminOnly";
 import SetupHeading from "components/Setup/SetupHeading";
 import SetupLogin from "components/Setup/SetupLogin";
 import SetupSteps from "components/Setup/SetupSteps";
@@ -11,6 +12,7 @@ const Welcome: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "setup" });
   const { setupStage } = useInstanceSettings();
   const { user } = useAuthContext();
+  const isAdminAccount = !!user?.isAdmin || !!user?.needsAdminVerification;
 
   React.useEffect(() => {
     document.title = t("pageTitle");
@@ -23,12 +25,16 @@ const Welcome: React.FC = () => {
   return (
     <main className="grid min-h-screen place-items-center bg-(--mi-background-color) px-4 py-12">
       {user === null && <SetupLogin />}
-      {user && !user.isAdmin && (
+      {user && !isAdminAccount && (
         <div className="w-full max-w-[30rem]">
           <SetupHeading lead={t("notAdminLead")} />
         </div>
       )}
-      {user?.isAdmin && <SetupSteps />}
+      {isAdminAccount && (
+        <AdminOnly>
+          <SetupSteps />
+        </AdminOnly>
+      )}
     </main>
   );
 };

@@ -6,6 +6,7 @@ export const Toggle: React.FC<{
   toggled: boolean;
   onClick: (newVal: boolean) => void;
   ariaDescribedBy?: string;
+  disabled?: boolean;
   labelClassName?: string;
   id?: string;
   labelId?: string;
@@ -14,6 +15,7 @@ export const Toggle: React.FC<{
   toggled,
   onClick,
   ariaDescribedBy,
+  disabled,
   labelClassName,
   id,
   labelId,
@@ -44,6 +46,7 @@ export const Toggle: React.FC<{
         onChange={callback}
         aria-checked={isToggled}
         aria-describedby={ariaDescribedBy}
+        disabled={disabled}
         aria-labelledby={labelId}
         id={id}
         className={
