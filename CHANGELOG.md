@@ -1,5 +1,54 @@
 # Changelog
 
+## [1.7.0](https://github.com/funmusicplace/mirlo/compare/v1.6.0...v1.7.0) (2026-12-12)
+
+
+### Features
+
+* add a short description to year grids ([0b944fa](https://github.com/funmusicplace/mirlo/commit/0b944fae213967a3d1f2b5545e6845e55285af83))
+* **api:** add listener profiles and the year grid table ([ed32ed4](https://github.com/funmusicplace/mirlo/commit/ed32ed4e5f113d88f7f451a411d0a0de6e61c730))
+* **api:** describe published year grids in link previews ([8c75e91](https://github.com/funmusicplace/mirlo/commit/8c75e912df7272ff683d714d28a7ffaf47033436))
+* **api:** generate year grid images when a grid is published ([94cb60c](https://github.com/funmusicplace/mirlo/commit/94cb60cf92934ebf448386f5bec0b5be88e622f0))
+* **api:** link profile pages to their social links with rel=me ([1087c41](https://github.com/funmusicplace/mirlo/commit/1087c41438a601c82db19faf538578b93cc08704)), closes [#2686](https://github.com/funmusicplace/mirlo/issues/2686)
+* **api:** list the profiles and releases a user supported ([007070c](https://github.com/funmusicplace/mirlo/commit/007070cbb884a675e76c61204a8e59de18c66af8))
+* **api:** render year grid story and link preview images ([83254d9](https://github.com/funmusicplace/mirlo/commit/83254d977ac0bce3d3147a7b71ad021bfd6b5427))
+* **api:** save and show listener profile year grids ([74af8c6](https://github.com/funmusicplace/mirlo/commit/74af8c653b37cba948fb7c367a415cf2148edbe5))
+* **api:** serve artists routes under profiles/* as well ([f3caa8e](https://github.com/funmusicplace/mirlo/commit/f3caa8e997fe6cdc85756c9b50c8f14ee266af12))
+* **client:** add a pictures step to the artist welcome flow ([df345a8](https://github.com/funmusicplace/mirlo/commit/df345a85514041c2177ffa76e4015c58aef62d62))
+* **client:** add section nav to customize, trim it for listeners ([b1fa0b3](https://github.com/funmusicplace/mirlo/commit/b1fa0b3662dc39eb7e5c3e7f7621e00f50951f5f))
+* **client:** drag to rearrange tiles on the year grid preview ([6607b14](https://github.com/funmusicplace/mirlo/commit/6607b1400221fad326bf62df013f9821cfcc0dca))
+* **client:** put the year grid behind the yearGrid feature flag ([0c6a3fa](https://github.com/funmusicplace/mirlo/commit/0c6a3fa61482e604b80d2615b1f4b3ca8c0d31bd))
+* **client:** share and download the year grid story image ([8624662](https://github.com/funmusicplace/mirlo/commit/8624662682f3797cee1d7e64def5b4cfe2d332cf))
+* **client:** show a listener profile's year grid at /:slug/:year ([0745781](https://github.com/funmusicplace/mirlo/commit/0745781d93ebb49bff7d5ca3bb1e5747eb65a2b7))
+* **export:** export posts and choose what each export includes ([10dd935](https://github.com/funmusicplace/mirlo/commit/10dd935efda2083ba470fd1e43b4c00123ed1649))
+* **import:** import a profile from a Mirlo export or a Faircamp site ([49530f1](https://github.com/funmusicplace/mirlo/commit/49530f191ebfe9e153959625dedca7233fddce19))
+* **import:** import posts along with the profile and music ([6a68ce0](https://github.com/funmusicplace/mirlo/commit/6a68ce00ed99c2589873dd8bdc1a5a6205618406))
+* keep where people were going through signup and confirmation ([032ebef](https://github.com/funmusicplace/mirlo/commit/032ebef159b10fc3b8ddf722e8179edeb64ff9c1))
+* let listeners look back, sort and publish their year grid ([8e19858](https://github.com/funmusicplace/mirlo/commit/8e198588d9a319a694859799f3d5edd625fb140a))
+* **year-grid:** filter sources, sticky editor bar, wide public card ([7886445](https://github.com/funmusicplace/mirlo/commit/78864451d30f0f9fee0cdfd83959bc8a0756db54))
+* **year-grid:** show the description on the card, flow months across ([d0ac458](https://github.com/funmusicplace/mirlo/commit/d0ac4580d26a788341e0b43b9f6d0f18bac4e605))
+* **year-grid:** source filter pills, docked editor bar ([#2699](https://github.com/funmusicplace/mirlo/issues/2699)) ([f5f6181](https://github.com/funmusicplace/mirlo/commit/f5f61814506e85b8042de7fa9e26f878ba1aa3cb))
+
+
+### Bug Fixes
+
+* **api:** full-bleed year grid story and aligned preview layout ([dd5ed85](https://github.com/funmusicplace/mirlo/commit/dd5ed854fda8c0e9ed35e99cb6e4f9a166e5acd9))
+* **api:** report the status of errors that come back as HTML ([1ee72d4](https://github.com/funmusicplace/mirlo/commit/1ee72d4f96e9a061a96a6e337eded8fd4bdb23a2))
+* **artist:** make buy catalogue button less proeminent at the bottom … ([8843b7b](https://github.com/funmusicplace/mirlo/commit/8843b7b278dea678fedd92fff7717bf33e9ce247))
+* **artist:** make buy catalogue button less proeminent at the bottom of the page ([8fc4f39](https://github.com/funmusicplace/mirlo/commit/8fc4f39e3b0a69d1f7cb5cb6fbd1b77035d8a347))
+* **artist:** stop showing an empty box where the payment receiver goes ([8eb03e5](https://github.com/funmusicplace/mirlo/commit/8eb03e51b6bee6ce1bcf1970b11aef5822425938))
+* **client:** restore fediverse toggle id, partial queryKeys mock ([e6a1f27](https://github.com/funmusicplace/mirlo/commit/e6a1f27d605af1fdf13045a619cf73cfe45ba3a6))
+* **listener-profile:** block artist content in one gate, allow follows ([f4f08ba](https://github.com/funmusicplace/mirlo/commit/f4f08ba19241deb0e7b6ea2aa668ad1b2a2f7874))
+* **listener-profile:** gate artist content, confirm once, fix setup ([028af75](https://github.com/funmusicplace/mirlo/commit/028af758db0de986a1cbfdb156a92440ee998ca7))
+* **posts:** email subscribers with unconfirmed addresses ([8a3722b](https://github.com/funmusicplace/mirlo/commit/8a3722b1fdf375361b925738da23871af2641bdf))
+* **release:** account for deleted releases when checking a release URL ([d001f10](https://github.com/funmusicplace/mirlo/commit/d001f10b9df10e0a5f8d7b695929f8963094c440))
+* **signup:** join instance mailing list on email confirmation ([#2699](https://github.com/funmusicplace/mirlo/issues/2699)) ([35b7b5e](https://github.com/funmusicplace/mirlo/commit/35b7b5e783d656332369dd91ed14d131efbee82a))
+* **subscribers:** avoid CSV import failing on empty or short rows ([1aab47a](https://github.com/funmusicplace/mirlo/commit/1aab47a8cd2e30384c81276f8419fdfa34a9a3ca))
+* **subscribers:** avoid CSV import failing on empty or short rows ([92c3a29](https://github.com/funmusicplace/mirlo/commit/92c3a29abe84e538c10da12c9d44428d8f060ae9))
+* **year-grid:** bound items and support years, drop images on save ([0b21ce9](https://github.com/funmusicplace/mirlo/commit/0b21ce9a6a484159bc26e16e8527dd9dbcad90ae))
+* **year-grid:** drag tiles by handle, poll the image job, owner reorder ([763252f](https://github.com/funmusicplace/mirlo/commit/763252f3a34a4fdb5fcf2f6e35cf68d70f75da47))
+* **year-grid:** keep shared images until replaced, hide lapsed support ([5580f88](https://github.com/funmusicplace/mirlo/commit/5580f88184da6b0f908e837f43da91334c9f9362))
+
 ## [1.6.0](https://github.com/funmusicplace/mirlo/compare/v1.5.0...v1.6.0) (2026-12-04)
 
 
