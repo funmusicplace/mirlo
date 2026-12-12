@@ -17,11 +17,22 @@ const AdminVerificationGate: React.FC<{
   const { data: status, isLoading } = useQuery(queryMfaStatus());
   const [wantsSecondFactor, setWantsSecondFactor] = React.useState(false);
   const isDeciding = !!status?.canDecideRequirement && !wantsSecondFactor;
+  const titleRef = React.useRef<HTMLHeadingElement>(null);
+
+  React.useEffect(() => {
+    if (wantsSecondFactor) {
+      titleRef.current?.focus();
+    }
+  }, [wantsSecondFactor]);
 
   return (
     <WidthContainer variant="small" justify="center">
       <div className="flex flex-col gap-6 py-8">
-        <h1>{t("gateTitle")}</h1>
+        {!isDeciding && (
+          <h1 ref={titleRef} tabIndex={-1}>
+            {t("gateTitle")}
+          </h1>
+        )}
         {isLoading && <LoadingSpinner />}
         {isDeciding && (
           <SecondFactorRequirementQuestion

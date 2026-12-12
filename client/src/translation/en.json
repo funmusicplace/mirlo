@@ -3424,10 +3424,12 @@
     "requirementOn": "Admins must verify with a second factor before using admin tools.",
     "requirementOff": "Admins can use admin tools with just their password. Anyone who gets an admin's password can change this server's settings.",
     "requireToggle": "Require two-factor authentication for admins",
-    "confirmTurnOnRequirement": "If you don't have two-factor authentication set up, you'll be asked to set it up after turning this on. Turn on the requirement?",
+    "confirmTurnOnRequirement": "Every admin, you included, will need to have verified with a second factor in the last 7 days to keep using admin tools. Anyone who hasn't will be sent to verify, or to set one up if they don't have one yet. Turn on the requirement?",
     "confirmTurnOffRequirement": "Admins will be able to use admin tools with just their password. Turn off the requirement?",
     "webauthnUnavailable": "This browser can't use security keys or passkeys here. They only work over https or on localhost. Use an authenticator app instead.",
-    "webauthnOriginMismatch": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so adding one will probably fail. Open the site at {{expected}}, or have whoever runs the server update it with the setup:client script. An authenticator app works either way."
+    "webauthnOriginMismatch": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so adding one will probably fail. Open the site at {{expected}}, or have whoever runs the server update it with the setup:client script. An authenticator app works either way.",
+    "webauthnUnavailableVerify": "This browser can't use security keys or passkeys here. They only work over https or on localhost. Verify another way below, such as with one of your recovery codes.",
+    "webauthnOriginMismatchVerify": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so verifying with one will probably fail. Open the site at {{expected}}, or verify another way below, such as with one of your recovery codes."
   },
   "yearGrid": {
     "defaultHeadline": "My {{year}} in music",

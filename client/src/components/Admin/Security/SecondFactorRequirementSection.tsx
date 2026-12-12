@@ -15,6 +15,8 @@ const SecondFactorRequirementSection: React.FC<{ required: boolean }> = ({
   const { mutateAsync: setRequirement } =
     useSetSecondFactorRequirementMutation();
   const [toggled, setToggled] = React.useState(required);
+  const [isSaving, setIsSaving] = React.useState(false);
+  const descriptionId = React.useId();
 
   React.useEffect(() => {
     setToggled(required);
@@ -29,18 +31,29 @@ const SecondFactorRequirementSection: React.FC<{ required: boolean }> = ({
       setToggled(required);
       return;
     }
+    setIsSaving(true);
     try {
       await setRequirement(next);
     } catch (e) {
       setToggled(required);
       onError(e);
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return (
     <>
-      <Toggle label={t("requireToggle")} toggled={toggled} onClick={onToggle} />
-      <p>{required ? t("requirementOn") : t("requirementOff")}</p>
+      <Toggle
+        label={t("requireToggle")}
+        toggled={toggled}
+        onClick={onToggle}
+        disabled={isSaving}
+        ariaDescribedBy={descriptionId}
+      />
+      <p id={descriptionId}>
+        {required ? t("requirementOn") : t("requirementOff")}
+      </p>
     </>
   );
 };

@@ -12,7 +12,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@simplewebauthn/browser", () => ({
+vi.mock("@simplewebauthn/browser", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simplewebauthn/browser")>()),
   startRegistration: vi.fn(),
   startAuthentication: vi.fn(),
 }));
@@ -35,6 +36,15 @@ vi.mock("state/AuthContext", () => ({
 }));
 
 import AdminOnly from "./AdminOnly";
+
+const KEYS = [
+  {
+    id: "key-1",
+    name: "YubiKey",
+    createdAt: "2026-11-01T00:00:00.000Z",
+    lastUsedAt: null,
+  },
+];
 
 const status = (overrides: object) => ({
   result: {
@@ -227,5 +237,38 @@ describe("AdminOnly", () => {
     expect(screen.queryByText("verifyWithSecurityKey")).not.toBeInTheDocument();
     await userEvent.click(screen.getByText("useRecoveryCode"));
     expect(screen.getByLabelText("recoveryCode")).toBeInTheDocument();
+  });
+  test("points an admin with only security keys to a recovery code where the browser can't use them", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.stubGlobal("PublicKeyCredential", undefined);
+    vi.mocked(get).mockResolvedValue(
+      status({
+        hasFactors: true,
+        recoveryCodesRemaining: 10,
+        securityKeys: KEYS,
+      })
+    );
+    renderAdminOnly();
+
+    const warning = await screen.findByText("webauthnUnavailableVerify");
+    expect(screen.queryByText("webauthnUnavailable")).not.toBeInTheDocument();
+    const button = screen.getByText("verifyWithSecurityKey").closest("button");
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-describedby", warning.id);
+  });
+
+  test("shows the question as the page title and moves focus to setup on yes", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.mocked(get).mockResolvedValue(status({ canDecideRequirement: true }));
+    renderAdminOnly();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "requirementTitle" })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("gateTitle")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByText("requireSecondFactor"));
+
+    expect(screen.getByRole("heading", { name: "gateTitle" })).toHaveFocus();
   });
 });

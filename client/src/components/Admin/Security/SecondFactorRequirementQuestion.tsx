@@ -23,7 +23,7 @@ const SecondFactorRequirementQuestion: React.FC<{
 
   return (
     <div className="flex flex-col gap-4">
-      <h2>{t("requirementTitle")}</h2>
+      <h1>{t("requirementTitle")}</h1>
       <p>{t("requirementIntro")}</p>
       <p>{t("requirementLocalHint")}</p>
       <div className="flex flex-wrap gap-2">
