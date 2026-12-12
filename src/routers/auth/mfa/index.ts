@@ -8,10 +8,7 @@ import {
   redeemRecoveryCode,
   replaceRecoveryCodes,
 } from "../../../utils/mfa/recoveryCodes";
-import {
-  canDecideAdminSecondFactorRequirement,
-  isAdminSecondFactorRequired,
-} from "../../../utils/mfa/requirement";
+import { isAdminSecondFactorRequired } from "../../../utils/mfa/requirement";
 import { secondFactorVerifiedUntil } from "../../../utils/mfa/session";
 import { relyingParty } from "../../../utils/mfa/webauthn";
 import { sendSecurityAlert } from "../../../utils/securityAlerts";
@@ -35,13 +32,10 @@ router.use(siteUserAuthenticated);
 router.get("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
     const account = await loadAdminAccount(req);
-    const secondFactorRequired = await isAdminSecondFactorRequired();
     res.json({
       result: {
         verified: !!req.user?.isAdmin,
-        secondFactorRequired,
-        canDecideRequirement:
-          await canDecideAdminSecondFactorRequirement(secondFactorRequired),
+        secondFactorRequired: await isAdminSecondFactorRequired(),
         webauthnOrigin: await relyingParty().then(
           ({ origin }) => origin,
           () => null
@@ -120,14 +114,12 @@ router.put(
           description: "required must be true or false",
         });
       }
+      assertVerified(req);
       const current =
-        (await getSiteSettings()).adminSecondFactorRequired ?? true;
+        (await getSiteSettings()).adminSecondFactorRequired ?? false;
       if (current === required) {
         res.json({ result: { required } });
         return;
-      }
-      if (!(await canDecideAdminSecondFactorRequirement(current))) {
-        assertVerified(req);
       }
       await prisma.settings.updateMany({
         data: { adminSecondFactorRequired: required },

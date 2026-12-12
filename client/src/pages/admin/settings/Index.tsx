@@ -6,6 +6,7 @@ import GeneralSettingsSection from "components/Admin/settings/GeneralSettingsSec
 import IdentitySettingsSection from "components/Admin/settings/IdentitySettingsSection";
 import PlatformPolicySection from "components/Admin/settings/PlatformPolicySection";
 import PoliciesSection from "components/Admin/settings/PoliciesSection";
+import SecondFactorNotRequiredWarning from "components/Admin/settings/SecondFactorNotRequiredWarning";
 import SecuritySection from "components/Admin/settings/SecuritySection";
 import SettingsActionsBar from "components/Admin/settings/SettingsActionsBar";
 import { FormSettings } from "components/Admin/settings/settingsForm";
@@ -78,6 +79,7 @@ const Index = () => {
       <FormProvider {...methods}>
         <form onSubmit={handleSubmit(updateSettings)}>
           <SettingsActionsBar isSaving={isSaving} isDisabled={!isLoaded} />
+          <SecondFactorNotRequiredWarning />
           {setupStage !== "done" && (
             <Box variant="info" className="mb-6">
               <Trans

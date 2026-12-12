@@ -155,7 +155,6 @@ describe("Welcome", () => {
     renderWelcome("welcome", {
       verified: false,
       secondFactorRequired: true,
-      canDecideRequirement: false,
       webauthnOrigin: window.location.origin,
       verifiedUntil: null,
       hasFactors: false,

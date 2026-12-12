@@ -21,6 +21,9 @@ const setRequirement = (accessToken: string, required: unknown) =>
     .set("Cookie", [`jwt=${accessToken}`])
     .send({ required });
 
+const requireSecondFactor = () =>
+  prisma.settings.updateMany({ data: { adminSecondFactorRequired: true } });
+
 const storedRequirement = async () =>
   (await prisma.settings.findFirst())?.adminSecondFactorRequired;
 
@@ -33,7 +36,7 @@ describe("auth/mfa/requirement", () => {
     }
   });
 
-  it("lets the first admin opt out before anyone has a second factor", async () => {
+  it("lets a password-only admin in by default", async () => {
     await createSiteSettings();
     const { accessToken } = await createUnverifiedAdmin();
 
@@ -41,70 +44,35 @@ describe("auth/mfa/requirement", () => {
       .get("mfa")
       .set("Cookie", [`jwt=${accessToken}`]);
     assert.equal(status.status, 200);
-    assert.equal(status.body.result.verified, false);
-    assert.equal(status.body.result.canDecideRequirement, true);
-    assert.equal(status.body.result.secondFactorRequired, true);
-
-    const response = await setRequirement(accessToken, false);
-    assert.equal(response.status, 200);
+    assert.equal(status.body.result.verified, true);
+    assert.equal(status.body.result.secondFactorRequired, false);
     assert.equal(await storedRequirement(), false);
-
-    const after = await authRequestApp
-      .get("mfa")
-      .set("Cookie", [`jwt=${accessToken}`]);
-    assert.equal(after.body.result.verified, true);
-    assert.equal(after.body.result.secondFactorRequired, false);
-    assert.equal(after.body.result.canDecideRequirement, false);
   });
 
-  it("leaves an unchanged requirement alone without verifying", async () => {
+  it("cuts a password-only admin session off once the requirement is turned on", async () => {
     await createSiteSettings();
     const { accessToken } = await createUnverifiedAdmin();
+    const getTasks = () =>
+      requestApp.get("admin/tasks").set("Cookie", [`jwt=${accessToken}`]);
 
-    const response = await setRequirement(accessToken, true);
-    assert.equal(response.status, 200);
+    assert.equal((await getTasks()).status, 200);
+    assert.equal((await setRequirement(accessToken, true)).status, 200);
     assert.equal(await storedRequirement(), true);
-
-    const status = await authRequestApp
-      .get("mfa")
-      .set("Cookie", [`jwt=${accessToken}`]);
-    assert.equal(status.body.result.verified, false);
-    assert.equal(status.body.result.canDecideRequirement, true);
+    assert.equal((await getTasks()).status, 401);
   });
 
-  it("accepts a second no after another admin already opted out", async () => {
+  it("refuses an unverified admin turning the requirement off", async () => {
     await createSiteSettings();
-    const { accessToken: first } = await createUnverifiedAdmin();
-    const { accessToken: second } = await createUnverifiedAdmin(
-      "second-admin@test.com"
-    );
-
-    assert.equal((await setRequirement(first, false)).status, 200);
-    assert.equal((await setRequirement(second, false)).status, 200);
-    assert.equal(await storedRequirement(), false);
-  });
-
-  it("refuses an unverified opt-out once any admin has a second factor", async () => {
-    await createSiteSettings();
-    await createUser({
-      email: "other-admin@test.com",
-      isAdmin: true,
-      totpSecret: "JBSWY3DPEHPK3PXP",
-    });
+    await requireSecondFactor();
     const { accessToken } = await createUnverifiedAdmin();
 
-    const status = await authRequestApp
-      .get("mfa")
-      .set("Cookie", [`jwt=${accessToken}`]);
-    assert.equal(status.body.result.canDecideRequirement, false);
-
-    const response = await setRequirement(accessToken, false);
-    assert.equal(response.status, 403);
+    assert.equal((await setRequirement(accessToken, false)).status, 403);
     assert.equal(await storedRequirement(), true);
   });
 
   it("lets a verified admin turn the requirement off and back on", async () => {
     await createSiteSettings();
+    await requireSecondFactor();
     const { accessToken } = await createUser({
       email: "admin@test.com",
       isAdmin: true,
@@ -116,16 +84,24 @@ describe("auth/mfa/requirement", () => {
     assert.equal(await storedRequirement(), true);
   });
 
+  it("leaves an unchanged requirement alone", async () => {
+    await createSiteSettings();
+    const { accessToken } = await createUnverifiedAdmin();
+
+    assert.equal((await setRequirement(accessToken, false)).status, 200);
+    assert.equal(await storedRequirement(), false);
+  });
+
   it("is admin-only and needs a boolean", async () => {
     await createSiteSettings();
     const { accessToken: userToken } = await createUser({
       email: "user@test.com",
     });
-    assert.equal((await setRequirement(userToken, false)).status, 403);
+    assert.equal((await setRequirement(userToken, true)).status, 403);
 
     const { accessToken } = await createUnverifiedAdmin();
-    assert.equal((await setRequirement(accessToken, "no")).status, 400);
-    assert.equal(await storedRequirement(), true);
+    assert.equal((await setRequirement(accessToken, "yes")).status, 400);
+    assert.equal(await storedRequirement(), false);
   });
 
   it("still serves the status when the site address has no scheme", async () => {
@@ -143,50 +119,7 @@ describe("auth/mfa/requirement", () => {
     assert.equal(status.status, 200);
     assert.equal(status.body.result.webauthnOrigin, null);
   });
-  it("still asks when only a disabled or deleted admin has a second factor", async () => {
-    await createSiteSettings();
-    const { user: disabled } = await createUser({
-      email: "disabled-admin@test.com",
-      isAdmin: true,
-      totpSecret: "JBSWY3DPEHPK3PXP",
-    });
-    await prisma.user.update({
-      where: { id: disabled.id },
-      data: { disabledAt: new Date() },
-    });
-    const { user: deleted } = await createUser({
-      email: "deleted-admin@test.com",
-      isAdmin: true,
-      totpSecret: "JBSWY3DPEHPK3PXP",
-    });
-    await prisma.user.update({
-      where: { id: deleted.id },
-      data: { deletedAt: new Date() },
-    });
-    const { accessToken } = await createUnverifiedAdmin();
 
-    const status = await authRequestApp
-      .get("mfa")
-      .set("Cookie", [`jwt=${accessToken}`]);
-    assert.equal(status.body.result.canDecideRequirement, true);
-  });
-
-  it("lets a password-only admin session use admin routes only while the requirement is off", async () => {
-    await createSiteSettings();
-    await prisma.settings.updateMany({
-      data: { adminSecondFactorRequired: false },
-    });
-    const { accessToken } = await createUnverifiedAdmin();
-    const getTasks = () =>
-      requestApp.get("admin/tasks").set("Cookie", [`jwt=${accessToken}`]);
-
-    assert.equal((await getTasks()).status, 200);
-
-    await prisma.settings.updateMany({
-      data: { adminSecondFactorRequired: true },
-    });
-    assert.equal((await getTasks()).status, 401);
-  });
   describe("removing the last second factor", () => {
     const createAdminWithOnlyFactor = async (
       factor: "authenticator" | "securityKey"
@@ -236,6 +169,7 @@ describe("auth/mfa/requirement", () => {
     (["authenticator", "securityKey"] as const).forEach((factor) => {
       it(`refuses to remove the only ${factor} while the requirement is on`, async () => {
         await createSiteSettings();
+        await requireSecondFactor();
         const { remove, factorsLeft, recoveryCodesLeft } =
           await createAdminWithOnlyFactor(factor);
 
@@ -246,9 +180,6 @@ describe("auth/mfa/requirement", () => {
 
       it(`removes the only ${factor} and its recovery codes while the requirement is off`, async () => {
         await createSiteSettings();
-        await prisma.settings.updateMany({
-          data: { adminSecondFactorRequired: false },
-        });
         const { remove, factorsLeft, recoveryCodesLeft } =
           await createAdminWithOnlyFactor(factor);
 

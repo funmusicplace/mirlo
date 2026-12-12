@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { queryInstanceSettings } from "queries/instanceSettings";
+import { queryMfaStatus } from "queries/mfa";
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import api, { APIResponseError } from "services/api";
@@ -406,6 +407,41 @@ describe("Settings", () => {
 
     expect(screen.getByText("setupGuideUnfinished")).toBeInTheDocument();
   });
+
+  test.each([
+    [false, true],
+    [true, false],
+  ])(
+    "with the admin second factor requirement %s, shows the warning: %s",
+    async (secondFactorRequired, showsWarning) => {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      });
+      queryClient.setQueryData(queryMfaStatus().queryKey, {
+        verified: true,
+        secondFactorRequired,
+        webauthnOrigin: null,
+        verifiedUntil: null,
+        hasFactors: false,
+        totpEnabled: false,
+        recoveryCodesRemaining: 0,
+        securityKeys: [],
+      });
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter>
+            <Settings />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+      await waitFor(() => screen.getByDisplayValue("10"));
+
+      expect(!!screen.queryByText("secondFactorNotRequired")).toBe(
+        showsWarning
+      );
+    }
+  );
 
   test("hides the setup guide link once the setup is done", async () => {
     renderSettings();

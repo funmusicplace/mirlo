@@ -50,7 +50,6 @@ const status = (overrides: object) => ({
   result: {
     verified: false,
     secondFactorRequired: true,
-    canDecideRequirement: false,
     webauthnOrigin: window.location.origin,
     verifiedUntil: null,
     hasFactors: false,
@@ -88,36 +87,6 @@ describe("AdminOnly", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  test("asks whether to require a second factor before anyone has one", async () => {
-    authState.user = { isAdmin: false, needsAdminVerification: true };
-    vi.mocked(get).mockResolvedValue(status({ canDecideRequirement: true }));
-    vi.mocked(put).mockResolvedValue({ result: { required: false } });
-    renderAdminOnly();
-
-    expect(await screen.findByText("requirementTitle")).toBeInTheDocument();
-    expect(screen.queryByText("gateIntroSetup")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("dontRequireSecondFactor"));
-
-    await waitFor(() =>
-      expect(put).toHaveBeenCalledWith("auth/mfa/requirement", {
-        required: false,
-      })
-    );
-  });
-
-  test("goes to set up a second factor on yes without saving anything", async () => {
-    authState.user = { isAdmin: false, needsAdminVerification: true };
-    vi.mocked(get).mockResolvedValue(status({ canDecideRequirement: true }));
-    renderAdminOnly();
-
-    await userEvent.click(await screen.findByText("requireSecondFactor"));
-
-    expect(screen.getByText("gateIntroSetup")).toBeInTheDocument();
-    expect(screen.queryByText("requirementTitle")).not.toBeInTheDocument();
-    expect(put).not.toHaveBeenCalled();
   });
 
   test("warns and disables security keys where the browser can't use them", async () => {
@@ -255,20 +224,5 @@ describe("AdminOnly", () => {
     const button = screen.getByText("verifyWithSecurityKey").closest("button");
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute("aria-describedby", warning.id);
-  });
-
-  test("shows the question as the page title and moves focus to setup on yes", async () => {
-    authState.user = { isAdmin: false, needsAdminVerification: true };
-    vi.mocked(get).mockResolvedValue(status({ canDecideRequirement: true }));
-    renderAdminOnly();
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: "requirementTitle" })
-    ).toBeInTheDocument();
-    expect(screen.queryByText("gateTitle")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByText("requireSecondFactor"));
-
-    expect(screen.getByRole("heading", { name: "gateTitle" })).toHaveFocus();
   });
 });

@@ -154,8 +154,9 @@ A blocked or failing webhook means people get charged but don't get what they bo
 
 ## 5. Admin two-factor authentication
 
-Admin powers (admin pages, editing any artist, logging in as other users) only switch on after the admin has verified a second factor in that browser session. The verification is recorded in the session token (claim `mfaAt`) and lasts 12 hours. Logging in alone gives an admin the same powers as a normal user.
+Requiring a second factor for admins is off by default and is turned on under Admin → Security (`Settings."adminSecondFactorRequired"`). While it's off, an admin's password alone gives them admin powers, and the admin settings page shows a warning.
 
+While it's on, admin powers (admin pages, editing any artist, logging in as other users) only switch on after the admin has verified a second factor in that browser session. The verification is recorded in the session token (claim `mfaAt`) and lasts 7 days. Logging in alone gives an admin the same powers as a normal user.
 Factors:
 
 - Security keys and passkeys (table `"WebAuthnCredential"`)

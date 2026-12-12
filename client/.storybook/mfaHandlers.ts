@@ -21,7 +21,6 @@ export const SECURITY_KEY = {
 export const mfaStatus = (overrides: Partial<MfaStatus> = {}): MfaStatus => ({
   verified: false,
   secondFactorRequired: true,
-  canDecideRequirement: false,
   webauthnOrigin: window.location.origin,
   verifiedUntil: null,
   hasFactors: false,

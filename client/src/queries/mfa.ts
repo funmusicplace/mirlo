@@ -23,7 +23,6 @@ export type SecurityKey = {
 export type MfaStatus = {
   verified: boolean;
   secondFactorRequired: boolean;
-  canDecideRequirement: boolean;
   webauthnOrigin: string | null;
   verifiedUntil: string | null;
   hasFactors: boolean;

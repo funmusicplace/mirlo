@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "@storybook/test";
+import { expect, within } from "@storybook/test";
 
 import {
   ADMIN_NEEDING_VERIFICATION,
@@ -27,35 +27,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-/** No admin has a second factor yet, so the first one decides for the instance */
-export const Question: Story = {
-  parameters: {
-    msw: { handlers: handlers({ canDecideRequirement: true }) },
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole("heading", {
-      level: 1,
-      name: "Require two-factor authentication for admins?",
-    });
-    await expect(canvas.queryByText("Verify it's you")).toBeNull();
-  },
-};
-
-/** Answering yes saves nothing and goes straight to setting up a factor */
-export const AfterYes: Story = {
-  parameters: Question.parameters,
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Yes, require it" })
-    );
-    await expect(
-      canvas.getByRole("heading", { name: "Verify it's you" })
-    ).toHaveFocus();
-  },
-};
 
 /** The requirement is on and this admin has no factor yet */
 export const SetUp: Story = {
