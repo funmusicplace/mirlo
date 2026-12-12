@@ -11,6 +11,7 @@ import { sendMailQueue } from "../../src/queues/send-mail-queue";
 import { passwordResetInitiate } from "../../src/routers/auth/passwordReset";
 import { buildTokens } from "../../src/routers/auth/utils";
 import { getClient } from "../../src/utils/getClient";
+import { createSubsonicCredential } from "../../src/utils/subsonicCredentials";
 import { clearTables, createUser } from "../utils";
 
 const authRequestApp = request(`${process.env.API_DOMAIN}/auth/`);
@@ -92,10 +93,17 @@ describe("auth/password-reset/set-password", () => {
         passwordResetConfirmationExpiration: new Date(Date.now() + 60_000),
       },
     });
+    await createSubsonicCredential(user.id);
     const reset = await authRequestApp
       .post("password-reset/set-password")
       .send({ id: user.id, token: "reset-token", password: "a-new-password" });
     assert.equal(reset.status, 200);
+    assert.equal(
+      await prisma.subsonicCredential.findUnique({
+        where: { userId: user.id },
+      }),
+      null
+    );
 
     for (const token of [accessToken, legacyToken]) {
       const old = await authRequestApp

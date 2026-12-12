@@ -6,6 +6,7 @@ export const OAUTH_SCOPES = [
   "api",
   "subscribers:read",
   "pos",
+  "subsonic",
 ];
 
 export const requestedScopes = (scope: unknown) =>

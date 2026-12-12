@@ -9,6 +9,8 @@ import {
 
 import prisma from "@mirlo/prisma";
 
+import { resolveAccessToken, scopesAllow } from "../auth/oauth";
+
 export type SubsonicCredentialView = {
   username: string;
   password: string;
@@ -16,8 +18,9 @@ export type SubsonicCredentialView = {
 };
 
 // 10: required parameter missing, 40: wrong username or password,
-// 43: apiKey sent together with another credential, 44: unknown apiKey
-export type SubsonicAuthError = 10 | 40 | 43 | 44;
+// 43: apiKey sent together with another credential, 44: unknown apiKey or
+// invalid access token, 50: access token without the subsonic scope
+export type SubsonicAuthError = 10 | 40 | 43 | 44 | 50;
 
 type Params = Record<string, string | undefined>;
 
@@ -29,11 +32,14 @@ export const subsonicUsername = (userId: number) => `mirlo-${userId}`;
 const sha256 = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 
+// Without SUBSONIC_SECRET the Subsonic API and its credentials are turned off
+export const subsonicEnabled = () => Boolean(process.env.SUBSONIC_SECRET);
+
 // Token auth hashes the plaintext password, so the secret has to be recoverable
 const encryptionKey = () => {
-  const secret = process.env.JWT_SECRET;
+  const secret = process.env.SUBSONIC_SECRET;
   if (!secret) {
-    throw new Error("JWT_SECRET environment variable must be set");
+    throw new Error("SUBSONIC_SECRET environment variable must be set");
   }
   return Buffer.from(
     hkdfSync("sha256", secret, "", "subsonic-credentials", 32)
@@ -67,8 +73,8 @@ const decrypt = (stored: string, key: Buffer) => {
   ]).toString("utf8");
 };
 
-// Returns undefined for a secret sealed under a rotated JWT_SECRET, which
-// counts as no credential, and still throws when JWT_SECRET is missing
+// Returns undefined for a secret sealed under a rotated SUBSONIC_SECRET, which
+// counts as no credential, and still throws when SUBSONIC_SECRET is missing
 const tryDecrypt = (stored: string) => {
   const key = encryptionKey();
   try {
@@ -144,25 +150,36 @@ export const deleteSubsonicCredential = async (userId: number) => {
   return count > 0;
 };
 
-export const authenticateSubsonic = async (
-  params: Params
-): Promise<{ userId: number } | { error: SubsonicAuthError }> => {
-  const { u, p, t, s, apiKey } = params;
+type SubsonicAuthResult = { userId: number } | { error: SubsonicAuthError };
 
-  if (apiKey) {
-    if (u || p || t || s) {
-      return { error: 43 };
-    }
-    const credential = await findActiveCredential({
-      secretHash: sha256(apiKey),
-    });
-    return credential ? { userId: credential.userId } : { error: 44 };
+// The key is a generated password or, for an app that signed the user in with
+// Mirlo, its access token
+const authenticateApiKey = async (
+  apiKey: string
+): Promise<SubsonicAuthResult> => {
+  const credential = await findActiveCredential({
+    secretHash: sha256(apiKey),
+  });
+  // A credential sealed under a rotated SUBSONIC_SECRET no longer counts
+  if (credential && tryDecrypt(credential.secret)) {
+    return { userId: credential.userId };
   }
+  const token = await resolveAccessToken(apiKey);
+  if (token.status !== "valid") {
+    return { error: 44 };
+  }
+  return scopesAllow(token.oauth.scopes, "subsonic")
+    ? { userId: token.user.id }
+    : { error: 50 };
+};
 
+const authenticatePassword = async (
+  params: Params
+): Promise<SubsonicAuthResult> => {
+  const { u, p, t, s } = params;
   if (!u || !(p || (t && s))) {
     return { error: 10 };
   }
-
   const id = USERNAME_PATTERN.exec(u)?.[1];
   const credential = id
     ? await findActiveCredential({ userId: Number(id) })
@@ -172,4 +189,15 @@ export const authenticateSubsonic = async (
     return { error: 40 };
   }
   return { userId: credential.userId };
+};
+
+export const authenticateSubsonic = async (
+  params: Params
+): Promise<SubsonicAuthResult> => {
+  const { u, p, t, s, apiKey } = params;
+  if (!apiKey) {
+    return authenticatePassword(params);
+  }
+  // An apiKey has to come alone
+  return u || p || t || s ? { error: 43 } : authenticateApiKey(apiKey);
 };

@@ -1,6 +1,17 @@
 import * as Sentry from "@sentry/node";
 import { nodeProfilingIntegration } from "@sentry/profiling-node";
 
+// Subsonic apps send their credentials in the query string or form body of
+// every request. Sentry leaves bodies out (see dataCollection) but reports
+// the query string. Sentry builds the URL from headers the client sets, so
+// any URL with a /subsonic segment counts, which takes in the credential
+// routes under /v1/users. Express reads a backslash in the path as a slash,
+// so either one delimits the segment. A request with no URL (one sent
+// without a Host header) counts too
+export const isSubsonicRequest = (request?: { url?: string }) =>
+  request !== undefined &&
+  (!request.url || /[/\\]subsonic(?:[/\\?#]|$)/i.test(request.url));
+
 if (process.env.SENTRY_DSN) {
   // Ensure to call this before importing any other modules!
   Sentry.init({
@@ -26,11 +37,20 @@ if (process.env.SENTRY_DSN) {
     // Enables Tracing.
     // Set to 1.0 to capture 100% of spans for tracing.
     // We recommend reducing this value in production.
-    // The password reset link carries its token in the path
+    // Neither the password reset link, which carries its token in the path,
+    // nor anything that runs inside a /subsonic request is traced
     tracesSampler: ({ normalizedRequest, inheritOrSampleWith }) =>
-      /\/password-reset\/confirmation\//i.test(normalizedRequest?.url ?? "")
+      /\/password-reset\/confirmation\//i.test(normalizedRequest?.url ?? "") ||
+      isSubsonicRequest(normalizedRequest)
         ? 0
         : inheritOrSampleWith(0.1),
+    // An error from a /subsonic request goes out without the request
+    beforeSend: (event) => {
+      if (isSubsonicRequest(event.request)) {
+        delete event.request;
+      }
+      return event;
+    },
     // Enables Profiling for every 1/10 session.
     profileSessionSampleRate: 0.1,
     profileLifecycle: "trace",

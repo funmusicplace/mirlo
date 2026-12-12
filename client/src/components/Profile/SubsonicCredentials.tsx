@@ -13,15 +13,22 @@ import { useConfirm } from "utils/useConfirm";
 
 import ProfileSection from "./ProfileSection";
 
-const CredentialRow: React.FC<{ label: string; value: string }> = ({
-  label,
-  value,
-}) => (
+const CredentialRow: React.FC<{
+  label: string;
+  copyLabel: string;
+  successMessage: string;
+  value: string;
+}> = ({ label, copyLabel, successMessage, value }) => (
   <div>
     <dt className="text-sm text-(--mi-light-foreground-color)">{label}</dt>
     <dd className="flex items-center gap-2">
       <code className="break-all">{value}</code>
-      <CopyButton text={value} title={label} aria-label={label} />
+      <CopyButton
+        text={value}
+        title={copyLabel}
+        aria-label={copyLabel}
+        successMessage={successMessage}
+      />
     </dd>
   </div>
 );
@@ -64,14 +71,20 @@ const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
         <dl className="flex flex-col gap-3 mt-4">
           <CredentialRow
             label={t("subsonicServerUrl")}
+            copyLabel={t("subsonicCopyServerUrl")}
+            successMessage={t("subsonicCopied")}
             value={credential.serverUrl}
           />
           <CredentialRow
             label={t("subsonicUsername")}
+            copyLabel={t("subsonicCopyUsername")}
+            successMessage={t("subsonicCopied")}
             value={credential.username}
           />
           <CredentialRow
             label={t("subsonicPassword")}
+            copyLabel={t("subsonicCopyPassword")}
+            successMessage={t("subsonicCopied")}
             value={credential.password}
           />
         </dl>

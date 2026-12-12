@@ -16,6 +16,7 @@ const ERROR_MESSAGES = {
   40: "Wrong username or password.",
   43: "Multiple conflicting authentication mechanisms provided.",
   44: "Invalid API key.",
+  50: "User is not authorized for the given operation.",
   70: "The requested data was not found.",
 } as const;
 
@@ -42,6 +43,7 @@ const XML_ESCAPES: Record<string, string> = {
 // Drops the control characters XML 1.0 forbids, then escapes markup
 const escapeXml = (text: string) =>
   text
+    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
     .replace(/[&<>"']/g, (char) => XML_ESCAPES[char]);
 
