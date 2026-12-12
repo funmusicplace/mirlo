@@ -1,4 +1,7 @@
-import { startAuthentication } from "@simplewebauthn/browser";
+import {
+  browserSupportsWebAuthn,
+  startAuthentication,
+} from "@simplewebauthn/browser";
 import Button from "components/common/Button";
 import {
   fetchAuthenticationOptions,
@@ -20,6 +23,8 @@ const VerifySecondFactor: React.FC<{ status: MfaStatus }> = ({ status }) => {
   const snackbar = useSnackbar();
   const [isWorking, setIsWorking] = React.useState(false);
   const [showRecovery, setShowRecovery] = React.useState(false);
+  const isUnavailable = !browserSupportsWebAuthn();
+  const warningId = React.useId();
   const { mutateAsync: authenticate } = useAuthenticateSecurityKeyMutation();
   const { mutateAsync: verifyTotp } = useVerifyTotpMutation();
   const { mutateAsync: redeemRecoveryCode } = useRedeemRecoveryCodeMutation();
@@ -66,14 +71,19 @@ const VerifySecondFactor: React.FC<{ status: MfaStatus }> = ({ status }) => {
     <div className="flex flex-col gap-6">
       {status.securityKeys.length > 0 && (
         <div className="flex flex-col gap-2">
-          <SecurityKeySupportWarning expectedOrigin={status.webauthnOrigin} />
+          <SecurityKeySupportWarning
+            id={warningId}
+            expectedOrigin={status.webauthnOrigin}
+            isVerifying
+          />
           <Button
             type="button"
             buttonRole="primary"
             startIcon={<FaKey />}
             onClick={onSecurityKey}
             isLoading={isWorking}
-            disabled={isWorking}
+            disabled={isUnavailable || isWorking}
+            aria-describedby={isUnavailable ? warningId : undefined}
           >
             {t("verifyWithSecurityKey")}
           </Button>

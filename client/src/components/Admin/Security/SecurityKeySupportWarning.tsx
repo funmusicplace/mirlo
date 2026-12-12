@@ -1,25 +1,28 @@
+import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
+import Box from "components/common/Box";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-export const isWebAuthnAvailable = () =>
-  window.isSecureContext && typeof window.PublicKeyCredential === "function";
-
 const SecurityKeySupportWarning: React.FC<{
+  id: string;
   expectedOrigin: string | null;
-}> = ({ expectedOrigin }) => {
+  isVerifying?: boolean;
+}> = ({ id, expectedOrigin, isVerifying }) => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
   const actualOrigin = window.location.origin;
 
   const isOriginMismatch = !!expectedOrigin && expectedOrigin !== actualOrigin;
 
   let message: string | null = null;
-  if (!isWebAuthnAvailable()) {
-    message = t("webauthnUnavailable");
+  if (!browserSupportsWebAuthn()) {
+    message = t(
+      isVerifying ? "webauthnUnavailableVerify" : "webauthnUnavailable"
+    );
   } else if (isOriginMismatch) {
-    message = t("webauthnOriginMismatch", {
-      expected: expectedOrigin,
-      actual: actualOrigin,
-    });
+    message = t(
+      isVerifying ? "webauthnOriginMismatchVerify" : "webauthnOriginMismatch",
+      { expected: expectedOrigin, actual: actualOrigin }
+    );
   }
 
   if (!message) {
@@ -27,12 +30,9 @@ const SecurityKeySupportWarning: React.FC<{
   }
 
   return (
-    <p
-      role="status"
-      className="px-3 py-2 text-sm bg-(--mi-warning-background-color) text-(--mi-warning-text-color)"
-    >
+    <Box id={id} variant="warning" compact small>
       {message}
-    </p>
+    </Box>
   );
 };
 

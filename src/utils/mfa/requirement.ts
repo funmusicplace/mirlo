@@ -11,6 +11,8 @@ export const anyAdminHasSecondFactor = async () =>
   (await prisma.user.count({
     where: {
       isAdmin: true,
+      disabledAt: null,
+      deletedAt: null,
       OR: [
         { totpSecret: { not: null } },
         { webauthnCredentials: { some: {} } },

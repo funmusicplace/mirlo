@@ -4,6 +4,7 @@ import { rateLimit } from "express-rate-limit";
 
 import { AppError } from "../../../utils/error";
 import { replaceRecoveryCodes } from "../../../utils/mfa/recoveryCodes";
+import { isAdminSecondFactorRequired } from "../../../utils/mfa/requirement";
 import { setTokens } from "../utils";
 
 export const loadAdminAccount = async (req: Request) => {
@@ -48,13 +49,19 @@ export const assertCanChangeFactors = (req: Request, account: AdminAccount) => {
   }
 };
 
-export const assertNotLastFactor = (account: AdminAccount) => {
-  if (factorCount(account) < 2) {
+export const assertCanRemoveFactor = async (account: AdminAccount) => {
+  if (factorCount(account) < 2 && (await isAdminSecondFactorRequired())) {
     throw new AppError({
       httpCode: 400,
       description:
         "Add another security key or authenticator app before removing this one",
     });
+  }
+};
+
+export const clearRecoveryCodesIfLastFactor = async (account: AdminAccount) => {
+  if (factorCount(account) === 1) {
+    await prisma.userRecoveryCode.deleteMany({ where: { userId: account.id } });
   }
 };
 

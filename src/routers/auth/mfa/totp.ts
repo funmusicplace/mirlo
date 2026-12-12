@@ -13,8 +13,9 @@ import { getSiteSettings, resolveInstanceName } from "../../../utils/settings";
 
 import {
   assertCanChangeFactors,
-  assertNotLastFactor,
+  assertCanRemoveFactor,
   assertVerified,
+  clearRecoveryCodesIfLastFactor,
   codeFromBody,
   factorCount,
   finishEnrollment,
@@ -152,7 +153,7 @@ router.delete("/", async (req: Request, res: Response, next: NextFunction) => {
         description: "No authenticator app is set up",
       });
     }
-    assertNotLastFactor(account);
+    await assertCanRemoveFactor(account);
     await prisma.user.update({
       where: { id: account.id },
       data: {
@@ -161,6 +162,7 @@ router.delete("/", async (req: Request, res: Response, next: NextFunction) => {
         totpLastUsedStep: null,
       },
     });
+    await clearRecoveryCodesIfLastFactor(account);
     await sendSecurityAlert(req, "authenticatorDisabled", {});
     res.json({ result: { removed: true } });
   } catch (e) {
