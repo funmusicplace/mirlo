@@ -9,12 +9,16 @@ import {
   replaceRecoveryCodes,
 } from "../../../utils/mfa/recoveryCodes";
 import { isAdminSecondFactorRequired } from "../../../utils/mfa/requirement";
-import { secondFactorVerifiedUntil } from "../../../utils/mfa/session";
+import {
+  isSecondFactorFresh,
+  secondFactorVerifiedUntil,
+} from "../../../utils/mfa/session";
 import { relyingParty } from "../../../utils/mfa/webauthn";
 import { sendSecurityAlert } from "../../../utils/securityAlerts";
 import { getSiteSettings } from "../../../utils/settings";
 
 import {
+  assertFreshSecondFactor,
   assertVerified,
   codeFromBody,
   factorCount,
@@ -34,7 +38,10 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
     const account = await loadAdminAccount(req);
     res.json({
       result: {
-        verified: !!req.user?.isAdmin,
+        verified:
+          factorCount(account) > 0
+            ? isSecondFactorFresh(req.user?.mfaAt)
+            : !!req.user?.isAdmin,
         secondFactorRequired: await isAdminSecondFactorRequired(),
         webauthnOrigin: await relyingParty().then(
           ({ origin }) => origin,
@@ -91,7 +98,7 @@ router.post(
   "/recovery-codes",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      assertVerified(req);
+      assertFreshSecondFactor(req);
       const account = await loadAdminAccount(req);
       const recoveryCodes = await replaceRecoveryCodes(account.id);
       await sendSecurityAlert(req, "recoveryCodesRegenerated", {});
@@ -120,6 +127,9 @@ router.put(
       if (current === required) {
         res.json({ result: { required } });
         return;
+      }
+      if (!required) {
+        assertFreshSecondFactor(req);
       }
       await prisma.settings.updateMany({
         data: { adminSecondFactorRequired: required },

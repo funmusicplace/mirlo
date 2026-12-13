@@ -14,7 +14,7 @@ import { getSiteSettings, resolveInstanceName } from "../../../utils/settings";
 import {
   assertCanChangeFactors,
   assertCanRemoveFactor,
-  assertVerified,
+  assertFreshSecondFactor,
   clearRecoveryCodesIfLastFactor,
   consumeWebAuthnChallenge,
   factorCount,
@@ -158,7 +158,7 @@ router.delete(
   "/:id",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      assertVerified(req);
+      assertFreshSecondFactor(req);
       const account = await loadAdminAccount(req);
       const credential = account.webauthnCredentials.find(
         ({ id }) => id === req.params.id

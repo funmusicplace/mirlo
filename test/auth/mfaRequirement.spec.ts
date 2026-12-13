@@ -120,6 +120,69 @@ describe("auth/mfa/requirement", () => {
     assert.equal(status.body.result.webauthnOrigin, null);
   });
 
+  describe("a password-only admin with factors while the requirement is off", () => {
+    const createAdminWithKey = async () => {
+      const { user, accessToken } = await createUnverifiedAdmin();
+      const credential = await prisma.webAuthnCredential.create({
+        data: {
+          userId: user.id,
+          credentialId: "credential-1",
+          publicKey: Buffer.from("key"),
+          name: "YubiKey",
+        },
+      });
+      return { user, accessToken, credential };
+    };
+
+    it("is sent to verify before managing factors", async () => {
+      await createSiteSettings();
+      const { accessToken } = await createAdminWithKey();
+
+      const status = await authRequestApp
+        .get("mfa")
+        .set("Cookie", [`jwt=${accessToken}`]);
+      assert.equal(status.status, 200);
+      assert.equal(status.body.result.verified, false);
+    });
+
+    it("can't add, remove or regenerate anything", async () => {
+      await createSiteSettings();
+      const { user, accessToken, credential } = await createAdminWithKey();
+      const asAdmin = (req: request.Test) =>
+        req.set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(
+        (await asAdmin(authRequestApp.post("mfa/totp/setup"))).status,
+        403
+      );
+      assert.equal(
+        (
+          await asAdmin(
+            authRequestApp.post("mfa/webauthn/registration-options")
+          )
+        ).status,
+        403
+      );
+      assert.equal(
+        (await asAdmin(authRequestApp.post("mfa/recovery-codes"))).status,
+        403
+      );
+      assert.equal(
+        (await asAdmin(authRequestApp.delete(`mfa/webauthn/${credential.id}`)))
+          .status,
+        403
+      );
+      assert.equal(
+        await prisma.webAuthnCredential.count({ where: { userId: user.id } }),
+        1
+      );
+      assert.equal(
+        await prisma.userRecoveryCode.count({ where: { userId: user.id } }),
+        0
+      );
+    });
+  });
+
   describe("removing the last second factor", () => {
     const createAdminWithOnlyFactor = async (
       factor: "authenticator" | "securityKey"

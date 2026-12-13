@@ -14,7 +14,7 @@ import { getSiteSettings, resolveInstanceName } from "../../../utils/settings";
 import {
   assertCanChangeFactors,
   assertCanRemoveFactor,
-  assertVerified,
+  assertFreshSecondFactor,
   clearRecoveryCodesIfLastFactor,
   codeFromBody,
   factorCount,
@@ -145,7 +145,7 @@ router.post(
 
 router.delete("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    assertVerified(req);
+    assertFreshSecondFactor(req);
     const account = await loadAdminAccount(req);
     if (!account.totpSecret) {
       throw new AppError({
