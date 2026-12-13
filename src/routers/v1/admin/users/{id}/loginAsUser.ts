@@ -7,6 +7,7 @@ import {
   userHasPermission,
 } from "../../../../../auth/passport";
 import { logger } from "../../../../../logger";
+import { AppError } from "../../../../../utils/error";
 import { sendSecurityAlert } from "../../../../../utils/securityAlerts";
 import { setTokens } from "../../../../auth/utils";
 
@@ -22,10 +23,16 @@ export default function () {
       assertLoggedIn(req);
       const user = await prisma.user.findUnique({
         where: { id: Number(id) },
-        select: { id: true, email: true, tokenVersion: true },
+        select: { id: true, email: true, tokenVersion: true, isAdmin: true },
       });
       if (!user) {
         return res.status(404).json({ message: "User not found" });
+      }
+      if (user.isAdmin) {
+        throw new AppError({
+          httpCode: 403,
+          description: "Admins can't log in as another admin",
+        });
       }
       await sendSecurityAlert(req, "impersonated", { target: user.email });
       setTokens(res, user);
