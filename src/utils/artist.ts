@@ -392,7 +392,8 @@ export const subscribeUserToProfile = async (
     id: number;
   },
   user?: { id: number } | null,
-  message?: string | null
+  message?: string | null,
+  { receiveEmail }: { receiveEmail?: boolean } = {}
 ) => {
   let defaultTier = profile.subscriptionTiers.find(
     (tier) => tier.isDefaultTier
@@ -426,9 +427,11 @@ export const subscribeUserToProfile = async (
           profileSubscriptionTierId: defaultTier.id,
           userId: user.id,
           amount: 0,
+          receiveEmail,
         },
         update: {
           deletedAt: null,
+          receiveEmail,
         },
         where: {
           userId_profileSubscriptionTierId: {
@@ -437,15 +440,24 @@ export const subscribeUserToProfile = async (
           },
         },
       });
+      await prisma.notification.create({
+        data: {
+          notificationType: "USER_FOLLOWED_YOU",
+          userId: profile.userId,
+          profileId: profile.id,
+          relatedUserId: user.id,
+        },
+      });
+    } else if (receiveEmail) {
+      await prisma.profileUserSubscription.updateMany({
+        where: {
+          userId: user.id,
+          profileSubscriptionTierId: defaultTier.id,
+          receiveEmail: false,
+        },
+        data: { receiveEmail: true },
+      });
     }
-    await prisma.notification.create({
-      data: {
-        notificationType: "USER_FOLLOWED_YOU",
-        userId: profile.userId,
-        profileId: profile.id,
-        relatedUserId: user.id,
-      },
-    });
   }
 
   const subscriptions = await prisma.profileUserSubscription.findMany({

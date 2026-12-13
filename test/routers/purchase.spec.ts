@@ -692,6 +692,50 @@ describe("purchase", () => {
         where: { userId: buyer.id, trackGroupId: tg.id },
       });
       assert.ok(purchase, "purchase record should be created in DB");
+
+      const follow = await prisma.profileUserSubscription.findFirstOrThrow({
+        where: { userId: buyer.id },
+      });
+      assert.equal(follow.receiveEmail, false);
+    });
+
+    it("should leave emails on for someone already following when they claim a free release", async () => {
+      const { user: artistUser } = await createUser({
+        email: "artist@test.com",
+      });
+      const { user: buyer, accessToken } = await createUser({
+        email: "buyer@test.com",
+      });
+      const profile = await createProfile(artistUser.id, {
+        subscriptionTiers: {
+          create: [{ name: "Follow", isDefaultTier: true }],
+        },
+      });
+      const tier = await prisma.profileSubscriptionTier.findFirstOrThrow({
+        where: { profileId: profile.id },
+      });
+      await prisma.profileUserSubscription.create({
+        data: {
+          userId: buyer.id,
+          profileSubscriptionTierId: tier.id,
+          amount: 0,
+        },
+      });
+      const tg = await createTrackGroup(profile.id, { minPrice: 0 });
+
+      const response = await postPurchase(
+        {
+          artistId: profile.id,
+          items: [{ type: "trackGroup", id: tg.id }],
+        },
+        accessToken
+      );
+
+      assert.equal(response.statusCode, 200);
+      const follow = await prisma.profileUserSubscription.findFirstOrThrow({
+        where: { userId: buyer.id },
+      });
+      assert.equal(follow.receiveEmail, true);
     });
 
     it("should return 200 with clientSecret for a paid online trackGroup purchase", async () => {

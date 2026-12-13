@@ -66,6 +66,97 @@ describe("artists/{id]/follow", () => {
       assert(subscription);
     });
 
+    const setUpFollowWithoutEmail = async (deletedAt: Date | null) => {
+      const { user: profileOwner } = await createUser({
+        email: "test@test.com",
+        emailConfirmationToken: null,
+      });
+      const { user: follower, accessToken } = await createUser({
+        email: "follower@follower.com",
+        emailConfirmationToken: null,
+      });
+      const profile = await createProfile(profileOwner.id, {
+        subscriptionTiers: {
+          create: [{ name: "Follow", isDefaultTier: true }],
+        },
+      });
+      const tier = await prisma.profileSubscriptionTier.findFirstOrThrow({
+        where: { profileId: profile.id },
+      });
+      await prisma.profileUserSubscription.create({
+        data: {
+          userId: follower.id,
+          profileSubscriptionTierId: tier.id,
+          amount: 0,
+          receiveEmail: false,
+          deletedAt,
+        },
+      });
+      return { profile, follower, accessToken };
+    };
+
+    it("should turn emails on for a follow that had them off", async () => {
+      const { profile, follower, accessToken } =
+        await setUpFollowWithoutEmail(null);
+
+      const response = await requestApp
+        .post(`artists/${profile.id}/follow`)
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.status, 200);
+      const subscription =
+        await prisma.profileUserSubscription.findFirstOrThrow({
+          where: { userId: follower.id },
+        });
+      assert.equal(subscription.receiveEmail, true);
+    });
+
+    it("should turn emails on when re-following after an unfollow", async () => {
+      const { profile, follower, accessToken } = await setUpFollowWithoutEmail(
+        new Date()
+      );
+
+      const response = await requestApp
+        .post(`artists/${profile.id}/follow`)
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.status, 200);
+      const subscription =
+        await prisma.profileUserSubscription.findFirstOrThrow({
+          where: { userId: follower.id },
+        });
+      assert.equal(subscription.receiveEmail, true);
+    });
+
+    it("should only notify the artist the first time someone follows", async () => {
+      const { user: profileOwner } = await createUser({
+        email: "test@test.com",
+        emailConfirmationToken: null,
+      });
+      const { accessToken } = await createUser({
+        email: "follower@follower.com",
+        emailConfirmationToken: null,
+      });
+      const profile = await createProfile(profileOwner.id);
+
+      for (let i = 0; i < 2; i++) {
+        await requestApp
+          .post(`artists/${profile.id}/follow`)
+          .set("Accept", "application/json")
+          .set("Cookie", [`jwt=${accessToken}`]);
+      }
+
+      const notifications = await prisma.notification.count({
+        where: {
+          userId: profileOwner.id,
+          notificationType: "USER_FOLLOWED_YOU",
+        },
+      });
+      assert.equal(notifications, 1);
+    });
+
     it("should create a follow confirmation when not logged in", async () => {
       const { user: profileOwner } = await createUser({
         email: "test@test.com",
