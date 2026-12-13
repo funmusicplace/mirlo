@@ -95,9 +95,10 @@ Where things live:
 1. Disable the account (Admin → Users, or `UPDATE "User" SET "disabledAt" = now() WHERE id = <id>;`) and bump its `tokenVersion`.
 2. Look at the `security-alert` logs and emails for what that account did: settings changes, new admins, logins as other users, 2FA changes.
 3. Revert settings changes. If the Stripe key, email provider or bucket names were changed, assume the attacker had full control of them and rotate.
-4. Remove any admin rights the attacker granted. Check the full list: `SELECT id, email FROM "User" WHERE "isAdmin";`
-5. If they logged in as other users, contact those users and bump their `tokenVersion`.
-6. Before re-enabling, reset the owner's password and 2FA (see [section 5](#_5-admin-two-factor-authentication)) after confirming who they are out-of-band.
+4. Check that admins still need a second factor: Admin → Security, or `SELECT "adminSecondFactorRequired" FROM "Settings";`. Changing it sends its own alert, not "Instance settings changed". If it's off and nobody on the team turned it off, turn it back on.
+5. Remove any admin rights the attacker granted. Check the full list: `SELECT id, email FROM "User" WHERE "isAdmin";`
+6. If they logged in as other users, contact those users and bump their `tokenVersion`.
+7. Before re-enabling, reset the owner's password and 2FA (see [section 5](#_5-admin-two-factor-authentication)) after confirming who they are out-of-band.
 
 ### 4.2 The Render account is compromised
 
@@ -154,9 +155,10 @@ A blocked or failing webhook means people get charged but don't get what they bo
 
 ## 5. Admin two-factor authentication
 
-Requiring a second factor for admins is off by default and is turned on under Admin → Security (`Settings."adminSecondFactorRequired"`). While it's off, an admin's password alone gives them admin powers, and the admin settings page shows a warning.
+New instances don't require admins to have a second factor. Instances that were upgraded while an active admin already had a factor set up start with the requirement on. It's turned on and off under Admin → Security (`Settings."adminSecondFactorRequired"`). While it's off, an admin's password alone gives them admin powers, and the admin settings page shows a warning. Even then, an admin who has a factor needs to have verified it in the last 7 days to add, remove or replace factors, or to turn the requirement off.
 
 While it's on, admin powers (admin pages, editing any artist, logging in as other users) only switch on after the admin has verified a second factor in that browser session. The verification is recorded in the session token (claim `mfaAt`) and lasts 7 days. Logging in alone gives an admin the same powers as a normal user.
+
 Factors:
 
 - Security keys and passkeys (table `"WebAuthnCredential"`)
@@ -180,21 +182,33 @@ SET "totpSecret" = NULL,
 WHERE id = <id>;
 ```
 
-They log in again and are asked to set up a factor the next time they open `/admin`.
+They log in again. If admins need a second factor, they're asked to set one up the next time they open `/admin`; otherwise they can set one up under Admin → Security.
+
+### Every admin is locked out
+
+Resetting one admin's factors as above is enough: they can set up a new factor with just their password. If you need admin tools before that, turn the requirement off in the database:
+
+```sql
+UPDATE "Settings" SET "adminSecondFactorRequired" = false;
+```
+
+This sends no alert. Turn it back on under Admin → Security afterwards.
 
 ## 6. Security alert emails
 
 Every admin gets an email, and the API logs a `security-alert` line, when:
 
-| Alert                                           | Means                                                        | If you didn't expect it                                                                                                  |
-| ----------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| Instance settings changed                       | Someone saved Admin → Settings; the email lists which fields | Check which fields. Stripe key, email provider or bucket changes: treat as [4.1](#_4-1-an-admin-account-is-compromised). |
-| Someone was made admin / lost admin             | Admin → Users changed `isAdmin`                              | Revert it, then 4.1 for the admin who did it.                                                                            |
-| An admin logged in as another user              | Admin → Users → "log in as"                                  | Ask the admin. If they didn't, 4.1, and contact the impersonated user.                                                   |
-| A security key or authenticator app was added   | An admin added a 2FA factor                                  | If it wasn't them, an attacker has a verified admin session: 4.1, then remove the factor.                                |
-| A security key or authenticator app was removed | An admin removed a 2FA factor                                | Same as above.                                                                                                           |
-| Recovery codes regenerated                      | An admin replaced their recovery codes                       | Same as above.                                                                                                           |
-| A recovery code was used                        | An admin verified with a recovery code instead of a key/app  | Fine if they lost their key. Otherwise their codes leaked: 4.1.                                                          |
+| Alert                                              | Means                                                              | If you didn't expect it                                                                                                                            |
+| -------------------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instance settings changed                          | Someone saved Admin → Settings; the email lists which fields       | Check which fields. Stripe key, email provider or bucket changes: treat as [4.1](#_4-1-an-admin-account-is-compromised).                           |
+| Someone was made admin / lost admin                | Admin → Users changed `isAdmin`                                    | Revert it, then 4.1 for the admin who did it.                                                                                                      |
+| An admin logged in as another user                 | Admin → Users → "log in as"                                        | Ask the admin. If they didn't, 4.1, and contact the impersonated user.                                                                             |
+| A security key or authenticator app was added      | An admin added a 2FA factor                                        | If it wasn't them, the attacker has the admin's password, and their second factor too if the account already had one: 4.1, then remove the factor. |
+| A security key or authenticator app was removed    | An admin removed a 2FA factor                                      | Same as above.                                                                                                                                     |
+| Recovery codes regenerated                         | An admin replaced their recovery codes                             | Same as above.                                                                                                                                     |
+| Two-factor authentication made required for admins | An admin turned the requirement on                                 | Ask the admin. Admins without a factor lose admin powers until they set one up.                                                                    |
+| Two-factor requirement for admins turned off       | An admin turned it off; admin tools now work with a password alone | Turn it back on, then 4.1 for the admin who did it.                                                                                                |
+| A recovery code was used                           | An admin verified with a recovery code instead of a key/app        | Fine if they lost their key. Otherwise their codes leaked: 4.1.                                                                                    |
 
 ## 7. Backups and restore
 
