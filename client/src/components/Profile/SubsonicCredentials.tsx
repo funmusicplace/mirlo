@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Button from "components/common/Button";
 import CopyButton from "components/common/CopyButton";
+import { useInstanceSettings } from "queries/instanceSettings";
 import {
   querySubsonicCredential,
   useCreateSubsonicCredentialMutation,
@@ -116,7 +117,8 @@ const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
 
 const SubsonicCredentialsForUser: React.FC = () => {
   const { user } = useAuthContext();
-  return user ? <SubsonicCredentials userId={user.id} /> : null;
+  const { subsonic } = useInstanceSettings();
+  return user && subsonic ? <SubsonicCredentials userId={user.id} /> : null;
 };
 
 export default SubsonicCredentialsForUser;

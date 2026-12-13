@@ -632,6 +632,91 @@ describe("subsonic", () => {
 
       assert.deepStrictEqual(envelope(response).albumList2.album, []);
     });
+
+    it("holds a pre-order back to its previews until release", async () => {
+      const { buyer, profile, credential } = await setup();
+      const preorder = { isPreorder: true };
+      const upcoming = await createAlbum(
+        profile.id,
+        "Upcoming",
+        ["U1", "U2"],
+        preorder
+      );
+      const silent = await createAlbum(profile.id, "Silent", ["S1"], preorder);
+      const single = await createAlbum(profile.id, "Single", ["T1"], preorder);
+      const [u1, u2] = await tracksOf(upcoming.id);
+      const [s1] = await tracksOf(silent.id);
+      const [t1] = await tracksOf(single.id);
+      await prisma.track.updateMany({
+        where: { id: { in: [u2.id, s1.id, t1.id] } },
+        data: { isPreview: false },
+      });
+      for (const track of [u1, u2, t1]) {
+        await seedTrackAudio(track.id, "wav");
+      }
+      await createUserTrackGroupPurchase(buyer.id, upcoming.id);
+      await createUserTrackGroupPurchase(buyer.id, silent.id);
+      await createUserTrackPurchase(buyer.id, t1.id);
+
+      const albumIds = async () => {
+        const response = await call("getAlbumList2", credential, {
+          type: "newest",
+        });
+        return envelope(response)
+          .albumList2.album.map((album: { id: string }) => album.id)
+          .sort();
+      };
+      const stream = (track: { id: number }) =>
+        call("stream", credential, { id: `tr-${track.id}` });
+      const scrobble = async (track: { id: number }) => {
+        const response = await call("scrobble", credential, {
+          id: `tr-${track.id}`,
+        });
+        assert.equal(envelope(response).status, "ok", `scrobble ${track.id}`);
+      };
+      const plays = () =>
+        prisma.trackPlay.findMany({ where: { userId: buyer.id } });
+
+      assert.deepStrictEqual(await albumIds(), [`al-${upcoming.id}`]);
+      const album = await call("getAlbum", credential, {
+        id: `al-${upcoming.id}`,
+      });
+      assert.deepStrictEqual(
+        envelope(album).album.song.map((song: { id: string }) => song.id),
+        [`tr-${u1.id}`]
+      );
+      for (const track of [u2, t1]) {
+        const response = await stream(track);
+        const message = `${track.title} before release`;
+        assert.equal(response.status, 404, message);
+        assert.equal(envelope(response).error.code, 70, message);
+      }
+      assertServesAudio(await withAudioBody(stream(u1)), "U1 before release");
+      await scrobble(u2);
+      await scrobble(t1);
+      assert.deepStrictEqual(await plays(), []);
+
+      await prisma.trackGroup.updateMany({
+        where: { id: { in: [upcoming.id, silent.id, single.id] } },
+        data: { isPreorder: false },
+      });
+
+      assert.deepStrictEqual(
+        await albumIds(),
+        [upcoming, silent, single].map(({ id }) => `al-${id}`).sort()
+      );
+      for (const track of [u2, t1]) {
+        assertServesAudio(
+          await withAudioBody(stream(track)),
+          `${track.title} after release`
+        );
+      }
+      await scrobble(u2);
+      assert.deepStrictEqual(
+        (await plays()).map(({ trackId }) => trackId),
+        [u2.id]
+      );
+    });
   });
 
   describe("getAlbum", () => {
@@ -1132,6 +1217,93 @@ describe("subsonic", () => {
       const response = await call("stream", credential);
 
       assert.equal(envelope(response).error.code, 10);
+    });
+  });
+
+  describe("scrobble", () => {
+    const setupScrobble = async () => {
+      const context = await setup();
+      const { buyer, profile } = context;
+      const mine = await createAlbum(profile.id, "Mine", ["M1", "M2"]);
+      const theirs = await createAlbum(profile.id, "Theirs", ["T1"]);
+      await createUserTrackGroupPurchase(buyer.id, mine.id);
+      const [m1, m2] = await tracksOf(mine.id);
+      const [t1] = await tracksOf(theirs.id);
+      return { ...context, m1, m2, t1 };
+    };
+
+    const playsOf = (userId: number) =>
+      prisma.trackPlay.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+      });
+
+    it("records the plays an app reports at the times it sends", async () => {
+      const { buyer, credential, m1, m2, t1 } = await setupScrobble();
+      const past = Date.UTC(2024, 0, 15, 12);
+      const future = Date.now() + 60 * 60 * 1000;
+
+      // Apps repeat id and time, and the n-th time belongs to the n-th id
+      const response = await call("scrobble", credential).query(
+        `id=tr-${m1.id}&id=tr-${t1.id}&id=junk&id=tr-${m2.id}` +
+          `&time=${past}&time=${past}&time=${past}&time=${future}`
+      );
+
+      assert.equal(envelope(response).status, "ok");
+
+      // A play without a time happened now
+      const untimed = await call("scrobble", credential, { id: `tr-${m1.id}` });
+
+      assert.equal(envelope(untimed).status, "ok");
+      const plays = await playsOf(buyer.id);
+      assert.equal(plays.length, 3);
+      const [first, ...recent] = plays;
+      assert.equal(first.trackId, m1.id);
+      assert.equal(first.createdAt.getTime(), past);
+      assert.deepStrictEqual(
+        recent.map(({ trackId }) => trackId).sort((a, b) => a - b),
+        [m1.id, m2.id].sort((a, b) => a - b)
+      );
+      for (const play of recent) {
+        assert(
+          Math.abs(play.createdAt.getTime() - Date.now()) < 60 * 1000,
+          "a play reported in the future or without a time counts as now"
+        );
+      }
+    });
+
+    it("takes more than 20 plays in one request", async () => {
+      const { buyer, credential, m1 } = await setupScrobble();
+      const count = 25;
+
+      const response = await call("scrobble", credential).query(
+        Array.from({ length: count }, () => `id=tr-${m1.id}`).join("&")
+      );
+
+      assert.equal(envelope(response).status, "ok");
+      assert.deepStrictEqual(
+        (await playsOf(buyer.id)).map(({ trackId }) => trackId),
+        Array.from({ length: count }, () => m1.id)
+      );
+    });
+
+    it("answers ok without recording a notice or unplayable ids, and requires an id", async () => {
+      const { buyer, credential, m1, t1 } = await setupScrobble();
+      const ignored: Record<string, string>[] = [
+        { id: `tr-${m1.id}`, submission: "false" },
+        { id: `tr-${t1.id}` },
+        { id: "junk" },
+      ];
+
+      for (const params of ignored) {
+        const response = await call("scrobble", credential, params);
+        assert.equal(envelope(response).status, "ok", JSON.stringify(params));
+      }
+      assert.deepStrictEqual(await playsOf(buyer.id), []);
+
+      const missing = await call("scrobble", credential);
+      assert.equal(envelope(missing).status, "failed");
+      assert.equal(envelope(missing).error.code, 10);
     });
   });
 

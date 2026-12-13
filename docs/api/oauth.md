@@ -154,7 +154,9 @@ Errors come back as a failed Subsonic response with one of these codes:
 
 The OpenSubsonic spec assumes an API key works until the user revokes it, and access tokens expire. Refresh the token before it expires, and retry once with a fresh token after a `44`. Stream and cover art URLs carry the token, so build them again after each refresh. `tokenInfo` returns the Subsonic username the token belongs to.
 
-On instances that haven't turned the Subsonic API on, everything under `/subsonic` answers `404`. For what listeners see, read [Listening in Subsonic apps](../how-tos/listening-in-subsonic-apps.md).
+Call `scrobble` when a track finishes so the play counts. Send `time`, in milliseconds since the epoch, for plays you report later. A `submission=false` notice isn't recorded.
+
+Read `subsonic` from `GET /v1/instance` to find out whether an instance has the Subsonic API on. Where it's `false`, everything under `/subsonic` answers `404`. For what listeners see, read [Listening in Subsonic apps](../how-tos/listening-in-subsonic-apps.md).
 
 ## Refreshing and revoking
 

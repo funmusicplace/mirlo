@@ -30,12 +30,17 @@ import {
   LibraryAlbum,
   findOwnedTrack,
   loadLibrary,
-  whereForOwnedTrackGroup,
+  whereForOwnedTrack,
+  whereForReleasedTrackGroup,
 } from "../../utils/subsonicLibrary";
 
 import { SubsonicError, SubsonicParams, respond } from "./respond";
 
-type Context = { userId: number; params: SubsonicParams };
+type Context = {
+  userId: number;
+  params: SubsonicParams;
+  lists: Record<string, string[]>;
+};
 type Redirect = { redirect: string };
 type AudioFile = { stream: Readable; extension: string };
 type Handler = (
@@ -96,7 +101,7 @@ const sortAlbums = (
     case "newest":
     case "recent":
       return [...library].sort(newestFirst);
-    // Mirlo has no favorites or play counts over Subsonic
+    // Starring, ratings and play counts aren't served over Subsonic yet
     case "frequent":
     case "highest":
     case "starred":
@@ -132,7 +137,7 @@ const coverImage = async (id: string) => {
   const trackGroupId = parseSubsonicId("al", id);
   if (trackGroupId !== undefined) {
     const trackGroup = await prisma.trackGroup.findFirst({
-      where: { id: trackGroupId, ...whereForOwnedTrackGroup() },
+      where: { id: trackGroupId, ...whereForReleasedTrackGroup() },
       select: { cover: true },
     });
     return trackGroup?.cover;
@@ -295,6 +300,43 @@ const handlers: Record<string, Handler> = {
 
   stream: audioLocation,
   download: audioLocation,
+
+  // Records the plays an app reports. After being offline an app sends them in
+  // a batch, each with its own time. A submission=false call is a now-playing
+  // notice and records nothing. Ids of songs the user can't play are skipped,
+  // so one stale id doesn't make the app resend the whole batch
+  scrobble: async ({ userId, params, lists }) => {
+    required(params, "id");
+    if (params.submission === "false") {
+      return {};
+    }
+    const reported = lists.id.flatMap((id, index) => {
+      const trackId = parseSubsonicId("tr", id);
+      return trackId === undefined
+        ? []
+        : [{ trackId, time: Number(lists.time?.[index]) }];
+    });
+    const playable = await prisma.track.findMany({
+      where: {
+        id: { in: reported.map(({ trackId }) => trackId) },
+        ...whereForOwnedTrack(userId),
+      },
+      select: { id: true },
+    });
+    const playableIds = new Set(playable.map(({ id }) => id));
+    const now = Date.now();
+    const data = reported
+      .filter(({ trackId }) => playableIds.has(trackId))
+      .map(({ trackId, time }) => ({
+        trackId,
+        userId,
+        createdAt: new Date(time > 0 ? Math.min(time, now) : now),
+      }));
+    if (data.length > 0) {
+      await prisma.trackPlay.createMany({ data });
+    }
+    return {};
+  },
 };
 
 // Clients read the extension list before they have credentials
@@ -307,19 +349,44 @@ const publicHandlers: Record<string, PublicHandler> = {
   }),
 };
 
+// Every value of each key in the query string. It runs before the try block,
+// so it avoids new URL, which throws on some malformed URLs
+const queryValues = (req: Request): Record<string, string[]> => {
+  const start = req.originalUrl.indexOf("?");
+  const search = new URLSearchParams(
+    start === -1 ? "" : req.originalUrl.slice(start + 1).split("#")[0]
+  );
+  const grouped = new Map<string, string[]>();
+  for (const [key, value] of search) {
+    const values = grouped.get(key);
+    if (values) {
+      values.push(value);
+    } else {
+      grouped.set(key, [value]);
+    }
+  }
+  return Object.fromEntries(grouped);
+};
+
 // Parameters come in the query string or, with the formPost extension, in a
-// form body
+// form body. params holds the first value of each key. scrobble reads every
+// id and time, so lists holds every value of each key. The query string is
+// read from the URL because the app's parser drops a key repeated over 20 times
 const requestParams = (req: Request) => {
   const params: SubsonicParams = {};
-  for (const source of [req.query, req.body]) {
+  const lists: Record<string, string[]> = {};
+  for (const source of [queryValues(req), req.body]) {
     for (const [key, value] of Object.entries(source ?? {})) {
-      const first = Array.isArray(value) ? value[0] : value;
-      if (typeof first === "string") {
-        params[key] = first;
+      const strings = (Array.isArray(value) ? value : [value]).filter(
+        (item): item is string => typeof item === "string"
+      );
+      if (strings.length > 0) {
+        lists[key] = strings;
+        params[key] = strings[0];
       }
     }
   }
-  return params;
+  return { params, lists };
 };
 
 const router = express.Router();
@@ -330,7 +397,7 @@ router.use(cors());
 router.use(express.urlencoded({ extended: false }));
 
 router.all("/rest/:method", async (req: Request, res: Response) => {
-  const params = requestParams(req);
+  const { params, lists } = requestParams(req);
   try {
     const method = req.params.method.replace(/\.view$/, "");
     if (Object.hasOwn(publicHandlers, method)) {
@@ -344,7 +411,11 @@ router.all("/rest/:method", async (req: Request, res: Response) => {
     if (!Object.hasOwn(handlers, method)) {
       throw new SubsonicError(0, 200, "Unsupported method.");
     }
-    const result = await handlers[method]({ userId: auth.userId, params });
+    const result = await handlers[method]({
+      userId: auth.userId,
+      params,
+      lists,
+    });
     if (isRedirect(result)) {
       res.redirect(result.redirect);
     } else if (isAudioFile(result)) {

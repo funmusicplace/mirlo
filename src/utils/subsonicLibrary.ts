@@ -26,22 +26,29 @@ const albumInclude = {
   cover: true,
 } satisfies Prisma.TrackGroupInclude;
 
-// What a buyer keeps seeing and playing: published, not disabled by an admin
-// and not deleted, even when the artist hid it from search or left out a cover
-export const whereForOwnedTrackGroup = (): Prisma.TrackGroupWhereInput => ({
+// Published, not disabled by an admin and not deleted, even when the artist
+// hid it from search or left out a cover
+export const whereForReleasedTrackGroup = (): Prisma.TrackGroupWhereInput => ({
   ...whereForVisibleTrackGroup(),
   publishedAt: { lte: new Date() },
 });
 
+// A track that isn't deleted. Until a pre-order ends only its preview tracks
+// play, the rule downloads follow too (assertDownloadable)
+const whereForPlayableTrack = (): Prisma.TrackWhereInput => ({
+  deletedAt: null,
+  OR: [{ isPreview: true }, { trackGroup: { isPreorder: false } }],
+});
+
 // Everything the user bought, grouped by release: a whole-release purchase
-// brings every track, a single-track purchase only that track, and the filter
-// narrows both to one release or one artist
+// brings every playable track, a single-track purchase only that track, and
+// the filter narrows both to one release or one artist
 export const loadLibrary = async (
   userId: number,
   filter?: { trackGroupId?: number; profileId?: number }
 ): Promise<LibraryAlbum[]> => {
   const owned: Prisma.TrackGroupWhereInput = {
-    ...whereForOwnedTrackGroup(),
+    ...whereForReleasedTrackGroup(),
     id: filter?.trackGroupId,
     profileId: filter?.profileId,
   };
@@ -55,7 +62,7 @@ export const loadLibrary = async (
           include: {
             ...albumInclude,
             tracks: {
-              where: { deletedAt: null },
+              where: whereForPlayableTrack(),
               orderBy: { order: "asc" },
               include: { audio: true },
             },
@@ -64,7 +71,10 @@ export const loadLibrary = async (
       },
     }),
     prisma.userTrackPurchase.findMany({
-      where: { userId, track: { deletedAt: null, trackGroup: owned } },
+      where: {
+        userId,
+        track: { ...whereForPlayableTrack(), trackGroup: owned },
+      },
       include: {
         transaction: true,
         track: {
@@ -111,23 +121,32 @@ export const loadLibrary = async (
     );
   }
 
-  return [...albums.values()].map((album) => ({
-    ...album,
-    tracks: album.tracks.sort((a, b) => a.order - b.order || a.id - b.id),
-  }));
+  // An album with nothing to play stays out, like a pre-order without previews
+  return [...albums.values()]
+    .filter((album) => album.tracks.length > 0)
+    .map((album) => ({
+      ...album,
+      tracks: album.tracks.sort((a, b) => a.order - b.order || a.id - b.id),
+    }));
 };
 
 // Plays under the same rule as the library, so a release that is unpublished,
 // disabled by an admin or deleted stops playing for earlier buyers too
-export const findOwnedTrack = (userId: number, trackId: number) =>
-  prisma.track.findFirst({
-    where: {
-      id: trackId,
-      trackGroup: whereForOwnedTrackGroup(),
+export const whereForOwnedTrack = (userId: number): Prisma.TrackWhereInput => ({
+  trackGroup: whereForReleasedTrackGroup(),
+  AND: [
+    whereForPlayableTrack(),
+    {
       OR: [
         { userTrackPurchases: { some: { userId } } },
         { trackGroup: { userTrackGroupPurchases: { some: { userId } } } },
       ],
     },
+  ],
+});
+
+export const findOwnedTrack = (userId: number, trackId: number) =>
+  prisma.track.findFirst({
+    where: { id: trackId, ...whereForOwnedTrack(userId) },
     include: { audio: true },
   });

@@ -6,6 +6,9 @@ import { Request, Response } from "express";
 import { describe, it } from "mocha";
 
 import subsonicOperations from "../../../src/routers/v1/users/{userId}/subsonic";
+import { serializeInstanceSettings } from "../../../src/serializers/instanceSettings";
+import { AppError } from "../../../src/utils/error";
+import { SettingsType } from "../../../src/utils/settings";
 import {
   authenticateSubsonic,
   createSubsonicCredential,
@@ -254,24 +257,22 @@ describe("users/{userId}/subsonic", () => {
 
       try {
         assert.equal(subsonicEnabled(), false);
+        assert.equal(
+          serializeInstanceSettings({} as SettingsType).subsonic,
+          false
+        );
         const operations = subsonicOperations();
         for (const method of ["GET", "POST", "DELETE"] as const) {
-          let status: number | undefined;
-          const res = {
-            status(code: number) {
-              status = code;
-              return this;
-            },
-            json() {
-              return this;
-            },
-          };
+          let captured: unknown;
           await operations[method][0](
             {} as Request,
-            res as unknown as Response,
-            () => assert.fail(`${method} passed the request on`)
+            {} as Response,
+            (error?: unknown) => {
+              captured = error;
+            }
           );
-          assert.equal(status, 404, method);
+          assert.ok(captured instanceof AppError, method);
+          assert.equal(captured.httpCode, 404, method);
         }
       } finally {
         if (original !== undefined) {
