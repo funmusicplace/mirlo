@@ -1,7 +1,4 @@
-import {
-  browserSupportsWebAuthn,
-  startRegistration,
-} from "@simplewebauthn/browser";
+import { startRegistration } from "@simplewebauthn/browser";
 import Button from "components/common/Button";
 import { InputEl } from "components/common/Input";
 import {
@@ -14,7 +11,10 @@ import { useTranslation } from "react-i18next";
 import { FaFingerprint, FaKey } from "react-icons/fa";
 import { useSnackbar } from "state/SnackbarContext";
 
-import SecurityKeySupportWarning from "./SecurityKeySupportWarning";
+import SecurityKeySupportWarning, {
+  blocksSecurityKeys,
+  securityKeyProblem,
+} from "./SecurityKeySupportWarning";
 
 const AddSecurityKey: React.FC<{
   expectedOrigin: string | null;
@@ -25,7 +25,8 @@ const AddSecurityKey: React.FC<{
   const [name, setName] = React.useState("");
   const [working, setWorking] = React.useState<SecurityKeyKind>();
   const { mutateAsync: register } = useRegisterSecurityKeyMutation();
-  const isUnavailable = !browserSupportsWebAuthn();
+  const problem = securityKeyProblem(expectedOrigin);
+  const isUnavailable = blocksSecurityKeys(problem);
   const warningId = React.useId();
 
   const addKey = React.useCallback(
@@ -60,6 +61,7 @@ const AddSecurityKey: React.FC<{
     <form onSubmit={onSubmit} className="flex flex-col gap-2">
       <SecurityKeySupportWarning
         id={warningId}
+        problem={problem}
         expectedOrigin={expectedOrigin}
       />
       <label htmlFor="security-key-name" className="font-semibold">

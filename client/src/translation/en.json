@@ -3422,10 +3422,12 @@
     "requireToggle": "Require two-factor authentication for admins",
     "confirmTurnOnRequirement": "Every admin, you included, will need to have verified with a second factor in the last 7 days to keep using admin tools. Anyone who hasn't will be sent to verify, or to set one up if they don't have one yet. Turn on the requirement?",
     "confirmTurnOffRequirement": "Admins will be able to use admin tools with just their password. Turn off the requirement?",
-    "webauthnUnavailable": "This browser can't use security keys or passkeys here. They only work over https or on localhost. Use an authenticator app instead.",
+    "webauthnUnavailable": "This browser can't use security keys or passkeys here. They need a browser that supports them, on a site served over https or from localhost. Use an authenticator app instead.",
     "webauthnOriginMismatch": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so adding one will probably fail. Open the site at {{expected}}, or have whoever runs the server update it with the setup:client script. An authenticator app works either way.",
-    "webauthnUnavailableVerify": "This browser can't use security keys or passkeys here. They only work over https or on localhost. Verify another way below, such as with one of your recovery codes.",
-    "webauthnOriginMismatchVerify": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so verifying with one will probably fail. Open the site at {{expected}}, or verify another way below, such as with one of your recovery codes."
+    "webauthnUnavailableVerify": "This browser can't use security keys or passkeys here. They need a browser that supports them, on a site served over https or from localhost. Verify another way below.",
+    "webauthnNoSiteAddress": "Security keys and passkeys are turned off because this server's site address isn't a full web address, like https://mirlo.example. Have whoever runs the server fix it with the setup:client script. An authenticator app works either way.",
+    "webauthnNoSiteAddressVerify": "Security keys and passkeys are turned off because this server's site address isn't a full web address, like https://mirlo.example. Have whoever runs the server fix it with the setup:client script, or verify another way below.",
+    "webauthnOriginMismatchVerify": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so verifying with one will probably fail. Open the site at {{expected}}, or verify another way below."
   },
   "yearGrid": {
     "defaultHeadline": "My {{year}} in music",

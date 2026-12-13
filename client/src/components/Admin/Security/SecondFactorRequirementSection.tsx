@@ -52,7 +52,7 @@ const SecondFactorRequirementSection: React.FC<{ required: boolean }> = ({
         ariaDescribedBy={descriptionId}
       />
       <p id={descriptionId}>
-        {required ? t("requirementOn") : t("requirementOff")}
+        {toggled ? t("requirementOn") : t("requirementOff")}
       </p>
     </>
   );

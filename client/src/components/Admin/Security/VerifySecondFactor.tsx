@@ -1,7 +1,4 @@
-import {
-  browserSupportsWebAuthn,
-  startAuthentication,
-} from "@simplewebauthn/browser";
+import { startAuthentication } from "@simplewebauthn/browser";
 import Button from "components/common/Button";
 import {
   fetchAuthenticationOptions,
@@ -16,14 +13,18 @@ import { FaKey } from "react-icons/fa";
 import { useSnackbar } from "state/SnackbarContext";
 
 import CodeForm from "./CodeForm";
-import SecurityKeySupportWarning from "./SecurityKeySupportWarning";
+import SecurityKeySupportWarning, {
+  blocksSecurityKeys,
+  securityKeyProblem,
+} from "./SecurityKeySupportWarning";
 
 const VerifySecondFactor: React.FC<{ status: MfaStatus }> = ({ status }) => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
   const snackbar = useSnackbar();
   const [isWorking, setIsWorking] = React.useState(false);
   const [showRecovery, setShowRecovery] = React.useState(false);
-  const isUnavailable = !browserSupportsWebAuthn();
+  const problem = securityKeyProblem(status.webauthnOrigin);
+  const isUnavailable = blocksSecurityKeys(problem);
   const warningId = React.useId();
   const { mutateAsync: authenticate } = useAuthenticateSecurityKeyMutation();
   const { mutateAsync: verifyTotp } = useVerifyTotpMutation();
@@ -73,6 +74,7 @@ const VerifySecondFactor: React.FC<{ status: MfaStatus }> = ({ status }) => {
         <div className="flex flex-col gap-2">
           <SecurityKeySupportWarning
             id={warningId}
+            problem={problem}
             expectedOrigin={status.webauthnOrigin}
             isVerifying
           />

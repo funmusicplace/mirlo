@@ -15,8 +15,8 @@ import {
   assertCanChangeFactors,
   assertCanRemoveFactor,
   assertFreshSecondFactor,
-  clearRecoveryCodesIfLastFactor,
   codeFromBody,
+  dropVerificationIfLastFactor,
   factorCount,
   finishEnrollment,
   loadAdminAccount,
@@ -162,7 +162,7 @@ router.delete("/", async (req: Request, res: Response, next: NextFunction) => {
         totpLastUsedStep: null,
       },
     });
-    await clearRecoveryCodesIfLastFactor(account);
+    dropVerificationIfLastFactor(res, account);
     await sendSecurityAlert(req, "authenticatorDisabled", {});
     res.json({ result: { removed: true } });
   } catch (e) {

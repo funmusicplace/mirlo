@@ -14,11 +14,18 @@ const AdminVerificationGate: React.FC<{
 }> = ({ onRecoveryCodes }) => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
   const { data: status, isLoading } = useQuery(queryMfaStatus());
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+
+  React.useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
 
   return (
     <WidthContainer variant="small" justify="center">
       <div className="flex flex-col gap-6 py-8">
-        <h1>{t("gateTitle")}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className="focus:outline-none">
+          {t("gateTitle")}
+        </h1>
         {isLoading && <LoadingSpinner />}
         {status && !status.hasFactors && (
           <>

@@ -64,6 +64,11 @@ export const Toggle: React.FC<{
             &:checked ~ .toggle:before {
               transform: translateX(14px);
             }
+
+            &:disabled ~ .toggle {
+              opacity: 0.5;
+              cursor: not-allowed;
+            }
           `
         }
       />

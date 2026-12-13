@@ -10,6 +10,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 
+import { QUERY_KEY_ADMIN_SETTINGS } from "./admin";
 import * as api from "./fetch/fetchWrapper";
 import { QUERY_KEY_ADMIN_MFA, QUERY_KEY_AUTH } from "./queryKeys";
 
@@ -56,25 +57,32 @@ const postResult = <R>(endpoint: string, body: unknown = {}) =>
 const delResult = <R>(endpoint: string) =>
   api.del<{ result: R }>(endpoint).then((r) => r.result);
 
-function useMfaMutation<V, R>(mutationFn: (variables: V) => Promise<R>) {
+function useMfaMutation<V, R>(
+  mutationFn: (variables: V) => Promise<R>,
+  alsoInvalidate?: string
+) {
   const client = useQueryClient();
   return useMutation({
     mutationFn,
     onSuccess: () =>
       client.invalidateQueries({
-        predicate: (query) => query.queryKey.includes(QUERY_KEY_AUTH),
+        predicate: (query) =>
+          query.queryKey.includes(QUERY_KEY_AUTH) ||
+          (!!alsoInvalidate && query.queryKey.includes(alsoInvalidate)),
       }),
   });
 }
 
 export function useSetSecondFactorRequirementMutation() {
-  return useMfaMutation((required: boolean) =>
-    api
-      .put<
-        { required: boolean },
-        { result: { required: boolean } }
-      >("auth/mfa/requirement", { required })
-      .then((r) => r.result)
+  return useMfaMutation(
+    (required: boolean) =>
+      api
+        .put<
+          { required: boolean },
+          { result: { required: boolean } }
+        >("auth/mfa/requirement", { required })
+        .then((r) => r.result),
+    QUERY_KEY_ADMIN_SETTINGS
   );
 }
 

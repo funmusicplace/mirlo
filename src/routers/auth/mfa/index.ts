@@ -15,7 +15,6 @@ import {
 } from "../../../utils/mfa/session";
 import { relyingParty } from "../../../utils/mfa/webauthn";
 import { sendSecurityAlert } from "../../../utils/securityAlerts";
-import { getSiteSettings } from "../../../utils/settings";
 
 import {
   assertFreshSecondFactor,
@@ -122,9 +121,7 @@ router.put(
         });
       }
       assertVerified(req);
-      const current =
-        (await getSiteSettings()).adminSecondFactorRequired ?? false;
-      if (current === required) {
+      if ((await isAdminSecondFactorRequired()) === required) {
         res.json({ result: { required } });
         return;
       }

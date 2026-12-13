@@ -3,6 +3,7 @@ import assert from "assert";
 import prisma from "@mirlo/prisma";
 import request from "supertest";
 
+import { sendMailQueue } from "../../src/queues/send-mail-queue";
 import { buildTokens } from "../../src/routers/auth/utils";
 import { getClient } from "../../src/utils/getClient";
 import { clearTables, createSiteSettings, createUser } from "../utils";
@@ -26,6 +27,18 @@ const requireSecondFactor = () =>
 
 const storedRequirement = async () =>
   (await prisma.settings.findFirst())?.adminSecondFactorRequired;
+
+const queuedAlerts = async () =>
+  (await sendMailQueue.getJobs(["waiting", "delayed"])).filter(
+    (job) => job.data.template === "security-alert"
+  ).length;
+
+const jwtFrom = (response: request.Response) =>
+  ([] as string[])
+    .concat(response.headers["set-cookie"] ?? [])
+    .find((cookie) => cookie.startsWith("jwt="))
+    ?.split(";")[0]
+    .slice("jwt=".length);
 
 describe("auth/mfa/requirement", () => {
   beforeEach(async () => {
@@ -87,9 +100,11 @@ describe("auth/mfa/requirement", () => {
   it("leaves an unchanged requirement alone", async () => {
     await createSiteSettings();
     const { accessToken } = await createUnverifiedAdmin();
+    const alertsBefore = await queuedAlerts();
 
     assert.equal((await setRequirement(accessToken, false)).status, 200);
     assert.equal(await storedRequirement(), false);
+    assert.equal(await queuedAlerts(), alertsBefore);
   });
 
   it("is admin-only and needs a boolean", async () => {
@@ -104,20 +119,22 @@ describe("auth/mfa/requirement", () => {
     assert.equal(await storedRequirement(), false);
   });
 
-  it("still serves the status when the site address has no scheme", async () => {
-    await createSiteSettings();
-    const { accessToken } = await createUnverifiedAdmin();
-    const client = await getClient();
-    await prisma.client.update({
-      where: { id: client.id },
-      data: { applicationUrl: "mirlo.example" },
-    });
+  ["mirlo.example", "localhost:8080"].forEach((applicationUrl) => {
+    it(`has no security key origin when the site address is ${applicationUrl}`, async () => {
+      await createSiteSettings();
+      const { accessToken } = await createUnverifiedAdmin();
+      const client = await getClient();
+      await prisma.client.update({
+        where: { id: client.id },
+        data: { applicationUrl },
+      });
 
-    const status = await authRequestApp
-      .get("mfa")
-      .set("Cookie", [`jwt=${accessToken}`]);
-    assert.equal(status.status, 200);
-    assert.equal(status.body.result.webauthnOrigin, null);
+      const status = await authRequestApp
+        .get("mfa")
+        .set("Cookie", [`jwt=${accessToken}`]);
+      assert.equal(status.status, 200);
+      assert.equal(status.body.result.webauthnOrigin, null);
+    });
   });
 
   describe("a password-only admin with factors while the requirement is off", () => {
@@ -226,7 +243,7 @@ describe("auth/mfa/requirement", () => {
           : 0);
       const recoveryCodesLeft = () =>
         prisma.userRecoveryCode.count({ where: { userId: user.id } });
-      return { remove, factorsLeft, recoveryCodesLeft };
+      return { remove, factorsLeft, recoveryCodesLeft, accessToken };
     };
 
     (["authenticator", "securityKey"] as const).forEach((factor) => {
@@ -241,14 +258,26 @@ describe("auth/mfa/requirement", () => {
         assert.equal(await recoveryCodesLeft(), 1);
       });
 
-      it(`removes the only ${factor} and its recovery codes while the requirement is off`, async () => {
+      it(`removes the only ${factor} while the requirement is off`, async () => {
         await createSiteSettings();
-        const { remove, factorsLeft, recoveryCodesLeft } =
-          await createAdminWithOnlyFactor(factor);
+        const { remove, factorsLeft } = await createAdminWithOnlyFactor(factor);
 
         assert.equal((await remove()).status, 200);
         assert.equal(await factorsLeft(), 0);
-        assert.equal(await recoveryCodesLeft(), 0);
+      });
+
+      it(`stops counting the old verification once the only ${factor} is removed`, async () => {
+        await createSiteSettings();
+        const { remove, accessToken } = await createAdminWithOnlyFactor(factor);
+
+        const removed = await remove();
+        assert.equal(removed.status, 200);
+        await requireSecondFactor();
+
+        const tasks = await requestApp
+          .get("admin/tasks")
+          .set("Cookie", [`jwt=${jwtFrom(removed) ?? accessToken}`]);
+        assert.equal(tasks.status, 401);
       });
     });
   });

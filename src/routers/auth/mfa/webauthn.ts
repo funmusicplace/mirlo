@@ -15,8 +15,8 @@ import {
   assertCanChangeFactors,
   assertCanRemoveFactor,
   assertFreshSecondFactor,
-  clearRecoveryCodesIfLastFactor,
   consumeWebAuthnChallenge,
+  dropVerificationIfLastFactor,
   factorCount,
   finishEnrollment,
   loadAdminAccount,
@@ -171,7 +171,7 @@ router.delete(
       }
       await assertCanRemoveFactor(account);
       await prisma.webAuthnCredential.delete({ where: { id: credential.id } });
-      await clearRecoveryCodesIfLastFactor(account);
+      dropVerificationIfLastFactor(res, account);
       await sendSecurityAlert(req, "securityKeyRemoved", {
         name: credential.name,
       });

@@ -66,6 +66,7 @@ type SplashTextPosition = "left" | "center" | "right";
 
 interface SettingsFromAPI {
   cdnUrl?: string;
+  adminSecondFactorRequired?: boolean;
   headingFontId?: string | null;
   bodyFontId?: string | null;
   bucketNames?: { prefix: string };

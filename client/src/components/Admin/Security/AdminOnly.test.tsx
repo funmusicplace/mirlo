@@ -78,10 +78,6 @@ describe("AdminOnly", () => {
     vi.mocked(get).mockReset();
     vi.mocked(post).mockReset();
     vi.mocked(put).mockReset();
-    Object.defineProperty(window, "isSecureContext", {
-      value: true,
-      configurable: true,
-    });
     vi.stubGlobal("PublicKeyCredential", class {});
   });
 
@@ -117,6 +113,18 @@ describe("AdminOnly", () => {
     expect(screen.getByText("addSecurityKey").closest("button")).toBeEnabled();
   });
 
+  test("warns and disables security keys when the server has no usable site address", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.mocked(get).mockResolvedValue(status({ webauthnOrigin: null }));
+    renderAdminOnly();
+
+    expect(
+      await screen.findByText("webauthnNoSiteAddress")
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("securityKeyName"), "My key");
+    expect(screen.getByText("addSecurityKey").closest("button")).toBeDisabled();
+  });
+
   test("shows the admin tools once the session is verified", () => {
     authState.user = { isAdmin: true };
     renderAdminOnly();
@@ -131,6 +139,7 @@ describe("AdminOnly", () => {
     renderAdminOnly();
 
     expect(await screen.findByText("gateIntroSetup")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "gateTitle" })).toHaveFocus();
     expect(screen.getByText("addSecurityKey")).toBeInTheDocument();
     expect(screen.getByText("useAuthenticatorApp")).toBeInTheDocument();
     expect(screen.queryByText("verifyWithSecurityKey")).not.toBeInTheDocument();

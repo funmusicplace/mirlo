@@ -6,6 +6,7 @@ import { MfaStatus, queryMfaStatus } from "queries/mfa";
 import React from "react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import api from "services/api";
+import { SnackBarContextProvider } from "state/SnackbarContext";
 import { DEFAULT_INSTANCE_SETTINGS } from "utils/instanceSettings";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
@@ -82,12 +83,14 @@ function renderWelcome(
   }
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={["/admin/welcome"]}>
-        <Routes>
-          <Route path="/admin/welcome" element={<Welcome />} />
-          <Route path="/" element={<p>home</p>} />
-        </Routes>
-      </MemoryRouter>
+      <SnackBarContextProvider>
+        <MemoryRouter initialEntries={["/admin/welcome"]}>
+          <Routes>
+            <Route path="/admin/welcome" element={<Welcome />} />
+            <Route path="/" element={<p>home</p>} />
+          </Routes>
+        </MemoryRouter>
+      </SnackBarContextProvider>
     </QueryClientProvider>
   );
 }
@@ -166,6 +169,32 @@ describe("Welcome", () => {
     expect(screen.getByText("gateIntroSetup")).toBeInTheDocument();
     expect(screen.queryByText("notAdminLead")).not.toBeInTheDocument();
     expect(screen.queryByText("nameLead")).not.toBeInTheDocument();
+  });
+
+  test("tells an admin who still has to verify when their code didn't work", async () => {
+    authState.user = { id: 3, isAdmin: false, needsAdminVerification: true };
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ error: "That code didn't work" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    renderWelcome("welcome", {
+      verified: false,
+      secondFactorRequired: true,
+      webauthnOrigin: window.location.origin,
+      verifiedUntil: null,
+      hasFactors: true,
+      totpEnabled: true,
+      recoveryCodesRemaining: 10,
+      securityKeys: [],
+    });
+
+    await userEvent.type(screen.getByLabelText("authenticatorCode"), "123456");
+    await userEvent.click(screen.getByText("verifyCode"));
+
+    expect(await screen.findByText("codeFailed")).toBeInTheDocument();
+    fetchSpy.mockRestore();
   });
 
   test("renders nothing while the login state is unknown", () => {

@@ -69,9 +69,12 @@ export const assertCanRemoveFactor = async (account: AdminAccount) => {
   }
 };
 
-export const clearRecoveryCodesIfLastFactor = async (account: AdminAccount) => {
+export const dropVerificationIfLastFactor = (
+  res: Response,
+  account: AdminAccount
+) => {
   if (factorCount(account) === 1) {
-    await prisma.userRecoveryCode.deleteMany({ where: { userId: account.id } });
+    setTokens(res, account);
   }
 };
 
