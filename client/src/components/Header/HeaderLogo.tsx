@@ -10,10 +10,16 @@ const InstanceName = styled.span`
 `;
 
 const HeaderLogo = () => {
-  const { name, logo, mobileLogo, tintLogo } = useInstanceSettings();
+  const { name, logo, mobileLogo, mobileLogoFaviconOnly, tintLogo } =
+    useInstanceSettings();
   const [failedUrls, setFailedUrls] = React.useState<string[]>([]);
   const usable = (candidate?: InstanceLogo | null) =>
     candidate && !failedUrls.includes(candidate.url) ? candidate : undefined;
+  const mainLogo = usable(logo);
+  const smallScreenLogo =
+    mainLogo && !mobileLogoFaviconOnly
+      ? (usable(mobileLogo) ?? mainLogo)
+      : mainLogo;
 
   const renderLogo = (
     candidate: InstanceLogo | undefined,
@@ -40,12 +46,12 @@ const HeaderLogo = () => {
       aria-label={name}
       className="mt-[-.1rem] flex min-w-0 items-center justify-start no-underline!"
     >
-      {renderLogo(usable(logo), {
+      {renderLogo(mainLogo, {
         visibility: "max-md:hidden",
         logo: "h-[34px] max-w-[200px]",
         text: "text-2xl",
       })}
-      {renderLogo(usable(logo) && (usable(mobileLogo) ?? usable(logo)), {
+      {renderLogo(smallScreenLogo, {
         visibility: "md:hidden",
         logo: "h-8 max-w-[40vw]",
         text: "text-xl",

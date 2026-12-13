@@ -74,11 +74,23 @@ const InstanceLogoSettings: React.FC = () => {
       </FormComponent>
 
       {useMobileLogo && (
-        <InstanceLogoField
-          kind="mobile"
-          tint={tintLogo}
-          buttonColor={buttonColor}
-        />
+        <>
+          <InstanceLogoField
+            kind="mobile"
+            tint={tintLogo}
+            buttonColor={buttonColor}
+          />
+          <FormComponent direction="row">
+            <InputEl
+              id="input-mobile-logo-favicon-only"
+              type="checkbox"
+              {...register("instanceCustomization.mobileLogoFaviconOnly")}
+            />
+            <label htmlFor="input-mobile-logo-favicon-only">
+              {t("mobileLogoFaviconOnly")}
+            </label>
+          </FormComponent>
+        </>
       )}
     </>
   );

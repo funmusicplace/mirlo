@@ -38,6 +38,7 @@ export type InstanceSettings = {
   supportEmail: string | null;
   logo: SerializedInstanceLogo | null;
   mobileLogo: SerializedInstanceLogo | null;
+  mobileLogoFaviconOnly: boolean;
   tintLogo: boolean;
   showCustomSplash: boolean;
   splashImage: { sizes: Record<string, string> } | null;
@@ -66,6 +67,7 @@ export const serializeInstanceSettings = (
   languages?: AvailableLanguage[]
 ): InstanceSettings => {
   const customization = settings.settings?.instanceCustomization;
+  const { mobileLogoFaviconOnly, tintLogo } = customization ?? {};
   const splashTextPosition = customization?.splashTextPosition;
   return {
     name: resolveInstanceName(settings),
@@ -95,7 +97,8 @@ export const serializeInstanceSettings = (
     supportEmail: resolveSupportEmail(settings),
     logo: serializeInstanceLogo(settings.logo),
     mobileLogo: serializeInstanceLogo(settings.mobileLogo),
-    tintLogo: customization?.tintLogo === true,
+    mobileLogoFaviconOnly: mobileLogoFaviconOnly === true,
+    tintLogo: tintLogo === true,
     showCustomSplash:
       customization?.showHeroOnHome === true &&
       customization?.showCustomSplash === true,

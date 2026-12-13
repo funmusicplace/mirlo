@@ -24,7 +24,7 @@ export default function () {
   GET.apiDoc = {
     summary: "Returns the public settings of this instance",
     description:
-      "Name, colours, hero flag, artist signup policy, trust level names, offered UI languages, how far the first setup went, the Stripe publishable key, the public contact email, the support email (the contact email when unset), the header logo and the compact one for small screens with their intrinsic sizes, and whether they are tinted with the button color, and the custom splash screen (whether it replaces the default one, its background image sizes, its two texts and where the text box sits), and the title and text fonts with the CSS that loads them. Never includes secrets.",
+      "Name, colours, hero flag, artist signup policy, trust level names, offered UI languages, how far the first setup went, the Stripe publishable key, the public contact email, the support email (the contact email when unset), the main and compact logos with their intrinsic sizes, whether the compact logo is used only in browser tabs, whether the logos are tinted with the button color, the custom splash screen (whether it replaces the default one, its background image sizes, its two texts and where the text box sits), and the title and text fonts with the CSS that loads them. Never includes secrets.",
     responses: {
       200: {
         description: "The public instance settings",
@@ -84,6 +84,7 @@ export default function () {
                     height: { type: "number" },
                   },
                 },
+                mobileLogoFaviconOnly: { type: "boolean" },
                 tintLogo: { type: "boolean" },
                 showCustomSplash: { type: "boolean" },
                 splashImage: {

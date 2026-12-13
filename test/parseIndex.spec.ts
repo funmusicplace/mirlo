@@ -922,7 +922,7 @@ describe("analyzePathAndGenerateHTML", () => {
       );
     });
 
-    it("uses the mobile logo, else the main logo, as the favicon", async () => {
+    it("prefers the compact logo for the favicon even when hidden from the header", async () => {
       const row = await createSiteSettings();
       const createLogo = (extension: string) =>
         prisma.instanceLogo.create({
@@ -953,7 +953,13 @@ describe("analyzePathAndGenerateHTML", () => {
 
       await prisma.settings.update({
         where: { id: row.id },
-        data: { mobileLogoId: mobileLogo.id },
+        data: {
+          mobileLogoId: mobileLogo.id,
+          settings: {
+            ...row.settings,
+            instanceCustomization: { mobileLogoFaviconOnly: true },
+          },
+        },
       });
       $ = cheerio.load(html);
       await analyzePathAndGenerateHTML("/", $);

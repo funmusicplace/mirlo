@@ -53,6 +53,7 @@ declare global {
         artistId?: string;
         purchaseEmail?: string;
         showHeroOnHome?: boolean;
+        mobileLogoFaviconOnly?: boolean;
         tintLogo?: boolean;
         showCustomSplash?: boolean;
         splashTitle?: string;

@@ -44,6 +44,7 @@ describe("instance", () => {
         supportEmail: null,
         logo: null,
         mobileLogo: null,
+        mobileLogoFaviconOnly: false,
         tintLogo: false,
         showCustomSplash: false,
         splashImage: null,
@@ -107,6 +108,7 @@ describe("instance", () => {
         "languages",
         "logo",
         "mobileLogo",
+        "mobileLogoFaviconOnly",
         "name",
         "setupStage",
         "showCustomSplash",
@@ -185,9 +187,9 @@ describe("instance", () => {
       assert.equal(response.body.result.colors.text, "#ABCDEF");
     });
 
-    it("returns the logo with its size and the tint flag", async () => {
+    it("returns the logo with its size and display settings", async () => {
       const row = await createSiteSettings({
-        instanceCustomization: { tintLogo: true },
+        instanceCustomization: { tintLogo: true, mobileLogoFaviconOnly: true },
       });
       const logo = await prisma.instanceLogo.create({
         data: {
@@ -208,6 +210,7 @@ describe("instance", () => {
 
       const { result } = response.body;
       assert.equal(result.tintLogo, true);
+      assert.equal(result.mobileLogoFaviconOnly, true);
       assert.equal(result.logo.width, 119);
       assert.equal(result.logo.height, 40);
       assert.match(result.logo.url, new RegExp(`${logo.id}\\.svg$`));

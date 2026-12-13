@@ -17,6 +17,7 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettings = {
   setupStage: "done",
   logo: null,
   mobileLogo: null,
+  mobileLogoFaviconOnly: false,
   tintLogo: false,
   showCustomSplash: false,
   splashImage: null,
