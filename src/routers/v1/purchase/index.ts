@@ -137,8 +137,16 @@ export const resolveDigitalPurchaseItem = async <
   };
   const stripeAccountId = payee.stripeAccountId ?? undefined;
 
+  const { isPriceZero, priceNumber } = determinePrice(price, minPrice);
+  const isFreeClaim = isPriceZero && !!handleFreePurchase;
+
   if (buyer && !quoteOnly) {
-    await subscribeUserToProfile(profile, buyer);
+    await subscribeUserToProfile(
+      profile,
+      buyer,
+      undefined,
+      isFreeClaim ? { receiveEmail: false } : {}
+    );
   }
 
   let discountPercent = 0;
@@ -152,8 +160,6 @@ export const resolveDigitalPurchaseItem = async <
       0
     );
   }
-
-  const { isPriceZero, priceNumber } = determinePrice(price, minPrice);
 
   if (isPriceZero && buyer && handleFreePurchase && !quoteOnly) {
     await handleFreePurchase();

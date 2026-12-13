@@ -56,7 +56,11 @@ describe("handleTrackGroupPurchase", () => {
       title: "Our Custom Title",
     });
 
-    await handleTrackGroupPurchase(purchaser.id, trackGroup.id);
+    await handleTrackGroupPurchase(
+      purchaser.id,
+      trackGroup.id,
+      fakePayment({ amount: 1000 })
+    );
 
     assert.equal(stub.calledTwice, true);
     const data0 = stub.getCall(0).args[1];
@@ -64,7 +68,7 @@ describe("handleTrackGroupPurchase", () => {
     assert.equal(data0.message.to, "follower@follower.com");
     const locals0 = data0.locals as AlbumPurchaseEmailType;
     assert.equal(locals0.trackGroup.id, trackGroup.id);
-    assert.equal(locals0.purchase.transaction?.amount, 0);
+    assert.equal(locals0.purchase.transaction?.amount, 1000);
     const data1 = stub.getCall(1).args[1];
     assert.equal(data1.template, "artist-purchase-notification");
     assert.equal(data1.message.to, profileOwner.email);
@@ -73,7 +77,7 @@ describe("handleTrackGroupPurchase", () => {
       locals1.transactions[0].trackGroupPurchases?.[0].trackGroup.id,
       trackGroup.id
     );
-    assert.equal(locals1.transactions[0]?.amount, 0);
+    assert.equal(locals1.transactions[0]?.amount, 1000);
     assert.equal(locals1.transactions[0]?.platformCut, 0);
     assert.equal(locals1.transactions[0]?.stripeCut, 0);
   });
@@ -99,7 +103,7 @@ describe("handleTrackGroupPurchase", () => {
     await handleTrackGroupPurchase(
       purchaser.id,
       trackGroup.id,
-      undefined,
+      fakePayment({ amount: 1000 }),
       true
     );
 
@@ -109,7 +113,7 @@ describe("handleTrackGroupPurchase", () => {
     assert.equal(data0.message.to, "follower@follower.com");
     const locals0 = data0.locals as AlbumPurchaseEmailType;
     assert.equal(locals0.trackGroup.id, trackGroup.id);
-    assert.equal(locals0.purchase.transaction?.amount, 0);
+    assert.equal(locals0.purchase.transaction?.amount, 1000);
     const data1 = stub.getCall(1).args[1];
     assert.equal(data1.template, "artist-purchase-notification");
     assert.equal(data1.message.to, profileOwner.email);
@@ -118,9 +122,29 @@ describe("handleTrackGroupPurchase", () => {
       locals1.transactions[0].trackGroupPurchases?.[0].trackGroup.id,
       trackGroup.id
     );
-    assert.equal(locals1.transactions[0]?.amount, 0);
+    assert.equal(locals1.transactions[0]?.amount, 1000);
     assert.equal(locals1.transactions[0]?.platformCut, 0);
     assert.equal(locals1.transactions[0]?.stripeCut, 0);
+  });
+
+  it("should only send the buyer a receipt for a free claim", async () => {
+    const stub = sinon.stub(sendMailQueue, "add").resolves();
+    const { user: profileOwner } = await createUser({
+      email: "artist@artist.com",
+    });
+    const { user: purchaser } = await createUser({
+      email: "follower@follower.com",
+      emailConfirmationToken: null,
+    });
+    const profile = await createProfile(profileOwner.id);
+    const trackGroup = await createTrackGroup(profile.id, { minPrice: 0 });
+
+    await handleTrackGroupPurchase(purchaser.id, trackGroup.id);
+
+    assert.deepEqual(
+      stub.getCalls().map((call) => call.args[1].template),
+      ["album-purchase-receipt"]
+    );
   });
 
   it("should send artist notification to paymentToUser if set", async () => {
@@ -147,7 +171,11 @@ describe("handleTrackGroupPurchase", () => {
       title: "Our Custom Title",
     });
 
-    await handleTrackGroupPurchase(purchaser.id, trackGroup.id);
+    await handleTrackGroupPurchase(
+      purchaser.id,
+      trackGroup.id,
+      fakePayment({ amount: 1000 })
+    );
 
     assert.equal(stub.calledTwice, true);
     const data0 = stub.getCall(0).args[1];
@@ -320,7 +348,11 @@ describe("handleTrackGroupPurchase", () => {
       title: "Our Custom Title",
     });
 
-    await handleTrackGroupPurchase(purchaser.id, trackGroup.id);
+    await handleTrackGroupPurchase(
+      purchaser.id,
+      trackGroup.id,
+      fakePayment({ amount: 1000 })
+    );
 
     assert.equal(stub.calledTwice, true);
     const data = stub.getCall(1).args[1];

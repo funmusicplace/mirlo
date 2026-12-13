@@ -89,7 +89,9 @@ export default function () {
         }
 
         if (profile) {
-          await subscribeUserToProfile(profile, user, confirmation.message);
+          await subscribeUserToProfile(profile, user, confirmation.message, {
+            receiveEmail: true,
+          });
           await prisma.profileUserSubscriptionConfirmation.delete({
             where: {
               id: confirmation.id,

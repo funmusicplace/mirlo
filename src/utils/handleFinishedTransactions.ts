@@ -482,9 +482,11 @@ const attachTrackGroup = async (
       },
     });
 
-    await sendBasecampAMessage(
-      `New album purchase: <i>${trackGroup.title}</i> by ${trackGroup.profile.name}, purchased by <b>${user.email}</b>`
-    );
+    if (transaction.amount > 0) {
+      await sendBasecampAMessage(
+        `New album purchase: <i>${trackGroup.title}</i> by ${trackGroup.profile.name}, purchased by <b>${user.email}</b>`
+      );
+    }
   }
 
   return {
@@ -492,7 +494,7 @@ const attachTrackGroup = async (
       artist: trackGroup.profile,
       releasePaymentToUser: trackGroup.paymentToUser,
     },
-    genericNotification: true,
+    genericNotification: transaction.amount > 0,
   };
 };
 
@@ -533,7 +535,7 @@ const attachTrack = async (
       releasePaymentToUser: track.trackGroup.paymentToUser,
     },
     genericReceipt: true,
-    genericNotification: true,
+    genericNotification: transaction.amount > 0,
   };
 };
 

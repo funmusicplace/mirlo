@@ -130,7 +130,8 @@ export default function () {
         const results = await subscribeUserToProfile(
           profile,
           { id: user.id },
-          message
+          message,
+          { receiveEmail: true }
         );
 
         res.status(200).json({
