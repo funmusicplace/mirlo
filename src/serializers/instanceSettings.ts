@@ -11,6 +11,7 @@ import {
   SplashTextPosition,
   isSplashTextPosition,
 } from "../utils/splashScreen";
+import { subsonicEnabled } from "../utils/subsonicCredentials";
 import { AvailableLanguage } from "../utils/transifexLanguages";
 import { resolveTrustLevelNames } from "../utils/trustLevel";
 
@@ -29,6 +30,7 @@ export type InstanceSettings = {
   colors: typeof DEFAULT_INSTANCE_COLORS;
   showHeroOnHome: boolean;
   isClosedToPublicArtistSignup: boolean;
+  subsonic: boolean;
   trustLevelNames: string[];
   languages: AvailableLanguage[] | null;
   setupStage: SetupStage;
@@ -84,6 +86,7 @@ export const serializeInstanceSettings = (
     showHeroOnHome: customization?.showHeroOnHome ?? false,
     isClosedToPublicArtistSignup:
       settings.isClosedToPublicArtistSignup ?? false,
+    subsonic: subsonicEnabled(),
     trustLevelNames: resolveTrustLevelNames(settings.settings?.trustLevelNames),
     languages: languages ?? null,
     setupStage: resolveSetupStage(settings),

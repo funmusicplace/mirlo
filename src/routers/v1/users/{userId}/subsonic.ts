@@ -4,6 +4,7 @@ import {
   siteUserAuthenticated,
   userHasPermission,
 } from "../../../../auth/passport";
+import { AppError } from "../../../../utils/error";
 import {
   createSubsonicCredential,
   deleteSubsonicCredential,
@@ -11,14 +12,15 @@ import {
   subsonicEnabled,
 } from "../../../../utils/subsonicCredentials";
 
-// Without SUBSONIC_SECRET the feature is off and these routes don't exist. The
-// account page asks on every visit, and an AppError would be reported to
-// Sentry each time, so the 404 is answered here
-const requireSubsonic = (_req: Request, res: Response, next: NextFunction) => {
+// Without SUBSONIC_SECRET the feature is off and these routes don't exist
+const requireSubsonic = (_req: Request, _res: Response, next: NextFunction) => {
   if (!subsonicEnabled()) {
-    res
-      .status(404)
-      .json({ error: "Subsonic isn't turned on for this instance" });
+    next(
+      new AppError({
+        httpCode: 404,
+        description: "Subsonic isn't turned on for this instance",
+      })
+    );
     return;
   }
   next();
