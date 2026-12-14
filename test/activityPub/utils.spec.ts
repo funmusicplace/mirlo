@@ -3,8 +3,10 @@ import assert from "assert";
 import { describe, it } from "mocha";
 
 import {
+  apIdentifierForProfile,
   isValidActivityPubEndpoint,
   parseMentionsFromContent,
+  rewriteOutboxUrl,
 } from "../../src/activityPub/utils";
 
 describe("isValidActivityPubEndpoint", () => {
@@ -77,6 +79,66 @@ describe("isValidActivityPubEndpoint", () => {
 
   it("rejects non-ActivityPub routes", () => {
     assert.equal(isValidActivityPubEndpoint("/v1/trackGroups"), false);
+  });
+
+  it("matches an id-based profile actor and its collections", () => {
+    assert.equal(isValidActivityPubEndpoint("/v1/ap/profiles/12"), true);
+    assert.equal(
+      isValidActivityPubEndpoint("/v1/ap/profiles/12/followers"),
+      true
+    );
+    assert.equal(
+      isValidActivityPubEndpoint("/v1/ap/profiles%2F12/outbox"),
+      true
+    );
+    assert.equal(
+      isValidActivityPubEndpoint("/v1/ap/artists%2Fsimon-test/outbox"),
+      true
+    );
+  });
+
+  it("rejects a non-numeric profile id", () => {
+    assert.equal(isValidActivityPubEndpoint("/v1/ap/profiles/abc"), false);
+  });
+
+  it("rejects a profile id with a leading zero", () => {
+    assert.equal(isValidActivityPubEndpoint("/v1/ap/profiles/012"), false);
+  });
+});
+
+describe("rewriteOutboxUrl", () => {
+  it("encodes the slash of an outbox URL, keeping the query", () => {
+    assert.equal(
+      rewriteOutboxUrl("/v1/ap/artists/simon-test/outbox"),
+      "/v1/ap/artists%2Fsimon-test/outbox"
+    );
+    assert.equal(
+      rewriteOutboxUrl("/v1/ap/profiles/12/outbox?cursor=20"),
+      "/v1/ap/profiles%2F12/outbox?cursor=20"
+    );
+  });
+
+  it("leaves other URLs untouched", () => {
+    for (const url of [
+      "/v1/ap/artists/simon-test",
+      "/v1/ap/artists/simon-test/followers",
+      "/v1/ap/artists%2Fsimon-test/outbox",
+    ]) {
+      assert.equal(rewriteOutboxUrl(url), url);
+    }
+  });
+});
+
+describe("apIdentifierForProfile", () => {
+  it("uses the stored identifier, else the profile id", () => {
+    assert.equal(
+      apIdentifierForProfile({ id: 3, apIdentifier: "artists/simon-test" }),
+      "artists/simon-test"
+    );
+    assert.equal(
+      apIdentifierForProfile({ id: 3, apIdentifier: null }),
+      "profiles/3"
+    );
   });
 });
 

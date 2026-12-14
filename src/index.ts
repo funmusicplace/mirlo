@@ -17,6 +17,7 @@ import { findActivityPubAlternate } from "./activityPub/pageAlternate";
 import {
   headersAreForActivityPub,
   isValidActivityPubEndpoint,
+  rewriteOutboxUrl,
 } from "./activityPub/utils";
 import apiApp from "./api";
 import "./auth/passport";
@@ -145,6 +146,7 @@ app.use((req, _res, next) => {
 const federationMiddleware = integrateFederation(federation, () => undefined);
 app.use((req, res, next) => {
   if (isValidActivityPubEndpoint(req.path)) {
+    req.url = rewriteOutboxUrl(req.url);
     return federationMiddleware(req, res, next);
   }
   return next();

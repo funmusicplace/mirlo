@@ -4,6 +4,7 @@ import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it } from "mocha";
 
+import { apIdentifierForProfile } from "../../../src/activityPub/utils";
 import {
   clearTables,
   createPost,
@@ -49,20 +50,20 @@ describe("ActivityPub outbox endpoint", () => {
     }
 
     const collection = await requestApp
-      .get(`ap/artists/${artist.urlSlug}/outbox`)
+      .get(`ap/${apIdentifierForProfile(artist)}/outbox`)
       .set("Accept", "application/activity+json");
     assert.equal(collection.statusCode, 200);
     assert.equal(collection.body.totalItems, 28);
 
     const first = await requestApp
-      .get(`ap/artists/${artist.urlSlug}/outbox?cursor=0`)
+      .get(`ap/${apIdentifierForProfile(artist)}/outbox?cursor=0`)
       .set("Accept", "application/activity+json");
     assert.equal(first.statusCode, 200);
     assert.equal(first.body.orderedItems.length, 20);
     assert(first.body.next.endsWith("cursor=20"));
 
     const second = await requestApp
-      .get(`ap/artists/${artist.urlSlug}/outbox?cursor=20`)
+      .get(`ap/${apIdentifierForProfile(artist)}/outbox?cursor=20`)
       .set("Accept", "application/activity+json");
     assert.equal(second.statusCode, 200);
     assert.equal(second.body.orderedItems.length, 8);

@@ -32,7 +32,11 @@ describe("ActivityPub page alternates (#2400)", () => {
 
   const setup = async (activityPub = true) => {
     const { user } = await createUser({ email: "artist@example.com" });
-    return createArtist(user.id, { urlSlug: "test-artist", activityPub });
+    return createArtist(user.id, {
+      urlSlug: "test-artist",
+      apIdentifier: "artists/test-artist",
+      activityPub,
+    });
   };
 
   describe("findActivityPubAlternate", () => {
@@ -41,6 +45,18 @@ describe("ActivityPub page alternates (#2400)", () => {
       assert.equal(
         await findActivityPubAlternate("/test-artist"),
         `${apBase}/test-artist`
+      );
+    });
+
+    it("maps the page of a profile without a stored identifier to its id-based actor", async () => {
+      const { user } = await createUser({ email: "artist@example.com" });
+      const profile = await createArtist(user.id, {
+        urlSlug: "new-profile",
+        activityPub: true,
+      });
+      assert.equal(
+        await findActivityPubAlternate("/new-profile"),
+        `${process.env.API_DOMAIN}/v1/ap/profiles/${profile.id}`
       );
     });
 

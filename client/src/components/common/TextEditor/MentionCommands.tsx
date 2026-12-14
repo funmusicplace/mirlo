@@ -18,7 +18,7 @@ export type MentionResult = {
   label: string;
   displayName: string;
   url: string;
-  actorId: string;
+  actorId?: string;
   handle: string;
 };
 
@@ -71,14 +71,13 @@ async function searchMentions(query: string): Promise<MentionResult[]> {
   });
 
   return response.results.map((artist) => {
-    const actorId = `${API_ROOT}/v1/ap/artists/${artist.urlSlug}`;
     const apDomain = new URL(API_ROOT).hostname;
     return {
       id: String(artist.id),
       label: artist.name,
       displayName: artist.name,
       url: getArtistUrl(artist),
-      actorId,
+      actorId: artist.apActorUrl,
       handle: `@${artist.urlSlug}@${apDomain}`,
     };
   });

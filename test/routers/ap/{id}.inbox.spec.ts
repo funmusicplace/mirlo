@@ -9,6 +9,7 @@ import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it, beforeEach, afterEach } from "mocha";
 
+import { apIdentifierForProfile } from "../../../src/activityPub/utils";
 import { redisClient } from "../../../src/config/redis";
 import { clearTables, createProfile, createUser } from "../../utils";
 import { requestApp } from "../utils";
@@ -174,14 +175,16 @@ function mentionActivity(opts: {
   };
 }
 
-async function getActorUri(urlSlug: string) {
+type ApProfileRef = Parameters<typeof apIdentifierForProfile>[0];
+
+async function getActorUri(profile: ApProfileRef) {
   const response = await requestApp
-    .get(`ap/artists/${urlSlug}`)
+    .get(`ap/${apIdentifierForProfile(profile)}`)
     .set("Accept", "application/activity+json");
   return response.body.id as string;
 }
 
-describe("ap/artists/{id}/inbox (ActivityPub)", function () {
+describe("ap/{identifier}/inbox (ActivityPub)", function () {
   this.timeout(8000);
 
   beforeEach(async () => {
@@ -220,7 +223,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       const objectUrl = `https://${domain}/v1/artists/${targetArtist.urlSlug}`;
 
       const response = await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           followActivity({
@@ -282,7 +285,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
 
       for (const attempt of [1, 2]) {
         const response = await requestApp
-          .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+          .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
           .set("Content-Type", "application/activity+json")
           .send(
             followActivity({
@@ -329,14 +332,14 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
     const actorUrl = "https://mastodon.social/users/mentioner";
 
     const deliver = (
-      urlSlug: string,
+      profile: ApProfileRef,
       opts: Omit<Parameters<typeof mentionActivity>[0], "id" | "actorUrl"> & {
         actorUrl?: string;
         activitySuffix?: string;
       }
     ) =>
       requestApp
-        .post(`ap/artists/${urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(profile)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           mentionActivity({
@@ -375,9 +378,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/mention-${uid}`;
 
-      const response = await deliver(artist.urlSlug, {
+      const response = await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
       });
       assert.equal(response.statusCode, 202);
 
@@ -408,9 +411,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/cw-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
         summary: "spoilers for the new album",
         sensitive: true,
       });
@@ -431,9 +434,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/sensitive-media-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
         sensitive: true,
       });
 
@@ -456,9 +459,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/script-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
         content:
           "<p>hello <script>alert(1)</script><style>p{color:red}</style>there</p>",
       });
@@ -482,16 +485,16 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
         urlSlug: "second-artist",
         activityPub: true,
       });
-      const secondUri = await getActorUri(second.urlSlug);
+      const secondUri = await getActorUri(second);
       await prisma.profile.update({
         where: { id: second.id },
         data: { activityPub: false },
       });
       const objectId = `${actorUrl}/statuses/co-mention-${uid}`;
 
-      await deliver(first.urlSlug, {
+      await deliver(first, {
         objectId,
-        mentionedUrls: [await getActorUri(first.urlSlug), secondUri],
+        mentionedUrls: [await getActorUri(first), secondUri],
       });
 
       await waitForProcessed(`${objectId}/activity`);
@@ -510,11 +513,11 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
         urlSlug: "target-artist",
         activityPub: true,
       });
-      const mentionedUrl = await getActorUri(artist.urlSlug);
+      const mentionedUrl = await getActorUri(artist);
       const objectId = `${actorUrl}/statuses/deleted-first-${uid}`;
 
       await requestApp
-        .post(`ap/artists/${artist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(artist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -524,7 +527,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
           })
         );
       await waitForProcessed(`${objectId}#delete`);
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
         mentionedUrls: [mentionedUrl],
       });
@@ -549,7 +552,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       const objectId = `${goneActorUrl}/statuses/1`;
 
       await requestApp
-        .post(`ap/artists/${artist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(artist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -558,10 +561,10 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
           })
         );
       await waitForProcessed(`${goneActorUrl}#delete`);
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
         actorUrl: goneActorUrl,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
       });
       await waitForProcessed(`${objectId}/activity`);
 
@@ -584,7 +587,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       const objectId = `${actorUrl}/statuses/impostor-delete-${uid}`;
 
       await requestApp
-        .post(`ap/artists/${artist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(artist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -594,9 +597,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
           })
         );
       await waitForProcessed(`${otherActorUrl}#delete-${uid}`);
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
       });
 
       await waitForMention(artist.id, objectId);
@@ -610,7 +613,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
         urlSlug: "target-artist",
         activityPub: true,
       });
-      const mentionedUrl = await getActorUri(artist.urlSlug);
+      const mentionedUrl = await getActorUri(artist);
       const usernames = [
         `admin@mastodon.social${"\u200B".repeat(180)}`,
         "evil\u202Elaicos.nodotsam",
@@ -619,7 +622,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
 
       for (const [index, preferredUsername] of usernames.entries()) {
         const objectId = `${actorUrl}/statuses/handle-${index}-${uid}`;
-        await deliver(artist.urlSlug, {
+        await deliver(artist, {
           objectId,
           mentionedUrls: [mentionedUrl],
           preferredUsername,
@@ -642,9 +645,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/combining-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
         preferredUsername: "\u0936\u0941\u092D\u092E",
       });
 
@@ -663,9 +666,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/surrogate-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
         name: "Broken \uD800 name",
       });
 
@@ -684,9 +687,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/foreign-url-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
         url: "https://phishing.example/login",
       });
 
@@ -705,10 +708,10 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/articles/mention-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
         objectType: "Article",
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
       });
 
       await waitForMention(artist.id, objectId);
@@ -731,12 +734,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/two-artists-${uid}`;
 
-      await deliver(first.urlSlug, {
+      await deliver(first, {
         objectId,
-        mentionedUrls: [
-          await getActorUri(first.urlSlug),
-          await getActorUri(second.urlSlug),
-        ],
+        mentionedUrls: [await getActorUri(first), await getActorUri(second)],
       });
 
       await waitForMention(first.id, objectId);
@@ -753,7 +753,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/no-mention-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
         mentionedUrls: ["https://mastodon.social/users/someoneelse"],
       });
@@ -770,10 +770,10 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
         urlSlug: "target-artist",
         activityPub: true,
       });
-      const mentionedUrl = await getActorUri(artist.urlSlug);
+      const mentionedUrl = await getActorUri(artist);
       const objectId = `${actorUrl}/statuses/direct-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
         mentionedUrls: [mentionedUrl],
         to: [mentionedUrl],
@@ -793,9 +793,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `https://other.example/statuses/foreign-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
       });
       await waitForProcessed(`${objectId}/activity`);
 
@@ -810,15 +810,15 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
         urlSlug: "target-artist",
         activityPub: true,
       });
-      const mentionedUrl = await getActorUri(artist.urlSlug);
+      const mentionedUrl = await getActorUri(artist);
       const objectId = `${actorUrl}/statuses/duplicate-${uid}`;
 
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
         mentionedUrls: [mentionedUrl],
       });
       await waitForMention(artist.id, objectId);
-      await deliver(artist.urlSlug, {
+      await deliver(artist, {
         objectId,
         mentionedUrls: [mentionedUrl],
         activitySuffix: "-again",
@@ -839,9 +839,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/disabled-${uid}`;
 
-      const response = await deliver(artist.urlSlug, {
+      const response = await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
       });
       assert.equal(response.statusCode, 202);
       await waitForProcessed(`${objectId}/activity`);
@@ -860,9 +860,9 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
       const objectId = `${actorUrl}/statuses/suspended-${uid}`;
 
-      const response = await deliver(artist.urlSlug, {
+      const response = await deliver(artist, {
         objectId,
-        mentionedUrls: [await getActorUri(artist.urlSlug)],
+        mentionedUrls: [await getActorUri(artist)],
       });
       assert.equal(response.statusCode, 202);
       await waitForProcessed(`${objectId}/activity`);
@@ -900,7 +900,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       const objectUrl = `https://${domain}/v1/artists/${targetArtist.urlSlug}`;
 
       const response = await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           undoFollowActivity({
@@ -948,7 +948,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
 
       const response = await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(deleteActivity({ id: `${actorUrl}#delete-${uid}`, actorUrl }));
 
@@ -994,7 +994,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
 
       const response = await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({ id: `${actorUrl}#delete-mentions-${uid}`, actorUrl })
@@ -1030,7 +1030,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
 
       await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(deleteActivity({ id: `${actorUrl}#delete`, actorUrl }));
 
@@ -1065,7 +1065,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       const deleteId = `${actorUrl}#delete-long-${uid}`;
 
       await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -1118,7 +1118,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
 
       const postDelete = await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -1130,7 +1130,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       assert.equal(postDelete.statusCode, 202);
 
       const accountDelete = await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -1181,7 +1181,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
 
       const response = await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -1233,7 +1233,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       });
 
       await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -1243,7 +1243,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
           })
         );
       await requestApp
-        .post(`ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(
           deleteActivity({
@@ -1281,7 +1281,7 @@ describe("ap/artists/{id}/inbox (ActivityPub)", function () {
       const actorUrl = "https://mastodon.social/users/strangeruser";
 
       const response = await requestApp
-        .post(`v1/ap/artists/${targetArtist.urlSlug}/inbox`)
+        .post(`v1/ap/${apIdentifierForProfile(targetArtist)}/inbox`)
         .set("Content-Type", "application/activity+json")
         .send(deleteActivity({ id: `${actorUrl}#delete-${uid}`, actorUrl }));
 

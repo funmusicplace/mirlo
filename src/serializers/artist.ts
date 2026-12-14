@@ -9,6 +9,7 @@ import {
   TrackGroup,
 } from "@mirlo/prisma/client";
 
+import { apActorUrl } from "../activityPub/utils";
 import { addSizesToStoredImage } from "../utils/artist";
 import { storedImageVariantUrl } from "../utils/images";
 import { resolvePayee } from "../utils/payments/payee";
@@ -71,9 +72,10 @@ export const serializeProfile = <T extends LocalProfile>(
   profile: T,
   userId?: number,
   canSeeSupporterContent?: boolean
-): Serialized<T> => {
+): Serialized<T> & { apActorUrl?: string } => {
   return {
     ...omitPrivateProfileFields(profile),
+    ...("apIdentifier" in profile ? { apActorUrl: apActorUrl(profile) } : {}),
     artistLabels: profile.artistLabels?.map((al) =>
       serializeArtistLabel(
         al as LocalArtistLabel,
@@ -142,7 +144,7 @@ export const serializeProfile = <T extends LocalProfile>(
           }),
         }
       : profile.user,
-  } as Serialized<T>;
+  } as Serialized<T> & { apActorUrl?: string };
 };
 
 export const canimusArtistUrl = (artist: { urlSlug: string }) =>

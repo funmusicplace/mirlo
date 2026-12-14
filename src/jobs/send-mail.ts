@@ -11,6 +11,7 @@ import sendgrid from "nodemailer-sendgrid";
 import { logger } from "../logger";
 import { isValidEmail } from "../utils/email";
 import { getEmailLocals } from "../utils/emailTranslation";
+import { escapeLikePattern } from "../utils/likePattern";
 import {
   DEFAULT_INSTANCE_NAME,
   getSiteSettings,
@@ -291,8 +292,6 @@ const deadAddressBounces = (errors: RecipientError[]): Bounce[] =>
       email: error.recipient as string,
       reason: error.response as string,
     }));
-
-const escapeLikePattern = (value: string) => value.replace(/[\\%_]/g, "\\$&");
 
 const getRecipientLanguage = async (message: Mail.Options) => {
   const [recipient] = normalizeRecipients(message.to);

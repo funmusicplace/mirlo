@@ -22,6 +22,19 @@ export const root = new URL(API_DOMAIN || "http://localhost:3000").hostname;
 
 export const rootArtist = `https://${root}/v1/artists/`;
 
+export type ApProfile = {
+  id: number;
+  apIdentifier: string | null;
+  urlSlug: string;
+};
+
+export const apIdentifierForProfile = (
+  profile: Pick<ApProfile, "id" | "apIdentifier">
+) => profile.apIdentifier ?? `profiles/${profile.id}`;
+
+export const apActorUrl = (profile: Pick<ApProfile, "id" | "apIdentifier">) =>
+  `${process.env.API_DOMAIN}/v1/ap/${encodeURI(apIdentifierForProfile(profile))}`;
+
 export const stripHtml = (html: string) =>
   html
     .replace(/<[^>]+>/g, " ")
@@ -81,7 +94,7 @@ export function parseMentionsFromContent(content: string): ApMention[] {
 
 export function buildPostCreateActivity(
   ctx: Context<void>,
-  identifier: string,
+  profile: ApProfile,
   post: {
     id: number;
     title: string | null;
@@ -94,6 +107,7 @@ export function buildPostCreateActivity(
   mentions: ApMention[] = []
 ): Create {
   const content = resolvePostContent(post);
+  const identifier = apIdentifierForProfile(profile);
   const actorUri = ctx.getActorUri(identifier);
   const followersUri = ctx.getFollowersUri(identifier);
   const mentionUris = mentions.map((m) => new URL(m.href));
@@ -113,7 +127,7 @@ export function buildPostCreateActivity(
       published: getTemporal(post.publishedAt),
       to: PUBLIC_COLLECTION,
       ccs: ccList,
-      url: getPostUrl(applicationUrl, identifier, post),
+      url: getPostUrl(applicationUrl, profile.urlSlug, post),
       tags: mentions.map(
         (m) => new Mention({ href: new URL(m.href), name: m.name })
       ),
@@ -146,10 +160,11 @@ type APRelease = {
 
 export function buildReleaseAudio(
   ctx: Context<void>,
-  identifier: string,
+  profile: ApProfile,
   release: APRelease,
   applicationUrl: string
 ): Audio {
+  const identifier = apIdentifierForProfile(profile);
   const coverUrl = storedImageVariantUrl(release.cover, 600);
   return new Audio({
     id: ctx.getObjectUri(Audio, {
@@ -159,7 +174,9 @@ export function buildReleaseAudio(
     attribution: ctx.getActorUri(identifier),
     to: PUBLIC_COLLECTION,
     cc: ctx.getFollowersUri(identifier),
-    url: new URL(`${applicationUrl}/${identifier}/release/${release.urlSlug}`),
+    url: new URL(
+      `${applicationUrl}/${profile.urlSlug}/release/${release.urlSlug}`
+    ),
     name: release.title ?? undefined,
     content: release.about ?? undefined,
     published: getTemporal(release.releaseDate),
@@ -172,10 +189,11 @@ export function buildReleaseAudio(
 
 export function buildReleaseCreateActivity(
   ctx: Context<void>,
-  identifier: string,
+  profile: ApProfile,
   release: APRelease,
   applicationUrl: string
 ): Create {
+  const identifier = apIdentifierForProfile(profile);
   return new Create({
     id: ctx.getObjectUri(Create, {
       identifier,
@@ -185,17 +203,17 @@ export function buildReleaseCreateActivity(
     to: PUBLIC_COLLECTION,
     cc: ctx.getFollowersUri(identifier),
     published: getTemporal(release.releaseDate),
-    object: buildReleaseAudio(ctx, identifier, release, applicationUrl),
+    object: buildReleaseAudio(ctx, profile, release, applicationUrl),
   });
 }
 
 export function getPostUrl(
   applicationUrl: string,
-  identifier: string,
+  profileSlug: string,
   post: { urlSlug?: string | null; id: number }
 ): URL {
   return new URL(
-    `/${identifier}/posts/${post.urlSlug ?? post.id}`,
+    `/${profileSlug}/posts/${post.urlSlug ?? post.id}`,
     applicationUrl
   );
 }
@@ -220,7 +238,7 @@ export const headersAreForActivityPub = (
   return isActivityPubMimeType(accept);
 };
 
-const decodePathSafely = (path: string) => {
+export const decodePathSafely = (path: string) => {
   try {
     return decodeURIComponent(path);
   } catch {
@@ -230,12 +248,18 @@ const decodePathSafely = (path: string) => {
 
 export const NODEINFO_PATH = "/nodeinfo/2.1";
 
-const AP_ARTIST_PATH =
-  /^\/v1\/ap\/artists\/[\p{L}\p{N}\p{M}_-]+(?:\/(?:outbox|followers|following|inbox|activities|posts|releases)(?:\/[\p{L}\p{N}\p{M}_-]+)?)?$/u;
+const AP_ACTOR_PATH =
+  /^\/v1\/ap\/(?:artists\/[\p{L}\p{N}\p{M}_-]+|profiles\/[1-9]\d{0,8})(?:\/(?:outbox|followers|following|inbox|activities|posts|releases)(?:\/[\p{L}\p{N}\p{M}_-]+)?)?$/u;
+
+const UNENCODED_OUTBOX_URL =
+  /^\/v1\/ap\/(artists|profiles)\/([^/?]+)\/outbox(\?.*)?$/;
+
+export const rewriteOutboxUrl = (url: string) =>
+  url.replace(UNENCODED_OUTBOX_URL, "/v1/ap/$1%2F$2/outbox$3");
 
 export const isValidActivityPubEndpoint = (path: string) => {
   return (
-    AP_ARTIST_PATH.test(decodePathSafely(path)) ||
+    AP_ACTOR_PATH.test(decodePathSafely(path)) ||
     /^\/.well-known\/(webfinger|nodeinfo)/.test(path) ||
     path === NODEINFO_PATH
   );

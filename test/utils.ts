@@ -157,6 +157,7 @@ export const createProfile = async (
       subscriptionTiers: data?.subscriptionTiers,
       linksJson: data?.linksJson,
       activityPub: data?.activityPub ?? false,
+      apIdentifier: data?.apIdentifier,
       type: data?.type ?? "ARTIST",
       paymentToUserId: data?.paymentToUserId,
       allowDirectMessages: data?.allowDirectMessages ?? false,
