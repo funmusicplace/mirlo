@@ -231,22 +231,32 @@ export const calculateMerchShippingCost = (
 
 /**
  * Throws 400 if the merch item is sold out or the quantity exceeds stock.
- * Check the selected options when present, otherwise use the item's stock.
- * Takes the resolved options from `resolveMerchOptionIds` rather than option ids.
+ * Selected options that track stock are checked; if none do, the item's own
+ * stock is. Takes the resolved options from `resolveMerchOptionIds` rather
+ * than option ids.
  */
 export const checkMerchStock = (
   merch: MerchWithOptionsAndShipping,
   options: MerchOption[],
   quantity: number
 ) => {
+  if (merch.quantityRemaining === 0) {
+    throw new AppError({
+      httpCode: 400,
+      description: "This merch item is sold out",
+    });
+  }
+
+  const hasStockedOption = options.some((o) => o.quantityRemaining !== null);
+
   if (
-    (options.length === 0 || merch.quantityRemaining === 0) &&
+    !hasStockedOption &&
     merch.quantityRemaining !== null &&
     quantity > merch.quantityRemaining
   ) {
     throw new AppError({
       httpCode: 400,
-      description: "Not enough stock remaining for this merch item",
+      description: `Only ${merch.quantityRemaining} of this merch item left in stock`,
     });
   }
 
@@ -257,15 +267,16 @@ export const checkMerchStock = (
   if (outOfStock) {
     throw new AppError({
       httpCode: 400,
-      description: `Not enough stock remaining for option ${outOfStock.name}`,
+      description: `Only ${outOfStock.quantityRemaining} of option ${outOfStock.name} left in stock`,
     });
   }
 };
 
 /**
- * Decrements stock after a successful purchase — option stock if any options
- * were selected, otherwise the merch item's own stock. Uses Prisma's atomic
- * `decrement` so each target gets a single update, with no read/write race.
+ * Decrements stock after a successful purchase — the selected options' stock
+ * if any of them track it, otherwise the merch item's own stock. Uses Prisma's
+ * atomic `decrement` so each target gets a single update, with no read/write
+ * race.
  */
 export const decrementMerchStock = async (
   merchId: string,
@@ -273,11 +284,13 @@ export const decrementMerchStock = async (
   quantity: number
 ) => {
   if (optionIds.length > 0) {
-    await prisma.merchOption.updateMany({
+    const { count } = await prisma.merchOption.updateMany({
       where: { id: { in: optionIds }, quantityRemaining: { not: null } },
       data: { quantityRemaining: { decrement: quantity } },
     });
-    return;
+    if (count > 0) {
+      return;
+    }
   }
 
   await prisma.merch.updateMany({

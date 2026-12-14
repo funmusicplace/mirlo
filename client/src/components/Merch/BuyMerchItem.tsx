@@ -43,17 +43,14 @@ const getStockLimit = (
   itemStock: number | null,
   options: MerchOption[]
 ): number | undefined => {
-  if (options.length === 0) {
-    return itemStock ?? undefined;
-  }
+  const optionStock = options
+    .map((option) => option.quantityRemaining)
+    .filter((stock) => stock != null);
 
-  let limit: number | undefined;
-  for (const { quantityRemaining } of options) {
-    if (quantityRemaining != null) {
-      limit = Math.min(limit ?? Infinity, quantityRemaining);
-    }
+  if (optionStock.length > 0) {
+    return Math.min(...optionStock);
   }
-  return limit;
+  return itemStock ?? undefined;
 };
 
 const BuyMerchItem: React.FC<{

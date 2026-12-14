@@ -555,7 +555,6 @@
     "purchaseIncludesThisDownloadableContent": "After purchase you'll be able to download:",
     "yourPurchaseIncludes": "Your purchase includes:",
     "notEnoughInStockQuantity": "Not enough in stock",
-    "notEnoughInStockCategory": "Not enough in stock of this category",
     "orderTotal": "Order total: {{ amount }}",
     "goToCheckOut": "Proceed to checkout",
     "artistCheckoutPage": "You will be taken to the artist's payment processor page to complete this purchase.",
