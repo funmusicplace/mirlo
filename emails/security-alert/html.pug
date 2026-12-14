@@ -24,5 +24,9 @@ block content
       p= t("emails.securityAlert.recoveryCodesRegenerated", { actor })
     when "recoveryCodeUsed"
       p= t("emails.securityAlert.recoveryCodeUsed", { actor, remaining })
+    when "adminSecondFactorRequired"
+      p= t("emails.securityAlert.adminSecondFactorRequired", { actor })
+    when "adminSecondFactorNotRequired"
+      p= t("emails.securityAlert.adminSecondFactorNotRequired", { actor })
   p= t("emails.securityAlert.when", { time, ip })
   p= t("emails.securityAlert.notYou")

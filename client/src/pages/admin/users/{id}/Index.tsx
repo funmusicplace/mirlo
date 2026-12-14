@@ -118,9 +118,11 @@ const Index = () => {
               User "{user.email}"
             </h2>
           </div>
-          <div>
-            <Button onClick={onLoginAsUserClick}>Log in as user</Button>
-          </div>
+          {!user.isAdmin && (
+            <div>
+              <Button onClick={onLoginAsUserClick}>Log in as user</Button>
+            </div>
+          )}
         </SpaceBetweenDiv>
         <div>
           <Table>

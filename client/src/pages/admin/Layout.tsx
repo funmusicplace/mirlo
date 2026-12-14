@@ -1,3 +1,4 @@
+import SecondFactorNotRequiredWarning from "components/Admin/settings/SecondFactorNotRequiredWarning";
 import SectionNav from "components/common/SectionNav";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -8,6 +9,7 @@ const Layout: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col">
+      <SecondFactorNotRequiredWarning />
       <SectionNav>
         <li>
           <NavLink to="dashboard">{t("dashboard")}</NavLink>
@@ -29,9 +31,6 @@ const Layout: React.FC = () => {
         </li>
         <li>
           <NavLink to="clients">{t("clients")}</NavLink>
-        </li>
-        <li>
-          <NavLink to="security">{t("security")}</NavLink>
         </li>
       </SectionNav>
       <Outlet />

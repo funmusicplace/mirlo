@@ -4,6 +4,8 @@ import { rateLimit } from "express-rate-limit";
 
 import { AppError } from "../../../utils/error";
 import { replaceRecoveryCodes } from "../../../utils/mfa/recoveryCodes";
+import { isAdminSecondFactorRequired } from "../../../utils/mfa/requirement";
+import { isSecondFactorFresh } from "../../../utils/mfa/session";
 import { setTokens } from "../utils";
 
 export const loadAdminAccount = async (req: Request) => {
@@ -32,29 +34,47 @@ export type AdminAccount = Awaited<ReturnType<typeof loadAdminAccount>>;
 export const factorCount = (account: AdminAccount) =>
   account.webauthnCredentials.length + (account.totpSecret ? 1 : 0);
 
+const secondFactorRequired = () =>
+  new AppError({
+    httpCode: 403,
+    code: "second_factor_required",
+    description: "Verify with your security key or authenticator app first",
+  });
+
 export const assertVerified = (req: Request) => {
   if (!req.user?.isAdmin) {
-    throw new AppError({
-      httpCode: 403,
-      code: "second_factor_required",
-      description: "Verify with your security key or authenticator app first",
-    });
+    throw secondFactorRequired();
+  }
+};
+
+export const assertFreshSecondFactor = (req: Request) => {
+  if (!isSecondFactorFresh(req.user?.mfaAt)) {
+    throw secondFactorRequired();
   }
 };
 
 export const assertCanChangeFactors = (req: Request, account: AdminAccount) => {
   if (factorCount(account) > 0) {
-    assertVerified(req);
+    assertFreshSecondFactor(req);
   }
 };
 
-export const assertNotLastFactor = (account: AdminAccount) => {
-  if (factorCount(account) < 2) {
+export const assertCanRemoveFactor = async (account: AdminAccount) => {
+  if (factorCount(account) < 2 && (await isAdminSecondFactorRequired())) {
     throw new AppError({
       httpCode: 400,
       description:
         "Add another security key or authenticator app before removing this one",
     });
+  }
+};
+
+export const dropVerificationIfLastFactor = (
+  res: Response,
+  account: AdminAccount
+) => {
+  if (factorCount(account) === 1) {
+    setTokens(res, account);
   }
 };
 

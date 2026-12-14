@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { get, post } from "queries/fetch/fetchWrapper";
+import { get, post, put } from "queries/fetch/fetchWrapper";
 import React from "react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -12,7 +12,8 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-vi.mock("@simplewebauthn/browser", () => ({
+vi.mock("@simplewebauthn/browser", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@simplewebauthn/browser")>()),
   startRegistration: vi.fn(),
   startAuthentication: vi.fn(),
 }));
@@ -20,6 +21,7 @@ vi.mock("@simplewebauthn/browser", () => ({
 vi.mock("queries/fetch/fetchWrapper", () => ({
   get: vi.fn(),
   post: vi.fn(),
+  put: vi.fn(),
   del: vi.fn(),
 }));
 
@@ -35,9 +37,20 @@ vi.mock("state/AuthContext", () => ({
 
 import AdminOnly from "./AdminOnly";
 
+const KEYS = [
+  {
+    id: "key-1",
+    name: "YubiKey",
+    createdAt: "2026-11-01T00:00:00.000Z",
+    lastUsedAt: null,
+  },
+];
+
 const status = (overrides: object) => ({
   result: {
     verified: false,
+    secondFactorRequired: true,
+    webauthnOrigin: window.location.origin,
     verifiedUntil: null,
     hasFactors: false,
     totpEnabled: false,
@@ -64,6 +77,52 @@ describe("AdminOnly", () => {
   beforeEach(() => {
     vi.mocked(get).mockReset();
     vi.mocked(post).mockReset();
+    vi.mocked(put).mockReset();
+    vi.stubGlobal("PublicKeyCredential", class {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("warns and disables security keys where the browser can't use them", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.stubGlobal("PublicKeyCredential", undefined);
+    vi.mocked(get).mockResolvedValue(status({}));
+    renderAdminOnly();
+
+    expect(await screen.findByText("webauthnUnavailable")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("securityKeyName"), "My key");
+    expect(screen.getByText("addSecurityKey").closest("button")).toBeDisabled();
+    expect(
+      screen.getByText("useAuthenticatorApp").closest("button")
+    ).toBeEnabled();
+  });
+
+  test("warns when the page isn't on the origin the server expects", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.mocked(get).mockResolvedValue(
+      status({ webauthnOrigin: "https://mirlo.example" })
+    );
+    renderAdminOnly();
+
+    expect(
+      await screen.findByText("webauthnOriginMismatch")
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("securityKeyName"), "My key");
+    expect(screen.getByText("addSecurityKey").closest("button")).toBeEnabled();
+  });
+
+  test("warns and disables security keys when the server has no usable site address", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.mocked(get).mockResolvedValue(status({ webauthnOrigin: null }));
+    renderAdminOnly();
+
+    expect(
+      await screen.findByText("webauthnNoSiteAddress")
+    ).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("securityKeyName"), "My key");
+    expect(screen.getByText("addSecurityKey").closest("button")).toBeDisabled();
   });
 
   test("shows the admin tools once the session is verified", () => {
@@ -80,6 +139,7 @@ describe("AdminOnly", () => {
     renderAdminOnly();
 
     expect(await screen.findByText("gateIntroSetup")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "gateTitle" })).toHaveFocus();
     expect(screen.getByText("addSecurityKey")).toBeInTheDocument();
     expect(screen.getByText("useAuthenticatorApp")).toBeInTheDocument();
     expect(screen.queryByText("verifyWithSecurityKey")).not.toBeInTheDocument();
@@ -155,5 +215,23 @@ describe("AdminOnly", () => {
     expect(screen.queryByText("verifyWithSecurityKey")).not.toBeInTheDocument();
     await userEvent.click(screen.getByText("useRecoveryCode"));
     expect(screen.getByLabelText("recoveryCode")).toBeInTheDocument();
+  });
+  test("points an admin with only security keys to a recovery code where the browser can't use them", async () => {
+    authState.user = { isAdmin: false, needsAdminVerification: true };
+    vi.stubGlobal("PublicKeyCredential", undefined);
+    vi.mocked(get).mockResolvedValue(
+      status({
+        hasFactors: true,
+        recoveryCodesRemaining: 10,
+        securityKeys: KEYS,
+      })
+    );
+    renderAdminOnly();
+
+    const warning = await screen.findByText("webauthnUnavailableVerify");
+    expect(screen.queryByText("webauthnUnavailable")).not.toBeInTheDocument();
+    const button = screen.getByText("verifyWithSecurityKey").closest("button");
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute("aria-describedby", warning.id);
   });
 });

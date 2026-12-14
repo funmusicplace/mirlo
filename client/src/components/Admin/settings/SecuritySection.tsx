@@ -10,7 +10,11 @@ import SettingsSection from "./SettingsSection";
 
 const DEFCON_LEVELS = [0, 1, 2] as const;
 
-const SecuritySection: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }) => {
+const SecuritySection: React.FC<{
+  hideTitle?: boolean;
+  formId?: string;
+  children?: React.ReactNode;
+}> = ({ hideTitle, formId, children }) => {
   const { t } = useTranslation("translation", { keyPrefix: "admin" });
   const { register, watch } = useFormContext<FormSettings>();
   const secretConfigured = watch("cloudflareTurnstileSecretConfigured");
@@ -22,6 +26,7 @@ const SecuritySection: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }) => {
       title={t("security")}
       hideTitle={hideTitle}
     >
+      {children}
       <FormComponent>
         <label htmlFor="input-cloudflare-turnstile-site-key">
           {t("cloudflareTurnstileSiteKey")}
@@ -30,6 +35,7 @@ const SecuritySection: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }) => {
           id="input-cloudflare-turnstile-site-key"
           className="max-w-md"
           aria-describedby="hint-cloudflare-turnstile-site-key"
+          form={formId}
           {...register("cloudflareTurnstileSiteKey")}
         />
         <small id="hint-cloudflare-turnstile-site-key">
@@ -49,6 +55,7 @@ const SecuritySection: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }) => {
               ? t("cloudflareTurnstileSecretPlaceholderConfigured")
               : t("cloudflareTurnstileSecretPlaceholderEmpty")
           }
+          form={formId}
           {...register("cloudflareTurnstileSecret")}
         />
       </FormComponent>
@@ -58,6 +65,7 @@ const SecuritySection: React.FC<{ hideTitle?: boolean }> = ({ hideTitle }) => {
           id="input-defcon-level"
           className="max-w-md"
           aria-describedby="description-defcon-level hint-defcon-level"
+          form={formId}
           {...register("defconLevel", { valueAsNumber: true })}
         >
           {DEFCON_LEVELS.map((level) => (

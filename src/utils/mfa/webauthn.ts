@@ -19,8 +19,11 @@ type StoredCredential = {
   transports: string[];
 };
 
-const relyingParty = async () => {
+export const relyingParty = async () => {
   const url = new URL((await getClient()).applicationUrl);
+  if (url.origin === "null") {
+    throw new Error(`Site address ${url.href} has no web origin`);
+  }
   return { rpID: url.hostname, origin: url.origin };
 };
 

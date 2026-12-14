@@ -13,9 +13,10 @@ import { getSiteSettings, resolveInstanceName } from "../../../utils/settings";
 
 import {
   assertCanChangeFactors,
-  assertNotLastFactor,
-  assertVerified,
+  assertCanRemoveFactor,
+  assertFreshSecondFactor,
   consumeWebAuthnChallenge,
+  dropVerificationIfLastFactor,
   factorCount,
   finishEnrollment,
   loadAdminAccount,
@@ -157,7 +158,7 @@ router.delete(
   "/:id",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      assertVerified(req);
+      assertFreshSecondFactor(req);
       const account = await loadAdminAccount(req);
       const credential = account.webauthnCredentials.find(
         ({ id }) => id === req.params.id
@@ -168,8 +169,9 @@ router.delete(
           description: "Security key not found",
         });
       }
-      assertNotLastFactor(account);
+      await assertCanRemoveFactor(account);
       await prisma.webAuthnCredential.delete({ where: { id: credential.id } });
+      dropVerificationIfLastFactor(res, account);
       await sendSecurityAlert(req, "securityKeyRemoved", {
         name: credential.name,
       });

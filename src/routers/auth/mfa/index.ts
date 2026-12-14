@@ -1,3 +1,4 @@
+import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response, Router } from "express";
 
 import { siteUserAuthenticated } from "../../../auth/passport";
@@ -7,10 +8,16 @@ import {
   redeemRecoveryCode,
   replaceRecoveryCodes,
 } from "../../../utils/mfa/recoveryCodes";
-import { secondFactorVerifiedUntil } from "../../../utils/mfa/session";
+import { isAdminSecondFactorRequired } from "../../../utils/mfa/requirement";
+import {
+  isSecondFactorFresh,
+  secondFactorVerifiedUntil,
+} from "../../../utils/mfa/session";
+import { relyingParty } from "../../../utils/mfa/webauthn";
 import { sendSecurityAlert } from "../../../utils/securityAlerts";
 
 import {
+  assertFreshSecondFactor,
   assertVerified,
   codeFromBody,
   factorCount,
@@ -30,7 +37,15 @@ router.get("/", async (req: Request, res: Response, next: NextFunction) => {
     const account = await loadAdminAccount(req);
     res.json({
       result: {
-        verified: !!req.user?.isAdmin,
+        verified:
+          factorCount(account) > 0
+            ? isSecondFactorFresh(req.user?.mfaAt)
+            : !!req.user?.isAdmin,
+        secondFactorRequired: await isAdminSecondFactorRequired(),
+        webauthnOrigin: await relyingParty().then(
+          ({ origin }) => origin,
+          () => null
+        ),
         verifiedUntil: secondFactorVerifiedUntil(req.user?.mfaAt),
         hasFactors: factorCount(account) > 0,
         totpEnabled: !!account.totpSecret,
@@ -82,11 +97,46 @@ router.post(
   "/recovery-codes",
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      assertVerified(req);
+      assertFreshSecondFactor(req);
       const account = await loadAdminAccount(req);
       const recoveryCodes = await replaceRecoveryCodes(account.id);
       await sendSecurityAlert(req, "recoveryCodesRegenerated", {});
       res.json({ result: { recoveryCodes } });
+    } catch (e) {
+      next(e);
+    }
+  }
+);
+
+router.put(
+  "/requirement",
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await loadAdminAccount(req);
+      const { required } = req.body ?? {};
+      if (typeof required !== "boolean") {
+        throw new AppError({
+          httpCode: 400,
+          description: "required must be true or false",
+        });
+      }
+      assertVerified(req);
+      if ((await isAdminSecondFactorRequired()) === required) {
+        res.json({ result: { required } });
+        return;
+      }
+      if (!required) {
+        assertFreshSecondFactor(req);
+      }
+      await prisma.settings.updateMany({
+        data: { adminSecondFactorRequired: required },
+      });
+      await sendSecurityAlert(
+        req,
+        required ? "adminSecondFactorRequired" : "adminSecondFactorNotRequired",
+        {}
+      );
+      res.json({ result: { required } });
     } catch (e) {
       next(e);
     }

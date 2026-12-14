@@ -11,14 +11,23 @@ import { useTranslation } from "react-i18next";
 import { FaFingerprint, FaKey } from "react-icons/fa";
 import { useSnackbar } from "state/SnackbarContext";
 
+import SecurityKeySupportWarning, {
+  blocksSecurityKeys,
+  securityKeyProblem,
+} from "./SecurityKeySupportWarning";
+
 const AddSecurityKey: React.FC<{
+  expectedOrigin: string | null;
   onRecoveryCodes: (codes: string[]) => void;
-}> = ({ onRecoveryCodes }) => {
+}> = ({ expectedOrigin, onRecoveryCodes }) => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
   const snackbar = useSnackbar();
   const [name, setName] = React.useState("");
   const [working, setWorking] = React.useState<SecurityKeyKind>();
   const { mutateAsync: register } = useRegisterSecurityKeyMutation();
+  const problem = securityKeyProblem(expectedOrigin);
+  const isUnavailable = blocksSecurityKeys(problem);
+  const warningId = React.useId();
 
   const addKey = React.useCallback(
     async (kind: SecurityKeyKind) => {
@@ -50,6 +59,11 @@ const AddSecurityKey: React.FC<{
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-2">
+      <SecurityKeySupportWarning
+        id={warningId}
+        problem={problem}
+        expectedOrigin={expectedOrigin}
+      />
       <label htmlFor="security-key-name" className="font-semibold">
         {t("securityKeyName")}
       </label>
@@ -68,7 +82,8 @@ const AddSecurityKey: React.FC<{
           buttonRole="primary"
           startIcon={<FaKey />}
           isLoading={working === "securityKey"}
-          disabled={!!working || !name.trim()}
+          disabled={isUnavailable || !!working || !name.trim()}
+          aria-describedby={isUnavailable ? warningId : undefined}
         >
           {t("addSecurityKey")}
         </Button>
@@ -78,7 +93,8 @@ const AddSecurityKey: React.FC<{
           variant="outlined"
           startIcon={<FaFingerprint />}
           isLoading={working === "passkey"}
-          disabled={!!working || !name.trim()}
+          disabled={isUnavailable || !!working || !name.trim()}
+          aria-describedby={isUnavailable ? warningId : undefined}
         >
           {t("addPasskey")}
         </Button>

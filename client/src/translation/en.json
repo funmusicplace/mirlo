@@ -96,7 +96,6 @@
     "adminSendEmails": "Admin: send emails",
     "oauth": "Connect an app",
     "oauthError": "Couldn't connect the app",
-    "adminSecurity": "Admin: security",
     "yearGridEditor": "Your year in music"
   },
   "signUp": {
@@ -302,6 +301,11 @@
   },
   "profile": {
     "account": "Account",
+    "accountDetails": "Account details",
+    "notificationSettings": "Notification settings",
+    "security": "Security",
+    "deleteAccountSection": "Delete your account",
+    "accountSectionsNav": "Account sections",
     "accountingEmail": "Accounting email",
     "purchaseDetails": "Purchase details",
     "manageLabel": "Manage label",
@@ -1976,6 +1980,7 @@
     "addUsersSkipped_other": "{{count}} addresses already existed and were skipped.",
     "settingsSectionsNav": "Settings sections",
     "setupGuideUnfinished": "The setup guide is not finished yet. <guideLink>Resume it</guideLink> to go through the remaining steps.",
+    "secondFactorNotRequired": "Admins can use admin tools with just their password, so anyone who gets an admin's password can change this server's settings. <securityLink>Require two-factor authentication</securityLink> to protect it.",
     "sectionIdentity": "Identity",
     "sectionFonts": "Fonts",
     "sectionGeneral": "General",
@@ -3317,6 +3322,8 @@
     "authenticatorDisabled": "{{actor}} turned off their authenticator app.",
     "recoveryCodesRegenerated": "{{actor}} generated new recovery codes.",
     "recoveryCodeUsed": "{{actor}} used a recovery code to verify. {{remaining}} codes are left.",
+    "adminSecondFactorRequired": "{{actor}} made two-factor authentication required for admins.",
+    "adminSecondFactorNotRequired": "{{actor}} turned off the two-factor authentication requirement for admins. Admins can now use admin tools with just their password.",
     "when": "This happened at {{time}} from IP address {{ip}}.",
     "notYou": "If this wasn't expected, follow the incident runbook: rotate secrets, remove the admin's access, and check the logs."
   },
@@ -3370,7 +3377,7 @@
   "adminSecurity": {
     "gateTitle": "Verify it's you",
     "gateIntroSetup": "Admin tools need a second factor. Set up a security key, passkey or authenticator app to continue. You'll get recovery codes to keep in case you lose it.",
-    "gateIntroVerify": "Admin tools need a second factor. Verify with one of yours to continue. You'll stay verified for 7 days.",
+    "gateIntroVerify": "Verify with one of your second factors to continue. You'll stay verified for 7 days.",
     "securityKeyName": "Name for this key",
     "securityKeyNamePlaceholder": "e.g. YubiKey, MacBook",
     "addSecurityKey": "Add security key",
@@ -3412,7 +3419,19 @@
     "recoveryCodesRemaining_one": "{{count}} recovery code left.",
     "recoveryCodesRemaining_other": "{{count}} recovery codes left.",
     "regenerateRecoveryCodes": "Generate new codes",
-    "confirmRegenerate": "Your old recovery codes will stop working. Continue?"
+    "confirmRegenerate": "Your old recovery codes will stop working. Continue?",
+    "requirement": "Admin requirement",
+    "requirementOn": "Admins must verify with a second factor before using admin tools.",
+    "requirementOff": "Admins can use admin tools with just their password. Anyone who gets an admin's password can change this server's settings.",
+    "requireToggle": "Require two-factor authentication for admins",
+    "confirmTurnOnRequirement": "Every admin, you included, will need to have verified with a second factor in the last 7 days to keep using admin tools. Anyone who hasn't will be sent to verify, or to set one up if they don't have one yet. Turn on the requirement?",
+    "confirmTurnOffRequirement": "Admins will be able to use admin tools with just their password. Turn off the requirement?",
+    "webauthnUnavailable": "This browser can't use security keys or passkeys here. They need a browser that supports them, on a site served over https or from localhost. Use an authenticator app instead.",
+    "webauthnOriginMismatch": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so adding one will probably fail. Open the site at {{expected}}, or have whoever runs the server update it with the setup:client script. An authenticator app works either way.",
+    "webauthnUnavailableVerify": "This browser can't use security keys or passkeys here. They need a browser that supports them, on a site served over https or from localhost. Verify another way below.",
+    "webauthnNoSiteAddress": "Security keys and passkeys are turned off because this server's site address isn't a full web address, like https://mirlo.example. Have whoever runs the server fix it with the setup:client script. An authenticator app works either way.",
+    "webauthnNoSiteAddressVerify": "Security keys and passkeys are turned off because this server's site address isn't a full web address, like https://mirlo.example. Have whoever runs the server fix it with the setup:client script, or verify another way below.",
+    "webauthnOriginMismatchVerify": "This server expects security keys and passkeys from {{expected}}, but you're on {{actual}}, so verifying with one will probably fail. Open the site at {{expected}}, or verify another way below."
   },
   "yearGrid": {
     "defaultHeadline": "My {{year}} in music",

@@ -15,6 +15,8 @@ type SecurityAlerts = {
   authenticatorDisabled: Record<string, never>;
   recoveryCodesRegenerated: Record<string, never>;
   recoveryCodeUsed: { remaining: number };
+  adminSecondFactorRequired: Record<string, never>;
+  adminSecondFactorNotRequired: Record<string, never>;
 };
 
 export const sendSecurityAlert = async <E extends keyof SecurityAlerts>(

@@ -13,9 +13,10 @@ import { getSiteSettings, resolveInstanceName } from "../../../utils/settings";
 
 import {
   assertCanChangeFactors,
-  assertNotLastFactor,
-  assertVerified,
+  assertCanRemoveFactor,
+  assertFreshSecondFactor,
   codeFromBody,
+  dropVerificationIfLastFactor,
   factorCount,
   finishEnrollment,
   loadAdminAccount,
@@ -144,7 +145,7 @@ router.post(
 
 router.delete("/", async (req: Request, res: Response, next: NextFunction) => {
   try {
-    assertVerified(req);
+    assertFreshSecondFactor(req);
     const account = await loadAdminAccount(req);
     if (!account.totpSecret) {
       throw new AppError({
@@ -152,7 +153,7 @@ router.delete("/", async (req: Request, res: Response, next: NextFunction) => {
         description: "No authenticator app is set up",
       });
     }
-    assertNotLastFactor(account);
+    await assertCanRemoveFactor(account);
     await prisma.user.update({
       where: { id: account.id },
       data: {
@@ -161,6 +162,7 @@ router.delete("/", async (req: Request, res: Response, next: NextFunction) => {
         totpLastUsedStep: null,
       },
     });
+    dropVerificationIfLastFactor(res, account);
     await sendSecurityAlert(req, "authenticatorDisabled", {});
     res.json({ result: { removed: true } });
   } catch (e) {

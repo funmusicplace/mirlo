@@ -9,8 +9,6 @@ import { useAuthContext } from "state/AuthContext";
 
 import { API_ROOT } from "../../constants";
 
-import ProfileSection from "./ProfileSection";
-
 const DeleteAccount: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "profile" });
   const { user, refreshLoggedInUser } = useAuthContext();
@@ -48,8 +46,8 @@ const DeleteAccount: React.FC = () => {
   const hasArtists = user.artists.length > 0;
 
   return (
-    <ProfileSection>
-      <h2>{t("deleteYourAccount")}</h2>
+    <>
+      <p>{t("deleteYourAccount")}</p>
       <Button
         style={{
           width: "100%",
@@ -79,7 +77,7 @@ const DeleteAccount: React.FC = () => {
         confirmLabel={t("deleteAccount")}
         isDeleting={isDeleting}
       />
-    </ProfileSection>
+    </>
   );
 };
 

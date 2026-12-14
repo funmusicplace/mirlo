@@ -215,6 +215,44 @@ describe("admin/users/{id}", () => {
   });
 });
 
+describe("admin/users/{id}/loginAsUser", () => {
+  beforeEach(async () => {
+    await clearTables();
+  });
+
+  it("should log in as a user who isn't an admin", async () => {
+    const { accessToken } = await createUser({
+      email: "admin@test.com",
+      isAdmin: true,
+    });
+    const { user } = await createUser({ email: "user@test.com" });
+
+    const response = await requestApp
+      .post(`admin/users/${user.id}/loginAsUser`)
+      .set("Cookie", [`jwt=${accessToken}`]);
+
+    assert.equal(response.statusCode, 200);
+  });
+
+  it("should refuse to log in as another admin", async () => {
+    const { accessToken } = await createUser({
+      email: "admin@test.com",
+      isAdmin: true,
+    });
+    const { user } = await createUser({
+      email: "other-admin@test.com",
+      isAdmin: true,
+    });
+
+    const response = await requestApp
+      .post(`admin/users/${user.id}/loginAsUser`)
+      .set("Cookie", [`jwt=${accessToken}`]);
+
+    assert.equal(response.statusCode, 403);
+    assert.equal(response.headers["set-cookie"], undefined);
+  });
+});
+
 describe("admin/users", () => {
   beforeEach(async () => {
     try {

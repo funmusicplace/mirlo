@@ -6,6 +6,11 @@ import { queryClient } from "queries/QueryClientWrapper";
 import { reactRouterParameters } from "storybook-addon-remix-react-router";
 import { DEFAULT_INSTANCE_SETTINGS } from "utils/instanceSettings";
 
+import {
+  ADMIN_NEEDING_VERIFICATION,
+  mfaHandlers,
+  mfaStatus,
+} from "../../../../.storybook/mfaHandlers";
 import { USER_EXAMPLE } from "../../../../test/mocks";
 
 import Welcome from "./Index";
@@ -133,5 +138,26 @@ export const LoggedInListener: Story = {
     await canvas.findByText(
       "This platform is still being set up by its admin. Come back soon."
     );
+  },
+};
+
+/** An admin whose session isn't verified yet goes through the gate first */
+export const AdminNeedingVerification: Story = {
+  parameters: {
+    msw: {
+      handlers: {
+        ...handlers(),
+        ...mfaHandlers(mfaStatus(), ADMIN_NEEDING_VERIFICATION),
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText(/Set up a security key, passkey or authenticator/);
+    await expect(
+      canvas.queryByText(
+        "This platform is still being set up by its admin. Come back soon."
+      )
+    ).toBeNull();
   },
 };

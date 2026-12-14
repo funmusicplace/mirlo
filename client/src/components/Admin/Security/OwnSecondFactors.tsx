@@ -1,17 +1,17 @@
-import AdminPageContainer from "components/Admin/AdminPageContainer";
 import { useQuery } from "@tanstack/react-query";
-import AddSecurityKey from "components/Admin/Security/AddSecurityKey";
-import AdminVerificationGate from "components/Admin/Security/AdminVerificationGate";
-import AuthenticatorAppSection from "components/Admin/Security/AuthenticatorAppSection";
-import RecoveryCodesModal from "components/Admin/Security/RecoveryCodesModal";
-import RecoveryCodesSection from "components/Admin/Security/RecoveryCodesSection";
-import SecurityKeysList from "components/Admin/Security/SecurityKeysList";
 import LoadingSpinner from "components/common/LoadingSpinner";
 import { queryMfaStatus } from "queries/mfa";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-const Index: React.FC = () => {
+import AddSecurityKey from "./AddSecurityKey";
+import AuthenticatorAppSection from "./AuthenticatorAppSection";
+import RecoveryCodesModal from "./RecoveryCodesModal";
+import RecoveryCodesSection from "./RecoveryCodesSection";
+import SecurityKeysList from "./SecurityKeysList";
+import VerifySecondFactor from "./VerifySecondFactor";
+
+const OwnSecondFactors: React.FC = () => {
   const { t } = useTranslation("translation", { keyPrefix: "adminSecurity" });
   const { data: status, isLoading } = useQuery(queryMfaStatus());
   const [recoveryCodes, setRecoveryCodes] = React.useState<string[] | null>(
@@ -25,18 +25,26 @@ const Index: React.FC = () => {
     if (!status) {
       return null;
     }
-    if (!status.verified) {
-      return <AdminVerificationGate onRecoveryCodes={setRecoveryCodes} />;
+    if (status.hasFactors && !status.verified) {
+      return (
+        <div className="flex flex-col gap-4">
+          <p>{t("gateIntroVerify")}</p>
+          <VerifySecondFactor status={status} />
+        </div>
+      );
     }
     return (
-      <div className="flex flex-col gap-8 py-4">
+      <div className="flex flex-col gap-8">
         <section className="flex flex-col gap-4">
-          <h2>{t("securityKeys")}</h2>
+          <h3>{t("securityKeys")}</h3>
           <SecurityKeysList securityKeys={status.securityKeys} />
-          <AddSecurityKey onRecoveryCodes={setRecoveryCodes} />
+          <AddSecurityKey
+            expectedOrigin={status.webauthnOrigin}
+            onRecoveryCodes={setRecoveryCodes}
+          />
         </section>
         <section className="flex flex-col gap-4">
-          <h2>{t("authenticatorApp")}</h2>
+          <h3>{t("authenticatorApp")}</h3>
           <AuthenticatorAppSection
             totpEnabled={status.totpEnabled}
             onRecoveryCodes={setRecoveryCodes}
@@ -44,7 +52,7 @@ const Index: React.FC = () => {
         </section>
         {status.hasFactors && (
           <section className="flex flex-col gap-4">
-            <h2>{t("recoveryCodes")}</h2>
+            <h3>{t("recoveryCodes")}</h3>
             <RecoveryCodesSection
               remaining={status.recoveryCodesRemaining}
               onRecoveryCodes={setRecoveryCodes}
@@ -56,14 +64,14 @@ const Index: React.FC = () => {
   };
 
   return (
-    <AdminPageContainer variant="medium">
+    <div className="mb-8">
       {content()}
       <RecoveryCodesModal
         codes={recoveryCodes}
         onClose={() => setRecoveryCodes(null)}
       />
-    </AdminPageContainer>
+    </div>
   );
 };
 
-export default Index;
+export default OwnSecondFactors;
