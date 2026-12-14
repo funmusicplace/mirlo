@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
@@ -118,46 +124,82 @@ describe("BuyMerchItem", () => {
   });
 
   test("uses the selected option's stock when buying merch", async () => {
-  const { container } = renderComponent({
-    ...baseMerch,
-    quantityRemaining: 1,
-    optionTypes: [
-      {
-        id: "size",
-        optionName: "Size",
-        required: true,
-        options: [
-          {
-            id: "size-m",
-            name: "M",
-            additionalPrice: 0,
-            quantityRemaining: 2,
-          },
-        ],
-      },
-    ],
-  });
-
-  fireEvent.change(screen.getByLabelText("Size"), {
-    target: { value: "size-m" },
-  });
-  fireEvent.change(screen.getByLabelText("howMany"), {
-    target: { value: "2" },
-  });
-
-  await submitForm(container);
-
-  expect(startPurchase).toHaveBeenCalledWith(
-    expect.objectContaining({
-      items: [
-        expect.objectContaining({
-          quantity: 2,
-          merchOptionIds: ["size-m"],
-        }),
+    const { container } = renderComponent({
+      ...baseMerch,
+      quantityRemaining: 1,
+      optionTypes: [
+        {
+          id: "size",
+          optionName: "Size",
+          required: true,
+          options: [
+            {
+              id: "size-m",
+              name: "M",
+              additionalPrice: 0,
+              quantityRemaining: 2,
+            },
+          ],
+        },
       ],
-    })
-  );
-});
+    });
+
+    fireEvent.change(screen.getByLabelText("Size"), {
+      target: { value: "size-m" },
+    });
+    fireEvent.change(screen.getByLabelText("howMany"), {
+      target: { value: "2" },
+    });
+
+    await submitForm(container);
+
+    expect(startPurchase).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [
+          expect.objectContaining({
+            quantity: 2,
+            merchOptionIds: ["size-m"],
+          }),
+        ],
+      })
+    );
+  });
+
+  test("uses the item's stock when the selected option doesn't track stock", async () => {
+    const { container } = renderComponent({
+      ...baseMerch,
+      quantityRemaining: 1,
+      optionTypes: [
+        {
+          id: "colour",
+          optionName: "Colour",
+          required: true,
+          options: [
+            {
+              id: "colour-red",
+              name: "Red",
+              additionalPrice: 0,
+              quantityRemaining: null,
+            },
+          ],
+        },
+      ],
+    });
+
+    fireEvent.change(screen.getByLabelText("Colour"), {
+      target: { value: "colour-red" },
+    });
+    fireEvent.change(screen.getByLabelText("howMany"), {
+      target: { value: "2" },
+    });
+
+    expect(screen.getByLabelText("howMany")).toHaveProperty("max", "1");
+    expect(screen.getByText("notEnoughInStockQuantity")).toBeTruthy();
+    await act(async () => {
+      fireEvent.submit(container.querySelector("form")!);
+    });
+    expect(startPurchase).not.toHaveBeenCalled();
+  });
 
   test("does not request shipping/address collection for a digital-only item (no destinations)", async () => {
     const { container } = renderComponent(baseMerch);

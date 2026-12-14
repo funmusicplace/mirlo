@@ -3,6 +3,7 @@ dotenv.config();
 
 import assert from "node:assert";
 
+import { MerchOption } from "@mirlo/prisma/client";
 import { describe, it } from "mocha";
 
 import { AppError } from "../../src/utils/error";
@@ -170,21 +171,27 @@ describe("utils/merch", () => {
 
     it("uses the selected option's stock instead of the item's positive limit", () => {
       const merch = baseMerch({ quantityRemaining: 1 });
-      const option = { id: "opt-small", quantityRemaining: 2 } as any;
+      const option = { id: "opt-small", quantityRemaining: 2 } as MerchOption;
 
       assert.doesNotThrow(() => checkMerchStock(merch, [option], 2));
     });
 
-    it("does not cap an unlimited option at the item's positive limit", () => {
+    it("uses the item's stock when the selected options don't track stock", () => {
       const merch = baseMerch({ quantityRemaining: 1 });
-      const option = { id: "opt-small", quantityRemaining: null } as any;
+      const option = {
+        id: "opt-small",
+        quantityRemaining: null,
+      } as MerchOption;
 
-      assert.doesNotThrow(() => checkMerchStock(merch, [option], 2));
+      assert.throws(
+        () => checkMerchStock(merch, [option], 2),
+        (e: unknown) => e instanceof AppError && e.httpCode === 400
+      );
     });
 
     it("rejects purchases when the whole item is marked sold out", () => {
       const merch = baseMerch({ quantityRemaining: 0 });
-      const option = { id: "opt-small", quantityRemaining: 2 } as any;
+      const option = { id: "opt-small", quantityRemaining: 2 } as MerchOption;
 
       assert.throws(
         () => checkMerchStock(merch, [option], 1),
