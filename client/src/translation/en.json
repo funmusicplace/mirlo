@@ -96,7 +96,6 @@
     "adminSendEmails": "Admin: send emails",
     "oauth": "Connect an app",
     "oauthError": "Couldn't connect the app",
-    "adminSecurity": "Admin: security",
     "yearGridEditor": "Your year in music"
   },
   "signUp": {
@@ -302,6 +301,11 @@
   },
   "profile": {
     "account": "Account",
+    "accountDetails": "Account details",
+    "notificationSettings": "Notification settings",
+    "security": "Security",
+    "deleteAccountSection": "Delete your account",
+    "accountSectionsNav": "Account sections",
     "accountingEmail": "Accounting email",
     "purchaseDetails": "Purchase details",
     "manageLabel": "Manage label",

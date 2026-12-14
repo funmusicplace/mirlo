@@ -95,7 +95,7 @@ Where things live:
 1. Disable the account (Admin → Users, or `UPDATE "User" SET "disabledAt" = now() WHERE id = <id>;`) and bump its `tokenVersion`.
 2. Look at the `security-alert` logs and emails for what that account did: settings changes, new admins, logins as other users, 2FA changes.
 3. Revert settings changes. If the Stripe key, email provider or bucket names were changed, assume the attacker had full control of them and rotate.
-4. Check that admins still need a second factor: Admin → Security, or `SELECT "adminSecondFactorRequired" FROM "Settings";`. Changing it sends its own alert, not "Instance settings changed". If it's off and nobody on the team turned it off, turn it back on.
+4. Check that admins still need a second factor: Admin → Settings → Security, or `SELECT "adminSecondFactorRequired" FROM "Settings";`. Changing it sends its own alert, not "Instance settings changed". If it's off and nobody on the team turned it off, turn it back on.
 5. Remove any admin rights the attacker granted. Check the full list: `SELECT id, email FROM "User" WHERE "isAdmin";`
 6. If they logged in as other users, contact those users and bump their `tokenVersion`.
 7. Before re-enabling, reset the owner's password and 2FA (see [section 5](#_5-admin-two-factor-authentication)) after confirming who they are out-of-band.
@@ -155,7 +155,7 @@ A blocked or failing webhook means people get charged but don't get what they bo
 
 ## 5. Admin two-factor authentication
 
-New instances don't require admins to have a second factor. Instances that were upgraded while an active admin already had a factor set up start with the requirement on. It's turned on and off under Admin → Security (`Settings."adminSecondFactorRequired"`). While it's off, an admin's password alone gives them admin powers, and the admin settings page shows a warning. Even then, an admin who has a factor needs to have verified it in the last 7 days to add, remove or replace factors, or to turn the requirement off.
+New instances don't require admins to have a second factor. Instances that were upgraded while an active admin already had a factor set up start with the requirement on. It's turned on and off under Admin → Settings → Security (`Settings."adminSecondFactorRequired"`). While it's off, an admin's password alone gives them admin powers, and every admin page shows a warning. Even then, an admin who has a factor needs to have verified it in the last 7 days to add, remove or replace factors, or to turn the requirement off.
 
 While it's on, admin powers (admin pages, editing any artist, logging in as other users) only switch on after the admin has verified a second factor in that browser session. The verification is recorded in the session token (claim `mfaAt`) and lasts 7 days. Logging in alone gives an admin the same powers as a normal user.
 
@@ -182,7 +182,7 @@ SET "totpSecret" = NULL,
 WHERE id = <id>;
 ```
 
-They log in again. If admins need a second factor, they're asked to set one up the next time they open `/admin`; otherwise they can set one up under Admin → Security.
+They log in again. If admins need a second factor, they're asked to set one up the next time they open `/admin`; otherwise they can set one up under Account → Security.
 
 ### Every admin is locked out
 
@@ -192,7 +192,7 @@ Resetting one admin's factors as above is enough: they can set up a new factor w
 UPDATE "Settings" SET "adminSecondFactorRequired" = false;
 ```
 
-This sends no alert. Turn it back on under Admin → Security afterwards.
+This sends no alert. Turn it back on under Admin → Settings → Security afterwards.
 
 ## 6. Security alert emails
 

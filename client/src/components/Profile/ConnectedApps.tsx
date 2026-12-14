@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import Button from "components/common/Button";
+import SettingsSection from "components/common/SettingsSection";
 import { toLanguageTag } from "i18n";
 import {
   queryConnectedApps,
@@ -7,8 +8,6 @@ import {
 } from "queries/oauth";
 import { useTranslation } from "react-i18next";
 import { useAuthContext } from "state/AuthContext";
-
-import ProfileSection from "./ProfileSection";
 
 const ConnectedApps: React.FC<{ userId: number }> = ({ userId }) => {
   const { t, i18n } = useTranslation("translation", { keyPrefix: "profile" });
@@ -32,8 +31,7 @@ const ConnectedApps: React.FC<{ userId: number }> = ({ userId }) => {
       : t("never");
 
   return (
-    <ProfileSection>
-      <h2>{t("connectedApps")}</h2>
+    <SettingsSection id="account-connected-apps" title={t("connectedApps")}>
       <p>{t("connectedAppsDescription")}</p>
       <ul className="flex flex-col gap-4 mt-4">
         {apps.map((app) => (
@@ -68,7 +66,7 @@ const ConnectedApps: React.FC<{ userId: number }> = ({ userId }) => {
           </li>
         ))}
       </ul>
-    </ProfileSection>
+    </SettingsSection>
   );
 };
 

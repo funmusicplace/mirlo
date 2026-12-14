@@ -1,10 +1,12 @@
-import { css } from "@emotion/css";
-import CanCreateArtists from "components/CanCreateArtists";
-import Button, { ButtonLink } from "components/common/Button";
-import FormComponent from "components/common/FormComponent";
-import { InputEl } from "components/common/Input";
-import { Toggle } from "components/common/Toggle";
-import WidthContainer from "components/common/WidthContainer";
+import AccountDetailsFields from "components/Account/AccountDetailsFields";
+import type { AccountFormData } from "components/Account/accountForm";
+import AccountSectionNav from "components/Account/AccountSectionNav";
+import NotificationSettingsFields from "components/Account/NotificationSettingsFields";
+import OwnSecondFactors from "components/Admin/Security/OwnSecondFactors";
+import Button from "components/common/Button";
+import SettingsSection from "components/common/SettingsSection";
+import { SideNavLayout } from "components/common/SideNav";
+import StickyActionsBar from "components/common/StickyActionsBar";
 import CurrencySelect from "components/ManageArtist/CountrySelectForm";
 import ConnectedApps from "components/Profile/ConnectedApps";
 import DeleteAccount from "components/Profile/DeleteAccount";
@@ -12,29 +14,19 @@ import { useProfileMutation } from "queries";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { FaChevronRight, FaEye } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import useErrorHandler from "services/useErrorHandler";
 import { useAuthContext } from "state/AuthContext";
 import { useSnackbar } from "state/SnackbarContext";
 
-type FormData = {
-  name: string;
-  isLabelAccount: boolean;
-  combineSubscriptionEmails: boolean;
-  newEmail?: string;
-  password?: string;
-  urlSlug?: string;
-  properties?: LoggedInUser["properties"];
-  accountingEmail?: string;
-};
+const ACCOUNT_FORM_ID = "account-details-form";
 
 const Index: React.FC = () => {
   const { t, i18n } = useTranslation("translation", { keyPrefix: "profile" });
   const { user } = useAuthContext();
   const [isSaving, setIsSaving] = React.useState(false);
   const errorHandler = useErrorHandler();
-  const methods = useForm<FormData>({
+  const methods = useForm<AccountFormData>({
     defaultValues: {
       newEmail: user?.email,
       name: user?.name,
@@ -45,18 +37,14 @@ const Index: React.FC = () => {
       accountingEmail: user?.accountingEmail,
     },
   });
-  const { register, handleSubmit, watch, setValue } = methods;
+  const { handleSubmit } = methods;
 
   const userId = user?.id;
   const snackbar = useSnackbar();
   const { mutateAsync } = useProfileMutation();
 
-  const isLabelAccount = watch("isLabelAccount");
-  const combineSubscriptionEmails = watch("combineSubscriptionEmails");
-  const newEmail = watch("newEmail");
-
   const doSave = React.useCallback(
-    async (data: FormData) => {
+    async (data: AccountFormData) => {
       if (userId) {
         try {
           setIsSaving(true);
@@ -86,136 +74,56 @@ const Index: React.FC = () => {
     return null;
   }
 
-  const userLabel = user.artists.find((a) => a.type === "LABEL");
-
   return (
-    <WidthContainer variant="medium" justify="center">
+    <>
       <h1>{t("account")}</h1>
-      <FormProvider {...methods}>
-        <form
-          onSubmit={handleSubmit(doSave)}
-          className={css`
-            display: flex;
-            flex-direction: column;
-          `}
-        >
-          <FormComponent>
-            <label htmlFor="input-newEmail">{t("email")}</label>
-            <InputEl
-              id="input-newEmail"
-              type="email"
-              {...register("newEmail")}
-            />
-          </FormComponent>
-          {newEmail !== user.email && (
-            <FormComponent>
-              <label htmlFor="input-password">{t("password")}</label>
-              <InputEl
-                id="input-password"
-                {...register("password")}
-                required
-                type="password"
-              />
-            </FormComponent>
-          )}
-          <FormComponent>
-            <label htmlFor="input-name">{t("name")}</label>
-            <InputEl id="input-name" {...register("name")} />
-          </FormComponent>
-
-          <CanCreateArtists>
-            <FormComponent>
-              <Toggle
-                label={t("isLabelAccount")}
-                toggled={isLabelAccount}
-                onClick={() => {
-                  setValue("isLabelAccount", !isLabelAccount);
-                }}
-              />
-              <small>{t("makeSearchable")}</small>
-            </FormComponent>
-          </CanCreateArtists>
-          {isLabelAccount && (
-            <div
-              className={css`
-                display: flex;
-                justify-content: flex-end;
-
-                > a {
-                  margin-left: 1rem;
-                  margin-bottom: 1.5rem;
-                }
-              `}
+      <SideNavLayout navWidth="12rem">
+        <AccountSectionNav userId={user.id} />
+        <div className="min-w-0 max-w-2xl">
+          <FormProvider {...methods}>
+            <StickyActionsBar className="mb-6 justify-end">
+              <Button
+                type="submit"
+                form={ACCOUNT_FORM_ID}
+                disabled={isSaving}
+                isLoading={isSaving}
+              >
+                {t("updateAccountButton")}
+              </Button>
+            </StickyActionsBar>
+            <SettingsSection id="account-details" title={t("accountDetails")}>
+              <form
+                id={ACCOUNT_FORM_ID}
+                onSubmit={handleSubmit(doSave)}
+                className="flex flex-col"
+              >
+                <AccountDetailsFields user={user} />
+              </form>
+              <CurrencySelect />
+            </SettingsSection>
+            <SettingsSection
+              id="account-notifications"
+              title={t("notificationSettings")}
             >
-              {userLabel?.urlSlug && (
-                <>
-                  <ButtonLink
-                    to={`/account/label`}
-                    endIcon={<FaChevronRight />}
-                    variant="link"
-                  >
-                    {t("manageLabel")}
-                  </ButtonLink>
-                  <ButtonLink
-                    to={`/${userLabel.urlSlug}`}
-                    endIcon={<FaEye />}
-                    variant="link"
-                  >
-                    {t("viewLabelPage")}
-                  </ButtonLink>
-                </>
-              )}
-            </div>
-          )}
-          <FormComponent>
-            <label htmlFor="input-accountingEmail">
-              {t("accountingEmail")}
-            </label>
-            <InputEl
-              id="input-accountingEmail"
-              {...register("accountingEmail")}
-            />
-          </FormComponent>
-          <FormComponent>
-            <Toggle
-              label={t("combineSubscriptionEmails")}
-              toggled={combineSubscriptionEmails}
-              onClick={() => {
-                setValue(
-                  "combineSubscriptionEmails",
-                  !combineSubscriptionEmails
-                );
-              }}
-            />
-            <small>{t("combineSubscriptionEmailsDescription")}</small>
-          </FormComponent>
-          <FormComponent
-            className={css`
-              display: flex;
-              align-items: flex-end !important;
-              justify-content: flex-end !important;
-            `}
+              <form onSubmit={handleSubmit(doSave)}>
+                <NotificationSettingsFields />
+              </form>
+            </SettingsSection>
+          </FormProvider>
+          <SettingsSection id="account-security" title={t("security")}>
+            {user.isAdmin && <OwnSecondFactors />}
+            <Link to="/password-reset">{t("resetPasswordLink")}</Link>
+          </SettingsSection>
+          <ConnectedApps />
+          <SettingsSection
+            id="account-delete"
+            title={t("deleteAccountSection")}
           >
-            <Button type="submit" disabled={isSaving} isLoading={isSaving}>
-              {t("updateAccountButton")}
-            </Button>
-          </FormComponent>
-        </form>
-        <CurrencySelect />
-        <Link
-          className={css`
-            margin-top: 1rem;
-            display: block;
-          `}
-          to="/password-reset"
-        >
-          {t("resetPasswordLink")}
-        </Link>
-
-        <ConnectedApps />
-        <DeleteAccount />
-      </FormProvider>
-    </WidthContainer>
+            <DeleteAccount />
+          </SettingsSection>
+        </div>
+      </SideNavLayout>
+    </>
   );
 };
 

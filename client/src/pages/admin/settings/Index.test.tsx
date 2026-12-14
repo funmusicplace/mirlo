@@ -46,6 +46,10 @@ vi.mock("services/api", async (importOriginal) => ({
   },
 }));
 
+vi.mock("components/Admin/Security/SecondFactorRequirementSettings", () => ({
+  default: () => <button>second factor requirement</button>,
+}));
+
 const mockSnackbar = vi.fn();
 vi.mock("state/SnackbarContext", () => ({
   useSnackbar: () => mockSnackbar,
@@ -110,7 +114,12 @@ function createWrapper() {
 }
 
 function renderSettings() {
-  return render(<Settings />, { wrapper: createWrapper() });
+  return render(
+    <MemoryRouter>
+      <Settings />
+    </MemoryRouter>,
+    { wrapper: createWrapper() }
+  );
 }
 
 // ---- tests ------------------------------------------------------------------
@@ -407,31 +416,43 @@ describe("Settings", () => {
     expect(screen.getByText("setupGuideUnfinished")).toBeInTheDocument();
   });
 
-  test.each([
-    [false, true],
-    [true, false],
-  ])(
-    "with the admin second factor requirement %s, shows the warning: %s",
-    async (secondFactorRequired, showsWarning) => {
-      vi.mocked(api.get).mockResolvedValue(
-        makeSettings({
-          adminSecondFactorRequired: secondFactorRequired,
-        }) as never
-      );
-      render(
-        <MemoryRouter>
-          <Settings />
-        </MemoryRouter>,
-        { wrapper: createWrapper() }
-      );
+  test("shows the second factor requirement in the security section, outside the settings form", async () => {
+    renderSettings();
 
-      await waitFor(() => screen.getByDisplayValue("10"));
+    await waitFor(() => screen.getByDisplayValue("10"));
 
-      expect(!!screen.queryByText("secondFactorNotRequired")).toBe(
-        showsWarning
-      );
-    }
-  );
+    const secondFactors = screen.getByText("second factor requirement");
+    expect(secondFactors.closest("#settings-security")).not.toBeNull();
+    expect(secondFactors.closest("form")).toBeNull();
+    expect(
+      secondFactors.compareDocumentPosition(
+        screen.getByLabelText("cloudflareTurnstileSiteKey")
+      ) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  test("still saves the security fields from outside the form", async () => {
+    vi.mocked(api.post).mockResolvedValue(makeSettings() as never);
+    renderSettings();
+
+    await waitFor(() => screen.getByDisplayValue("10"));
+    await userEvent.type(
+      screen.getByLabelText("cloudflareTurnstileSiteKey"),
+      "site-key"
+    );
+    await userEvent.click(screen.getByRole("button", { name: "save" }));
+
+    await waitFor(() =>
+      expect(api.post).toHaveBeenCalledWith(
+        "admin/settings",
+        expect.objectContaining({
+          settings: expect.objectContaining({
+            cloudflareTurnstileSiteKey: "site-key",
+          }),
+        })
+      )
+    );
+  });
 
   test("hides the setup guide link once the setup is done", async () => {
     renderSettings();

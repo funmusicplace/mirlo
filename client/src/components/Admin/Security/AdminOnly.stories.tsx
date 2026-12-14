@@ -70,7 +70,7 @@ export const VerifyWithoutWebAuthn: Story = {
   beforeEach: withoutWebAuthn,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByText(/one of your recovery codes/);
+    await canvas.findByText(/Verify another way below/);
     await expect(
       canvas.getByRole("button", {
         name: "Verify with security key or passkey",

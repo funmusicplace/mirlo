@@ -18,7 +18,9 @@ const SecondFactorNotRequiredWarning: React.FC = () => {
       <Trans
         t={t}
         i18nKey="secondFactorNotRequired"
-        components={{ securityLink: <Link to="/admin/security" /> }}
+        components={{
+          securityLink: <Link to="/admin/settings#settings-security" />,
+        }}
       />
     </Box>
   );

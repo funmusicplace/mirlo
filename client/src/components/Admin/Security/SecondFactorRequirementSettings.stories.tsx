@@ -8,14 +8,14 @@ import {
   VERIFIED_ADMIN,
 } from "../../../../.storybook/mfaHandlers";
 
-import Index from "./Index";
+import SecondFactorRequirementSettings from "./SecondFactorRequirementSettings";
 
-const handlers = (secondFactorRequired: boolean) =>
+const handlers = (secondFactorRequired: boolean, verified = true) =>
   mfaHandlers(
     mfaStatus({
-      verified: true,
+      verified,
       secondFactorRequired,
-      verifiedUntil: "2026-12-18T00:00:00.000Z",
+      verifiedUntil: verified ? "2026-12-18T00:00:00.000Z" : null,
       hasFactors: true,
       totpEnabled: true,
       recoveryCodesRemaining: 8,
@@ -24,12 +24,12 @@ const handlers = (secondFactorRequired: boolean) =>
     VERIFIED_ADMIN
   );
 
-/** Admin → Security: the instance-wide requirement and the admin's own factors */
+/** Admin → Settings → Security: the instance-wide requirement */
 const meta = {
-  title: "Features/Admin/Security",
-  component: Index,
-  parameters: { layout: "fullscreen", msw: { handlers: handlers(true) } },
-} satisfies Meta<typeof Index>;
+  title: "Features/Admin/Security/Requirement",
+  component: SecondFactorRequirementSettings,
+  parameters: { msw: { handlers: handlers(true) } },
+} satisfies Meta<typeof SecondFactorRequirementSettings>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
