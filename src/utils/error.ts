@@ -53,6 +53,9 @@ export class AppError extends Error {
   public readonly name: string;
   public readonly description: string;
   public readonly httpCode: HttpCode;
+  // Sentry reads an error's HTTP status from `status` and reports an error
+  // without one as a 500
+  public readonly status: HttpCode;
   public readonly isOperational: boolean = true;
   public readonly code?: string;
 
@@ -63,6 +66,7 @@ export class AppError extends Error {
 
     this.name = args.name || "Error";
     this.httpCode = args.httpCode;
+    this.status = args.httpCode;
     this.description = args.description;
     this.code = args.code;
 
