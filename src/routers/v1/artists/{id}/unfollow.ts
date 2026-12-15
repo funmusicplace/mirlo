@@ -17,7 +17,7 @@ export default function () {
   async function POST(req: Request, res: Response, next: NextFunction) {
     const { id: profileId } = req.params as unknown as Params;
     const user = req.user;
-    const { email, token } = req.body ?? {};
+    const { email, token, emailsOnly } = req.body ?? {};
 
     try {
       let userIdToRemove: number | undefined = user?.id;
@@ -54,7 +54,19 @@ export default function () {
           },
         });
 
-        if (profile) {
+        if (profile && emailsOnly === true) {
+          await prisma.profileUserSubscription.updateMany({
+            where: {
+              profileSubscriptionTier: { profileId: profile.id },
+              userId: userIdToRemove,
+            },
+            data: { receiveEmail: false },
+          });
+
+          res.status(200).json({
+            message: "success",
+          });
+        } else if (profile) {
           // Free follows (the default tier) have no payment behind them, so
           // "unfollow" removes them outright. Paid subscriptions keep billing
           // and access untouched — this endpoint only turns off the emails,
@@ -100,13 +112,26 @@ export default function () {
   }
 
   POST.apiDoc = {
-    summary: "Unfollows a user to an artist",
+    summary:
+      "Unfollows a user to an artist, or with emailsOnly only stops the artist's emails",
     parameters: [
       {
         in: "path",
         name: "id",
         required: true,
         type: "number",
+      },
+      {
+        in: "body",
+        name: "unfollow",
+        schema: {
+          type: "object",
+          properties: {
+            email: { type: "string" },
+            token: { type: "string" },
+            emailsOnly: { type: "boolean" },
+          },
+        },
       },
     ],
     responses: {

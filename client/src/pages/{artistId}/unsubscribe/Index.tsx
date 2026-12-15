@@ -36,15 +36,18 @@ function Index() {
           await api.post(`artists/${artistId}/unfollow`, {
             email: email?.replaceAll(" ", ""),
             token,
+            emailsOnly: true,
           });
-          snackbar(t("successfullyUnsubscribed"), { type: "success" });
+          snackbar(t("emailsStopped", { artistName: artist.name }), {
+            type: "success",
+          });
           navigate(getArtistUrl(artist));
         } catch (e) {
           errorHandler(e);
         }
       }
     },
-    [artist, artistId, email, token, snackbar, navigate]
+    [artist, artistId, email, token, snackbar, t, navigate, errorHandler]
   );
 
   if (isPending) {
@@ -76,10 +79,13 @@ function Index() {
         `}
       >
         <p>{t("unsubscribeFromArtist", { artistName: artist.name })}</p>
+        <p>
+          {t("stillFollowingAfterUnsubscribe", { artistName: artist.name })}
+        </p>
         <label>{t("enterEmail")}</label>
         <InputEl {...register("email")} type="email" required />
         <Button type="submit">
-          {t("stopReceivingUpdates", { artistName: artist.name })}
+          {t("stopEmails", { artistName: artist.name })}
         </Button>
       </form>
     </WidthWrapper>

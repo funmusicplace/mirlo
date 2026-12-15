@@ -267,4 +267,85 @@ describe("artists/{id]/follow", () => {
       );
     });
   });
+  describe("PUT", () => {
+    const setUp = async () => {
+      const { user: profileOwner } = await createUser({
+        email: "test@test.com",
+        emailConfirmationToken: null,
+      });
+      const { user: follower, accessToken } = await createUser({
+        email: "follower@follower.com",
+        emailConfirmationToken: null,
+      });
+      const profile = await createProfile(profileOwner.id, {
+        subscriptionTiers: {
+          create: [{ name: "Follow", isDefaultTier: true }],
+        },
+      });
+      return { profile, follower, accessToken };
+    };
+
+    const follow = async (userId: number, profileId: number) => {
+      const tier = await prisma.profileSubscriptionTier.findFirstOrThrow({
+        where: { profileId },
+      });
+      await prisma.profileUserSubscription.create({
+        data: { userId, profileSubscriptionTierId: tier.id, amount: 0 },
+      });
+    };
+
+    it("should turn emails off without unfollowing", async () => {
+      const { profile, follower, accessToken } = await setUp();
+      await follow(follower.id, profile.id);
+
+      const response = await requestApp
+        .put(`artists/${profile.id}/follow`)
+        .send({ receiveEmail: false })
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.status, 200);
+      const subscription =
+        await prisma.profileUserSubscription.findFirstOrThrow({
+          where: { userId: follower.id },
+        });
+      assert.equal(subscription.receiveEmail, false);
+    });
+
+    it("should 404 for an artist the user doesn't follow", async () => {
+      const { profile, accessToken } = await setUp();
+
+      const response = await requestApp
+        .put(`artists/${profile.id}/follow`)
+        .send({ receiveEmail: false })
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.status, 404);
+    });
+
+    it("should 400 without a receiveEmail value", async () => {
+      const { profile, follower, accessToken } = await setUp();
+      await follow(follower.id, profile.id);
+
+      const response = await requestApp
+        .put(`artists/${profile.id}/follow`)
+        .send({})
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.status, 400);
+    });
+
+    it("should 401 when not logged in", async () => {
+      const { profile } = await setUp();
+
+      const response = await requestApp
+        .put(`artists/${profile.id}/follow`)
+        .send({ receiveEmail: false })
+        .set("Accept", "application/json");
+
+      assert.equal(response.status, 401);
+    });
+  });
 });

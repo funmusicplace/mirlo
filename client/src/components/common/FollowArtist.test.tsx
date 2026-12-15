@@ -271,7 +271,7 @@ describe("FollowArtist", () => {
         );
       });
       expect(refreshLoggedInUser).toHaveBeenCalled();
-      expect(screen.getByText("youveSubscribed")).toBeInTheDocument();
+      expect(screen.getByText("followingInFeed")).toBeInTheDocument();
     });
 
     test("shows paid tiers form in success modal when artist has paid tiers", async () => {
@@ -329,7 +329,7 @@ describe("FollowArtist", () => {
         );
       });
       expect(refreshLoggedInUser).toHaveBeenCalled();
-      expect(screen.queryByText("youveSubscribed")).not.toBeInTheDocument();
+      expect(screen.queryByText("followingInFeed")).not.toBeInTheDocument();
     });
   });
 

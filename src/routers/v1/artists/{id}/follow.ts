@@ -2,7 +2,11 @@ import prisma from "@mirlo/prisma";
 import { User } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 
-import { userOrAppLoggedInWithoutRedirect } from "../../../../auth/passport";
+import { assertLoggedIn } from "../../../../auth/getLoggedInUser";
+import {
+  userAuthenticated,
+  userOrAppLoggedInWithoutRedirect,
+} from "../../../../auth/passport";
 import {
   confirmProfileIdExists,
   createSubscriptionConfirmation,
@@ -29,6 +33,77 @@ export default function () {
       }),
       POST,
     ],
+    PUT: [confirmProfileIdExists, userAuthenticated, PUT],
+  };
+
+  async function PUT(req: Request, res: Response, next: NextFunction) {
+    const { id: profileId } = req.params as unknown as Params;
+    const { receiveEmail } = req.body ?? {};
+
+    try {
+      assertLoggedIn(req);
+      if (typeof receiveEmail !== "boolean") {
+        throw new AppError({
+          httpCode: 400,
+          description: "receiveEmail must be true or false",
+        });
+      }
+
+      const where = {
+        userId: req.user.id,
+        profileSubscriptionTier: { profileId: Number(profileId) },
+      };
+      const { count } = await prisma.profileUserSubscription.updateMany({
+        where,
+        data: { receiveEmail },
+      });
+      if (count === 0) {
+        throw new AppError({
+          httpCode: 404,
+          description: "You don't follow this artist",
+        });
+      }
+
+      const results = await prisma.profileUserSubscription.findMany({ where });
+      res.status(200).json({ results });
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  PUT.apiDoc = {
+    summary:
+      "Turns emails from an artist on or off for the logged-in user, without changing whether they follow or subscribe",
+    parameters: [
+      {
+        in: "path",
+        name: "id",
+        required: true,
+        type: "number",
+      },
+      {
+        in: "body",
+        name: "follow",
+        schema: {
+          type: "object",
+          required: ["receiveEmail"],
+          properties: {
+            receiveEmail: { type: "boolean" },
+          },
+        },
+      },
+    ],
+    responses: {
+      200: {
+        description: "The user's subscriptions to the artist",
+      },
+      default: {
+        description: "An error occurred",
+        schema: {
+          additionalProperties: true,
+        },
+      },
+    },
   };
 
   async function POST(req: Request, res: Response, next: NextFunction) {

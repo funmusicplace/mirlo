@@ -89,6 +89,7 @@ export const userSelect = {
       expiresAt: true,
       shippingAddress: true,
       stripeSubscriptionKey: true,
+      receiveEmail: true,
       profileSubscriptionTierId: true,
       profileUserSubscriptionCharges: {
         orderBy: {

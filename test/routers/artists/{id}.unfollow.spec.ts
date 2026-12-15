@@ -181,5 +181,40 @@ describe("artists/{id]/unfollow", () => {
 
       assert.equal(subscriptions.length, 0);
     });
+
+    it("should only stop emails from an email link that asks for emails only", async () => {
+      const { user: profileOwner } = await createUser({
+        email: "test@test.com",
+      });
+      const { user: followerUser } = await createUser({
+        email: "follower@follower.com",
+      });
+      const profile = await createProfile(profileOwner.id, {
+        subscriptionTiers: { create: { name: "a tier", isDefaultTier: true } },
+      });
+      await prisma.profileUserSubscription.create({
+        data: {
+          userId: followerUser.id,
+          profileSubscriptionTierId: profile.subscriptionTiers[0].id,
+          amount: 0,
+        },
+      });
+
+      const response = await requestApp
+        .post(`artists/${profile.id}/unfollow`)
+        .send({
+          email: followerUser.email,
+          token: unfollowToken(followerUser.email, profile.id),
+          emailsOnly: true,
+        })
+        .set("Accept", "application/json");
+
+      assert.equal(response.status, 200);
+      const subscription =
+        await prisma.profileUserSubscription.findFirstOrThrow({
+          where: { userId: followerUser.id },
+        });
+      assert.equal(subscription.receiveEmail, false);
+    });
   });
 });
