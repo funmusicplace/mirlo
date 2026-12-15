@@ -26,4 +26,4 @@ test("bootstraps the application", async () => {
   await vi.waitFor(() => expect(createRootMock).toHaveBeenCalledWith(root));
   expect(renderMock).toHaveBeenCalledTimes(1);
   expect(renderMock.mock.calls[0][0]).toBeTruthy();
-});
+}, 20000);

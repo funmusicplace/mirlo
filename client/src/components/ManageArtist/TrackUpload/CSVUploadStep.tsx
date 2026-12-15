@@ -1,7 +1,6 @@
 import Papa from "papaparse";
 import React, { useState } from "react";
 import { useAuthContext } from "state/AuthContext";
-import { read, utils } from "xlsx";
 
 import Box from "../../common/Box";
 import Button from "../../common/Button";
@@ -177,28 +176,8 @@ const CSVUploadStep: React.FC<CSVUploadProps> = ({ onMappingComplete }) => {
           }
         };
         reader.readAsText(file);
-      } else if (file.name.endsWith(".xlsx") || file.name.endsWith(".xls")) {
-        // Parse Excel
-        const arrayBuffer = await file.arrayBuffer();
-        const workbook = read(arrayBuffer, { type: "array", cellDates: true });
-        const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-        const excelData = utils.sheet_to_json(worksheet, {
-          defval: "",
-        }) as any[];
-        if (excelData.length === 0) {
-          setError("No rows found in Excel file");
-          return;
-        }
-
-        const newHeaders = Object.keys(excelData[0] as any);
-        setHeaders(newHeaders);
-        setCSVData(excelData as ParsedRow[]);
-        const autoMapping = attemptAutoMapping(newHeaders, FIELD_OPTIONS);
-        setMapping(autoMapping);
-        setStep("mapping");
-        setError("");
       } else {
-        setError("Please upload a CSV, XLSX, or XLS file");
+        setError("Please upload a CSV file");
       }
     } catch (err) {
       setError(
@@ -255,11 +234,11 @@ const CSVUploadStep: React.FC<CSVUploadProps> = ({ onMappingComplete }) => {
     return (
       <StepCard>
         <h3>Upload Spreadsheet File</h3>
-        <p>Upload a CSV, XLSX, or XLS file with track data to get started.</p>
+        <p>Upload a CSV file with track data to get started.</p>
 
         <Input
           type="file"
-          accept=".csv,.xlsx,.xls"
+          accept=".csv"
           onChange={handleFileUpload}
           name="csv-file"
         />

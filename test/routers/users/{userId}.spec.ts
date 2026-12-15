@@ -258,7 +258,7 @@ describe("users/{userId}", () => {
       });
 
       const newEmail = faker.internet.email().toLowerCase();
-      const expiredToken = faker.datatype.uuid();
+      const expiredToken = faker.string.uuid();
 
       // Manually set expired token in database
       await prisma.user.update({
@@ -299,7 +299,7 @@ describe("users/{userId}", () => {
       const confirmResponse = await requestApp
         .post(`users/${user.id}/confirmEmailChange`)
         .send({
-          token: faker.datatype.uuid(),
+          token: faker.string.uuid(),
         })
         .set("Cookie", [`jwt=${accessToken}`])
         .set("Accept", "application/json");
