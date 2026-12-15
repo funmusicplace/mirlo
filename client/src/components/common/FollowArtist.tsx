@@ -13,6 +13,7 @@ import useIsSubscribedToArtist from "utils/useIsSubscribedToArtist";
 import Box from "./Box";
 import DividerWithText from "./DividerWithText";
 import FollowArtistFromFediverse from "./FollowArtistFromFediverse";
+import FollowEmailToggle from "./FollowEmailToggle";
 import Modal from "./Modal";
 import SupportArtistTiersForm from "./SupportArtistTiersForm";
 
@@ -107,18 +108,17 @@ const FollowArtist: React.FC<{
               `}
             >
               <FaCheck />
-              {t("youveSubscribed", {
+              {t("followingInFeed", {
                 artistName: artist?.name,
               })}
             </Box>
+            <FollowEmailToggle artist={artist} />
             {hasNoneDefaultSubscriptionTiers && (
               <h3
-                className={
-                  css`
-                    margin-bottom: 0.5rem;
-                    margin-top: 1rem;
-                  ` + " h4"
-                }
+                className={`${css`
+                  margin-bottom: 0.5rem;
+                  margin-top: 1rem;
+                `} h4`}
               >
                 {t("supportArtistFinancially", {
                   artistName: artist?.name,

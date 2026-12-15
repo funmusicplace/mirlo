@@ -644,6 +644,7 @@ interface ArtistUserSubscription {
   artistSubscriptionTierId: number;
   artistSubscriptionTier: ArtistSubscriptionTier;
   isPaid?: boolean;
+  receiveEmail?: boolean;
   shippingAddress?: {
     name?: string;
     address?: {

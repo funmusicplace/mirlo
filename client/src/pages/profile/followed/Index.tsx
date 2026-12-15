@@ -1,8 +1,7 @@
-import ArtistSquare from "components/Artist/ArtistSquare";
 import Box from "components/common/Box";
-import Pill from "components/common/Pill";
-import TrackgroupGrid from "components/common/TrackgroupGrid";
 import WidthContainer from "components/common/WidthContainer";
+import FollowedArtists from "components/Profile/FollowedArtists";
+import FollowedArtistsViewSwitch from "components/Profile/FollowedArtistsViewSwitch";
 import FilterGroup from "components/Profile/UserNotificationFeed/FilterGroup";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +13,7 @@ function Index() {
   const { t } = useTranslation("translation", { keyPrefix: "profile" });
   const { user } = useAuthContext();
   const [filter, setFilter] = React.useState<Filter>("all");
+  const [asList, setAsList] = React.useState(false);
 
   if (!user) {
     return null;
@@ -32,7 +32,10 @@ function Index() {
   return (
     <div className="p-(--mi-side-paddings-xsmall)">
       <WidthContainer variant="big" justify="center">
-        <h1>{t("followedArtists")}</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="mr-auto">{t("followedArtists")}</h1>
+          <FollowedArtistsViewSwitch asList={asList} setAsList={setAsList} />
+        </div>
         <FilterGroup
           legend={t("profileFilterLegend")}
           name="profile-filter"
@@ -47,24 +50,7 @@ function Index() {
         {items.length === 0 ? (
           <Box>{t(emptyKey)}</Box>
         ) : (
-          <TrackgroupGrid gridNumber="6">
-            {items.map((s) => {
-              const tier = s.artistSubscriptionTier;
-              return (
-                <div key={tier.artist.id} className="relative">
-                  <ArtistSquare artist={tier.artist} />
-                  {!tier.isDefaultTier && (
-                    <Pill
-                      className="absolute top-2 right-2 max-w-[60%] bg-(--mi-off-white)!"
-                      title={tier.name}
-                    >
-                      <span className="truncate">{tier.name}</span>
-                    </Pill>
-                  )}
-                </div>
-              );
-            })}
-          </TrackgroupGrid>
+          <FollowedArtists subscriptions={items} asList={asList} />
         )}
       </WidthContainer>
     </div>

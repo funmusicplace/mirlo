@@ -9,6 +9,7 @@ import { getInjectedArtist } from "utils/injectedData";
 import * as api from "./fetch/fetchWrapper";
 import {
   QUERY_KEY_ARTISTS,
+  QUERY_KEY_AUTH,
   QUERY_KEY_MERCH,
   QUERY_KEY_TRACK_GROUPS,
   queryKeyIncludes,
@@ -457,5 +458,27 @@ export function queryArtists(opts: ArtistQueryOptions) {
   return queryOptions({
     queryKey: ["fetchArtists", opts, QUERY_KEY_ARTISTS],
     queryFn: fetchArtists,
+  });
+}
+
+async function setFollowEmails({
+  artistId,
+  receiveEmail,
+}: {
+  artistId: number;
+  receiveEmail: boolean;
+}) {
+  await api.put(`v1/artists/${artistId}/follow`, { receiveEmail });
+}
+
+export function useFollowEmailsMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: setFollowEmails,
+    onSuccess() {
+      client.invalidateQueries({
+        predicate: (query) => queryKeyIncludes(query, QUERY_KEY_AUTH),
+      });
+    },
   });
 }
