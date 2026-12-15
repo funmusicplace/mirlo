@@ -59,6 +59,7 @@ export default function () {
             where: {
               profileSubscriptionTier: { profileId: profile.id },
               userId: userIdToRemove,
+              deletedAt: null,
             },
             data: { receiveEmail: false },
           });
