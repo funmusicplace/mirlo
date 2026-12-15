@@ -13,7 +13,7 @@ export type SubsonicCredential = {
   serverUrl: string;
 };
 
-export function querySubsonicCredential(userId: number) {
+export function querySubsonicCredential(userId: number, enabled = true) {
   return queryOptions({
     queryKey: ["fetchSubsonicCredential", { userId }, QUERY_KEY_AUTH],
     queryFn: ({ signal }) =>
@@ -22,6 +22,7 @@ export function querySubsonicCredential(userId: number) {
           result: SubsonicCredential | null;
         }>(`v1/users/${userId}/subsonic`, { signal })
         .then((r) => r.result),
+    enabled,
   });
 }
 

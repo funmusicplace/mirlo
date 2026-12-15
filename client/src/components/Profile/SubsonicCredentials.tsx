@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Button from "components/common/Button";
 import CopyButton from "components/common/CopyButton";
+import SettingsSection from "components/common/SettingsSection";
 import { useInstanceSettings } from "queries/instanceSettings";
 import {
   querySubsonicCredential,
@@ -11,8 +12,6 @@ import { useTranslation } from "react-i18next";
 import useErrorHandler from "services/useErrorHandler";
 import { useAuthContext } from "state/AuthContext";
 import { useConfirm } from "utils/useConfirm";
-
-import ProfileSection from "./ProfileSection";
 
 const CredentialRow: React.FC<{
   label: string;
@@ -65,8 +64,7 @@ const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
   }
 
   return (
-    <ProfileSection>
-      <h2>{t("subsonicApps")}</h2>
+    <SettingsSection id="account-subsonic" title={t("subsonicApps")}>
       <p>{t("subsonicAppsDescription")}</p>
       {credential && (
         <dl className="flex flex-col gap-3 mt-4">
@@ -111,7 +109,7 @@ const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
           </Button>
         )}
       </div>
-    </ProfileSection>
+    </SettingsSection>
   );
 };
 
