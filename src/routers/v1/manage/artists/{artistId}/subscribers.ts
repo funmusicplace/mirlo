@@ -321,14 +321,37 @@ export default function () {
               },
             });
 
-            const found = await prisma.profileUserSubscription.findFirst({
+            const found = await prisma.profileUserSubscription.findUnique({
               where: {
-                userId: created.id,
-                profileSubscriptionTierId: tier.id,
+                userId_profileSubscriptionTierId: {
+                  userId: created.id,
+                  profileSubscriptionTierId: tier.id,
+                },
               },
             });
 
-            if (
+            if (found?.deletedAt) {
+              await prisma.profileUserSubscription.update({
+                where: { id: found.id },
+                data: {
+                  deletedAt: null,
+                  deleteReason: null,
+                  amount: 0,
+                  platformCut: null,
+                  stripeSubscriptionKey: null,
+                  stripeAccountId: null,
+                  nextBillingDate: null,
+                  expiresAt: expiresAt ?? null,
+                  shippingAddress: subscriber.name
+                    ? { name: subscriber.name }
+                    : undefined,
+                },
+              });
+              await grantSubscriptionTierReleases({
+                userId: created.id,
+                tierId: tier.id,
+              });
+            } else if (
               found &&
               !found.stripeSubscriptionKey &&
               (expiresAt || subscriber.name)

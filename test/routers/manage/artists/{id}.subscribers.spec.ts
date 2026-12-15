@@ -535,6 +535,56 @@ describe("manage/artists/{artistId}/subscribers", () => {
       assert.notEqual(created, null);
     });
 
+    it("should re-add a subscriber whose subscription was cancelled", async () => {
+      const subscriberEmail = "subscriber1@email.com";
+
+      const { user, accessToken } = await createUser({
+        email: "test@testcom",
+        trustLevel: 1,
+      });
+      const { user: subscriber } = await createUser({ email: subscriberEmail });
+      const artist = await createArtist(user.id);
+      const tier = await createTier(artist.id, { minAmount: 500 });
+
+      await prisma.profileUserSubscription.create({
+        data: {
+          userId: subscriber.id,
+          profileSubscriptionTierId: tier.id,
+          amount: 500,
+          stripeSubscriptionKey: "sub_old",
+          nextBillingDate: new Date("2026-10-01T00:00:00.000Z"),
+          deleteReason: "USER_CANCELLED",
+          deletedAt: new Date("2026-09-01T00:00:00.000Z"),
+        },
+      });
+
+      const response = await requestApp
+        .post(`manage/artists/${artist.id}/subscribers`)
+        .send({
+          confirmedNoSpam: true,
+          artistSubscriptionTierId: tier.id,
+          subscribers: [{ email: subscriberEmail, name: "Back Again" }],
+        })
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.statusCode, 200);
+
+      const listed = await requestApp
+        .get(`manage/artists/${artist.id}/subscribers`)
+        .set("Cookie", [`jwt=${accessToken}`]);
+      assert.equal(listed.body.results.length, 1);
+
+      const subscription =
+        await prisma.profileUserSubscription.findFirstOrThrow({
+          where: { userId: subscriber.id, profileSubscriptionTierId: tier.id },
+        });
+      assert.equal(subscription.deleteReason, null);
+      assert.equal(subscription.amount, 0);
+      assert.equal(subscription.stripeSubscriptionKey, null);
+      assert.equal(subscription.nextBillingDate, null);
+      assert.deepEqual(subscription.shippingAddress, { name: "Back Again" });
+    });
+
     it("should not let an non-owner upload for an artist", async () => {
       const { accessToken: adminAccessToken } = await createUser({
         email: "rando@rando.com",
