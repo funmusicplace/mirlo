@@ -11,6 +11,7 @@
   "artist.Email": "Sähköposti:",
   "artist.about": "Tietoja",
   "artist.addNewAlbum": "Lisää uusi julkaisu",
+  "artist.buyFullCatalogue": "Osta",
   "artist.doesNotExist": "Tätä artistisivua ei ole olemassa tai sitä ei ole julkaistu",
   "artist.edit": "Muokkaa sivua",
   "artist.editTier": "Muokkaa",
@@ -35,6 +36,8 @@
   "artistForm.posts": "Postaukset",
   "artistForm.releases": "Albumit",
   "artistForm.saveArtist": "Tallenna artistisivu",
+  "artistForm.sectionDanger": "Poista",
+  "artistForm.sectionProfile": "Profiili",
   "artistForm.support": "Tuki",
   "artistForm.updatedArtist": "Päivitetty artisti",
   "artistForm.uploading": "Ladataan...",
@@ -49,6 +52,7 @@
   "emails.announceMonthlyIncomeReport.type": "Tyyppi",
   "emails.catalogueReceipt.downloadHeader": "Lataa",
   "emails.catalogueReceipt.title": "Otsikko",
+  "exportPanel.download": "Lataa",
   "fundraiserPage.releases": "Albumit",
   "fundraiserPledges.email": "Sähköposti:",
   "fundraiserPledges.manageRelease": "Hallinnoi",
@@ -162,6 +166,7 @@
   "trackGroupDetails.buy": "Osta",
   "trackGroupDetails.edit": "Muokkaa",
   "trackGroupDetails.support": "Tuki",
+  "yearGrid.kindReleases": "Albumit",
   "zipImport.albumTitle": "Otsikko",
   "zipImport.releaseDate": "Julkaisupäivä"
 }
