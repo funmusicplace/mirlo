@@ -16,7 +16,7 @@ import { PlayLimit } from "./PlayLimitNotice";
 const ReactHlsPlayer = React.lazy(() => import("@mirlo/react-hls-player"));
 
 const hlsConfig: Partial<HlsConfig> = {
-  xhrSetup: function (xhr: XMLHttpRequest, url: string) {
+  xhrSetup(xhr: XMLHttpRequest, _url: string) {
     xhr.setRequestHeader("Content-Type", "application/octet-stream");
     xhr.withCredentials = true;
   },
@@ -58,9 +58,11 @@ export const AudioWrapper: React.FC<{
   onPlayLimitChange,
 }) => {
   const [showBuyModal, setShowBuyModal] = React.useState(false);
-  const [hasShownBuyModalBeenShown, setHasShownBuyModalBeenShown] =
-    React.useState(false);
-  const [hasOverplayedSong, setHasOverplayedSong] = React.useState(false);
+  const hasShownBuyModalRef = React.useRef(false);
+  const [overplayedTrackId, setOverplayedTrackId] = React.useState<
+    number | null
+  >(null);
+  const hasOverplayedSong = overplayedTrackId === currentTrack.id;
   const { t } = useTranslation("translation", { keyPrefix: "player" });
   const snackbar = useSnackbar();
   const {
@@ -120,13 +122,11 @@ export const AudioWrapper: React.FC<{
   }, [play, dispatch, looping]);
 
   React.useEffect(() => {
-    if (currentTrack) {
-      setMostlyListened(false);
-      setHasOverplayedSong(false);
-      setHasShownBuyModalBeenShown(false);
-      onPlayLimitChange?.(null);
-    }
-  }, [currentTrack.id]);
+    setMostlyListened(false);
+    setOverplayedTrackId(null);
+    hasShownBuyModalRef.current = false;
+    onPlayLimitChange?.(null);
+  }, [currentTrack.id, onPlayLimitChange]);
 
   // Once the listener buys the album from the buy modal the play limit no
   // longer applies, but the player otherwise stays stuck on the overplayed
@@ -134,8 +134,8 @@ export const AudioWrapper: React.FC<{
   // state so playback can continue when they return to the track (#1630).
   const onPurchaseComplete = React.useCallback(() => {
     setShowBuyModal(false);
-    setHasOverplayedSong(false);
-    setHasShownBuyModalBeenShown(false);
+    setOverplayedTrackId(null);
+    hasShownBuyModalRef.current = false;
     onPlayLimitChange?.(null);
   }, [onPlayLimitChange]);
 
@@ -153,13 +153,17 @@ export const AudioWrapper: React.FC<{
           console.error(e);
         }
       }
-      setHasShownBuyModalBeenShown(false);
+      hasShownBuyModalRef.current = false;
       setCurrentSeconds(e.target.currentTime);
     },
-    [currentTrack, mostlyListened]
+    [currentTrack, mostlyListened, onPlayLimitChange, setCurrentSeconds]
   );
 
   const determineIfShouldPlay = React.useCallback(() => {
+    const player = playerRef.current;
+    if (!player) {
+      return;
+    }
     try {
       if (
         currentTrack &&
@@ -167,24 +171,18 @@ export const AudioWrapper: React.FC<{
         currentTrack.id === playerQueueIds[currentlyPlayingIndex] &&
         playing
       ) {
-        if (playerRef?.current) {
-          if (hasOverplayedSong && !hasShownBuyModalBeenShown) {
-            setShowBuyModal(true);
-            setHasShownBuyModalBeenShown(true);
-            if (playerRef.current) {
-              playerRef.current.pause();
-            }
-          } else {
-            playerRef.current.playsInline = true;
-            ensureLoading();
-            play();
-          }
+        if (hasOverplayedSong && !hasShownBuyModalRef.current) {
+          setShowBuyModal(true);
+          hasShownBuyModalRef.current = true;
+          player.pause();
+        } else {
+          player.playsInline = true;
+          ensureLoading();
+          play();
         }
-      } else if (playerRef?.current && playing === false) {
-        if (playerRef?.current) {
-          playerRef.current.playsInline = true;
-          playerRef.current.pause();
-        }
+      } else if (playing === false) {
+        player.playsInline = true;
+        player.pause();
       }
     } catch (e) {
       console.error("an error happened", e);
@@ -193,8 +191,9 @@ export const AudioWrapper: React.FC<{
     currentTrack,
     currentlyPlayingIndex,
     playerQueueIds,
-    playerRef,
     playing,
+    hasOverplayedSong,
+    ensureLoading,
     play,
   ]);
 
@@ -329,7 +328,6 @@ export const AudioWrapper: React.FC<{
           autoPlay={false}
           style={{ display: "none" }}
           // controls={true}
-          // @ts-ignore
           hlsConfig={hlsConfig}
           getHLSInstance={onHLSInstance}
           onError={(event: any, data: any) => {
@@ -339,8 +337,8 @@ export const AudioWrapper: React.FC<{
               const isPlayLimitExceeded =
                 status === 402 ||
                 responseText.includes("Track play limit exceeded");
-              if (isPlayLimitExceeded && !hasShownBuyModalBeenShown) {
-                setHasOverplayedSong(true);
+              if (isPlayLimitExceeded && !hasShownBuyModalRef.current) {
+                setOverplayedTrackId(currentTrack.id);
               } else if (status === 403 || status === 429) {
                 dispatch({ type: "setPlaying", playing: false });
                 snackbar(
