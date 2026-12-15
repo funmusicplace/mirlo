@@ -3,6 +3,7 @@ import path from "path";
 import prisma from "@mirlo/prisma";
 import { UnrecoverableError } from "bullmq";
 import Email from "email-templates";
+import { flattenDeep } from "lodash";
 import nodemailer, { Transporter } from "nodemailer";
 import Mail from "nodemailer/lib/mailer";
 import postmarkTransport from "nodemailer-postmark-transport";
@@ -77,7 +78,7 @@ async function createTransport(): Promise<Transporter> {
             domain: emailSettings.mailgun.domain,
           },
         })
-      );
+      ) as Transporter;
     }
 
     if (
@@ -166,13 +167,13 @@ const recipientToEmail = (recipient: RecipientValue): string | null => {
 };
 
 const normalizeRecipients = (
-  recipients?: Mail.Address | string | Array<Mail.Address | string>
+  recipients: Mail.Options["to"]
 ): RecipientValue[] => {
   if (!recipients) {
     return [];
   }
 
-  const values = Array.isArray(recipients) ? recipients : [recipients];
+  const values = flattenDeep([recipients]);
   return values.reduce<RecipientValue[]>((acc, value) => {
     if (typeof value === "string") {
       acc.push(...splitRecipientString(value));
