@@ -20,6 +20,32 @@ vi.mock("queries/oauth", () => ({
   useRevokeConnectedAppMutation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+const mockInstanceSettings = vi.hoisted(() => ({
+  current: {} as { subsonic?: boolean },
+}));
+vi.mock("queries/instanceSettings", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("queries/instanceSettings")>()),
+  useInstanceSettings: () => mockInstanceSettings.current,
+}));
+const fetchSubsonicCredential = vi.hoisted(() =>
+  vi.fn(() => Promise.resolve(null))
+);
+vi.mock("queries/subsonic", () => ({
+  querySubsonicCredential: (userId: number, enabled = true) => ({
+    queryKey: ["fetchSubsonicCredential", { userId }],
+    queryFn: fetchSubsonicCredential,
+    enabled,
+  }),
+  useCreateSubsonicCredentialMutation: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+  }),
+  useDeleteSubsonicCredentialMutation: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+  }),
+}));
+
 const mockUser = vi.hoisted(() => ({
   current: { id: 1, isAdmin: false } as Record<string, unknown>,
 }));
@@ -34,6 +60,7 @@ vi.mock("state/AuthContext", () => ({
   }),
 }));
 vi.mock("state/SnackbarContext", () => ({ useSnackbar: () => vi.fn() }));
+vi.mock("utils/useConfirm", () => ({ useConfirm: () => ({ ask: vi.fn() }) }));
 vi.mock("queries", () => ({
   useProfileMutation: () => ({ mutateAsync: vi.fn() }),
 }));
@@ -54,10 +81,13 @@ import Account from "./Index";
 
 const renderAccount = (
   user: Record<string, unknown>,
-  connectedApps: unknown[] = []
+  connectedApps: unknown[] = [],
+  instanceSettings: { subsonic?: boolean } = {}
 ) => {
   mockUser.current = { id: 1, ...user };
   mockConnectedApps.current = connectedApps;
+  mockInstanceSettings.current = instanceSettings;
+  fetchSubsonicCredential.mockClear();
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -87,6 +117,7 @@ describe("Account page", () => {
       "deleteAccountSection",
     ]);
     expect(document.getElementById("account-connected-apps")).toBeNull();
+    expect(fetchSubsonicCredential).not.toHaveBeenCalled();
   });
 
   test("shows connected apps before deleting the account once there are some", async () => {
@@ -105,6 +136,35 @@ describe("Account page", () => {
     expect([...navLabels()].map((a) => a.textContent)).toContain(
       "connectedApps"
     );
+  });
+
+  test("lists Subsonic apps between connected apps and deleting the account when the instance offers Subsonic", async () => {
+    renderAccount(
+      { isAdmin: false },
+      [
+        {
+          id: "app",
+          name: "Some app",
+          url: null,
+          scopes: ["api"],
+          createdAt: null,
+          lastUsedAt: null,
+        },
+      ],
+      { subsonic: true }
+    );
+
+    expect(screen.queryByRole("link", { name: "subsonicApps" })).toBeNull();
+    await screen.findByRole("link", { name: "subsonicApps" });
+    expect([...navLabels()].map((a) => a.textContent)).toEqual([
+      "accountDetails",
+      "notificationSettings",
+      "security",
+      "connectedApps",
+      "subsonicApps",
+      "deleteAccountSection",
+    ]);
+    expect(document.getElementById("account-subsonic")).toBeInTheDocument();
   });
 
   test("puts the email, name, label and currency under account details", () => {
