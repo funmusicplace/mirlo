@@ -20,22 +20,21 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prisma:build": "pnpify prisma generate",
-    "prisma:format": "pnpify prisma format",
-    "prisma:migrate": "DEBUG=prisma:client pnpify prisma migrate dev && pnpify prisma generate",
-    "prisma:migrate:reset": "DEBUG=prisma:client pnpify prisma migrate reset",
-    "prisma:migrate:deploy": "DEBUG=prisma:client pnpify prisma migrate deploy",
-    "prisma:seed": "pnpify prisma db seed"
+    "prisma:build": "prisma generate",
+    "prisma:format": "prisma format",
+    "prisma:migrate": "DEBUG=prisma:client prisma migrate dev && prisma generate",
+    "prisma:migrate:reset": "DEBUG=prisma:client prisma migrate reset",
+    "prisma:migrate:deploy": "DEBUG=prisma:client prisma migrate deploy",
+    "prisma:seed": "prisma db seed"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "7.10.0",
-    "@prisma/client": "7.10.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "dotenv": "^16.0.3"
   },
   "devDependencies": {
     "@types/node": "22",
-    "@yarnpkg/pnpify": "^4.0.1",
-    "prisma": "7.10.0",
+    "prisma": "7.10.1",
     "prisma-json-types-generator": "4.1.1",
     "ts-node": "^10.9.2",
     "typescript": "5.9.3"
