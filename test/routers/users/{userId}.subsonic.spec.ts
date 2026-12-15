@@ -54,6 +54,25 @@ describe("users/{userId}/subsonic", () => {
         assert.equal(response.statusCode, 401, method);
       }
     });
+
+    it("should refuse an admin on another user's credentials", async () => {
+      const { user } = await createUser({ email: "owner@testcom" });
+      const credential = await createSubsonicCredential(user.id);
+      const { accessToken } = await createUser({
+        email: "admin@testcom",
+        isAdmin: true,
+      });
+
+      for (const method of ["get", "post", "delete"] as const) {
+        const response = await requestApp[method](`users/${user.id}/subsonic`)
+          .set("Cookie", [`jwt=${accessToken}`])
+          .set("Accept", "application/json");
+
+        assert.equal(response.statusCode, 401, method);
+      }
+
+      assert.deepEqual(await getSubsonicCredential(user.id), credential);
+    });
   });
 
   describe("POST", () => {

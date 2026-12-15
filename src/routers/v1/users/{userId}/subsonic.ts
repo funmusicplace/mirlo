@@ -1,10 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 
-import {
-  siteUserAuthenticated,
-  userHasPermission,
-} from "../../../../auth/passport";
-import { AppError } from "../../../../utils/error";
+import { siteUserAuthenticated } from "../../../../auth/passport";
+import { AppError, HttpCode } from "../../../../utils/error";
 import {
   createSubsonicCredential,
   deleteSubsonicCredential,
@@ -26,26 +23,26 @@ const requireSubsonic = (_req: Request, _res: Response, next: NextFunction) => {
   next();
 };
 
+// The credentials are a working password, so an admin's own session gets a
+// 401 here. An admin who logs in as the user acts as that user and passes
+const requireOwner = (req: Request, _res: Response, next: NextFunction) => {
+  if (Number(req.params.userId) !== req.user?.id) {
+    next(
+      new AppError({
+        httpCode: HttpCode.UNAUTHORIZED,
+        description: "Can only manage your own Subsonic credentials",
+      })
+    );
+    return;
+  }
+  next();
+};
+
 export default function () {
   const operations = {
-    GET: [
-      requireSubsonic,
-      siteUserAuthenticated,
-      userHasPermission("owner"),
-      GET,
-    ],
-    POST: [
-      requireSubsonic,
-      siteUserAuthenticated,
-      userHasPermission("owner"),
-      POST,
-    ],
-    DELETE: [
-      requireSubsonic,
-      siteUserAuthenticated,
-      userHasPermission("owner"),
-      DELETE,
-    ],
+    GET: [requireSubsonic, siteUserAuthenticated, requireOwner, GET],
+    POST: [requireSubsonic, siteUserAuthenticated, requireOwner, POST],
+    DELETE: [requireSubsonic, siteUserAuthenticated, requireOwner, DELETE],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {
