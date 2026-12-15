@@ -415,7 +415,6 @@ export const subscribeUserToProfile = async (
     const isSubscribed = await prisma.profileUserSubscription.findFirst({
       where: {
         userId: user.id,
-        message,
         profileSubscriptionTier: {
           profileId: profile.id,
         },
@@ -427,10 +426,12 @@ export const subscribeUserToProfile = async (
           profileSubscriptionTierId: defaultTier.id,
           userId: user.id,
           amount: 0,
+          message,
           receiveEmail,
         },
         update: {
           deletedAt: null,
+          message: message ?? undefined,
           receiveEmail,
         },
         where: {

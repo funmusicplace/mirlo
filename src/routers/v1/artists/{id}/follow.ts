@@ -51,6 +51,7 @@ export default function () {
 
       const where = {
         userId: req.user.id,
+        deletedAt: null,
         profileSubscriptionTier: { profileId: Number(profileId) },
       };
       const { count } = await prisma.profileUserSubscription.updateMany({

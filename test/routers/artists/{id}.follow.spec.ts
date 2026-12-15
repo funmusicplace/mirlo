@@ -157,6 +157,42 @@ describe("artists/{id]/follow", () => {
       assert.equal(notifications, 1);
     });
 
+    it("should keep a message without notifying an existing follower's artist again", async () => {
+      const { user: profileOwner } = await createUser({
+        email: "test@test.com",
+        emailConfirmationToken: null,
+      });
+      const { user: follower, accessToken } = await createUser({
+        email: "follower@follower.com",
+        emailConfirmationToken: null,
+      });
+      const profile = await createProfile(profileOwner.id);
+
+      await requestApp
+        .post(`artists/${profile.id}/follow`)
+        .send({ message: "First" })
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+      await requestApp
+        .post(`artists/${profile.id}/follow`)
+        .send({ message: "Second" })
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      const notifications = await prisma.notification.count({
+        where: {
+          userId: profileOwner.id,
+          notificationType: "USER_FOLLOWED_YOU",
+        },
+      });
+      assert.equal(notifications, 1);
+      const subscription =
+        await prisma.profileUserSubscription.findFirstOrThrow({
+          where: { userId: follower.id },
+        });
+      assert.equal(subscription.message, "First");
+    });
+
     it("should create a follow confirmation when not logged in", async () => {
       const { user: profileOwner } = await createUser({
         email: "test@test.com",
@@ -314,6 +350,22 @@ describe("artists/{id]/follow", () => {
 
     it("should 404 for an artist the user doesn't follow", async () => {
       const { profile, accessToken } = await setUp();
+
+      const response = await requestApp
+        .put(`artists/${profile.id}/follow`)
+        .send({ receiveEmail: false })
+        .set("Accept", "application/json")
+        .set("Cookie", [`jwt=${accessToken}`]);
+
+      assert.equal(response.status, 404);
+    });
+
+    it("should 404 for an artist the user unfollowed", async () => {
+      const { profile, follower, accessToken } = await setUp();
+      await follow(follower.id, profile.id);
+      await prisma.profileUserSubscription.deleteMany({
+        where: { userId: follower.id },
+      });
 
       const response = await requestApp
         .put(`artists/${profile.id}/follow`)
