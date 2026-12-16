@@ -1,5 +1,41 @@
 # Changelog
 
+## [1.8.0](https://github.com/funmusicplace/mirlo/compare/v1.7.0...v1.8.0) (2026-12-16)
+
+
+### Features
+
+* **admin:** upload a favicon separately from the logos ([201781b](https://github.com/funmusicplace/mirlo/commit/201781b251ea2296900f8eedffd491a643dd3d89))
+* **emails:** split monthly/yearly subs in income report ([cc542ea](https://github.com/funmusicplace/mirlo/commit/cc542eae1aec35733c8ffc0c2e9b5dc372141663))
+* **follow:** follow artists without email ([#2685](https://github.com/funmusicplace/mirlo/issues/2685)) ([20b0d71](https://github.com/funmusicplace/mirlo/commit/20b0d71c4087edb4df3b9402d0e5d74e0f0c6f19))
+* **spam:** make Turnstile optional; present Hetzner as an example ([ef59736](https://github.com/funmusicplace/mirlo/commit/ef597367237835fa12de6bdb3fae8fb91a183026)), closes [#2654](https://github.com/funmusicplace/mirlo/issues/2654)
+* **subsonic:** add a Subsonic API for purchased music ([#2566](https://github.com/funmusicplace/mirlo/issues/2566)) ([1f1d5ae](https://github.com/funmusicplace/mirlo/commit/1f1d5ae363df4d017cae9a1de6b32ed47379064a))
+* **subsonic:** gate the API on SUBSONIC_SECRET and accept Sign in with Mirlo tokens ([af1096f](https://github.com/funmusicplace/mirlo/commit/af1096f8a7a94c86bae810fbab2d6568e13b19af))
+* **subsonic:** record scrobbles, hold pre-orders to their previews and expose the instance flag ([892d3ed](https://github.com/funmusicplace/mirlo/commit/892d3ed8e8603925ffb3ce655f544931afbf2f59))
+* **subsonic:** use the listener profile slug as the username ([11fe4ed](https://github.com/funmusicplace/mirlo/commit/11fe4ed277a3df80f514b61bec14b08acc406412))
+
+
+### Bug Fixes
+
+* **activitypub:** keep fediverse followers when a profile slug changes ([fc1f7d4](https://github.com/funmusicplace/mirlo/commit/fc1f7d434d03fce715cb02d715f9cedf813a72d9))
+* **activitypub:** keep fediverse followers when a profile slug changes ([cb7bd87](https://github.com/funmusicplace/mirlo/commit/cb7bd87a1ae3196086407af234149b9df59f5e9c))
+* **artist:** hide catalogue purchase when there's only one release or no payment setup ([2db9ef6](https://github.com/funmusicplace/mirlo/commit/2db9ef6b9770513459d6baa7ccb1909dd2fad052))
+* **artist:** hide catalogue purchase when there's only one release or… ([f14d663](https://github.com/funmusicplace/mirlo/commit/f14d6633ea883eef6e1c8b233fbaf3125e287636))
+* **checkout:** theme Stripe payment form with site colours ([1158854](https://github.com/funmusicplace/mirlo/commit/11588549b2e1c9e7f89d97974d2b8c36f63d8404)), closes [#2653](https://github.com/funmusicplace/mirlo/issues/2653)
+* **csp:** allow Transifex static host and Cloudflare JSD nonce ([#2532](https://github.com/funmusicplace/mirlo/issues/2532)) ([41abe0c](https://github.com/funmusicplace/mirlo/commit/41abe0cb5309a380696ba90d59ceb0fc1658b1aa))
+* **follow:** skip unfollowed rows, save follow messages ([#2685](https://github.com/funmusicplace/mirlo/issues/2685)) ([ba6dbce](https://github.com/funmusicplace/mirlo/commit/ba6dbce1a54c5151dd5704761fb253dd0a42e89e))
+* **merch:** fall back to item stock for untracked options ([#2690](https://github.com/funmusicplace/mirlo/issues/2690)) ([bea8032](https://github.com/funmusicplace/mirlo/commit/bea80327750375dedd12c947365ddbf297efe26e))
+* **player:** only show play limit for the track that hit it ([0e4697b](https://github.com/funmusicplace/mirlo/commit/0e4697b2a96a0fe1f5bdedfe2976c3b14cb09502)), closes [#2672](https://github.com/funmusicplace/mirlo/issues/2672)
+* **purchase:** no artist emails or email follows for free claims ([0009e7a](https://github.com/funmusicplace/mirlo/commit/0009e7accadbb347b19acf4ac24ce840d315bf1d))
+* **seo:** set page title and noscript description server-side ([2cc9543](https://github.com/funmusicplace/mirlo/commit/2cc95432fdf4b0801d95f3d2974442e1371d3ad8))
+* **seo:** set the page title server-side for crawlers ([d7705ef](https://github.com/funmusicplace/mirlo/commit/d7705ef978e82e4c979ce9306f1ef1eebf1135cc))
+* **subscribers:** re-add cancelled free subscribers ([1eb7d43](https://github.com/funmusicplace/mirlo/commit/1eb7d43c5b5e64c8f2717f5aa56fdebc5ebd5829)), closes [#2697](https://github.com/funmusicplace/mirlo/issues/2697)
+* subsonic base route needs to 200 ([9833e11](https://github.com/funmusicplace/mirlo/commit/9833e1167975a9ddc27e81a2ea44d4f87b5b24f2))
+* **subsonic:** backfill missing TrackAudio sizes for Subsonic apps ([0c857e5](https://github.com/funmusicplace/mirlo/commit/0c857e5546047d694f5e6563f9bd0fa4053a1416))
+* **subsonic:** don't skip rows when backfilling audio sizes ([#2719](https://github.com/funmusicplace/mirlo/issues/2719)) ([a8d80ba](https://github.com/funmusicplace/mirlo/commit/a8d80babf9f2c8fc59f8c81edc02dfe4b1826692))
+* **subsonic:** limit the Subsonic credential routes to the account owner ([eb7983b](https://github.com/funmusicplace/mirlo/commit/eb7983b92619a31d1764e19c4589fa9b2fe2cae2))
+* use selected merch option stock ([42fca79](https://github.com/funmusicplace/mirlo/commit/42fca790756a70c442afe05383f71bc352bb6374))
+
 ## [1.7.0](https://github.com/funmusicplace/mirlo/compare/v1.6.0...v1.7.0) (2026-12-14)
 
 
