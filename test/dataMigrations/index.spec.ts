@@ -27,6 +27,7 @@ import defaultInstanceLogo from "../../src/dataMigrations/migrations/20261018120
 import sanitizePostContent from "../../src/dataMigrations/migrations/20261022000000_sanitizePostContent";
 import subscriptionStripeAccounts from "../../src/dataMigrations/migrations/20261101120000_subscriptionStripeAccounts";
 import sanitizeProfileEmailMessages from "../../src/dataMigrations/migrations/20261106120000_sanitizeProfileEmailMessages";
+import trackAudioSizes from "../../src/dataMigrations/migrations/20261216130000_trackAudioSizes";
 import {
   DEFAULT_BUCKET_CONFIG,
   getImagesBucket,
@@ -49,6 +50,9 @@ import {
   createTrack,
   createTrackGroup,
   createUser,
+  createSilentWavBuffer,
+  seedTrackAudio,
+  stubStorage,
 } from "../utils";
 
 const fakeMigration = (
@@ -178,6 +182,7 @@ describe("dataMigrations: loading", () => {
         sanitizePostContent,
         subscriptionStripeAccounts,
         sanitizeProfileEmailMessages,
+        trackAudioSizes,
       ].map((m) => m.name)
     );
     assert.equal(dataMigrations.length, files.length);
@@ -703,5 +708,91 @@ describe("dataMigrations: sanitizeProfileEmailMessages", () => {
     assert(properties.emails.purchase.startsWith("<p>Thanks</p>"));
     assert(!properties.emails.purchase.includes("onerror"));
     assert.equal(properties.colors.button, "#123456");
+  });
+});
+
+describe("dataMigrations: trackAudioSizes", () => {
+  beforeEach(async () => {
+    await clearTables();
+  });
+
+  const createTracks = async (count: number) => {
+    const { user } = await createUser({ email: "artist@artist.com" });
+    const profile = await createProfile(user.id);
+    const trackGroup = await createTrackGroup(profile.id);
+    return Promise.all(
+      Array.from({ length: count }, () => createTrack(trackGroup.id))
+    );
+  };
+
+  it("fills in the size of each stored original that has none", async () => {
+    const tracks = await createTracks(3);
+    const audios = await Promise.all(
+      tracks.map((track) => seedTrackAudio(track.id))
+    );
+
+    assert.equal(await trackAudioSizes.run(), true);
+
+    const sizes = await prisma.trackAudio.findMany({
+      where: { id: { in: audios.map(({ id }) => id) } },
+      select: { size: true },
+    });
+    assert.deepEqual(
+      sizes.map(({ size }) => size),
+      audios.map(() => createSilentWavBuffer().length)
+    );
+  });
+
+  it("leaves sizes already recorded and unfinished uploads alone", async () => {
+    const [sized, processing] = await createTracks(2);
+    const sizedAudio = await seedTrackAudio(sized.id);
+    await prisma.trackAudio.update({
+      where: { id: sizedAudio.id },
+      data: { size: 1 },
+    });
+    const processingAudio = await seedTrackAudio(processing.id);
+    await prisma.trackAudio.update({
+      where: { id: processingAudio.id },
+      data: { uploadState: "STARTED" },
+    });
+
+    assert.equal(await trackAudioSizes.run(), true);
+
+    const audios = await prisma.trackAudio.findMany({
+      where: { id: { in: [sizedAudio.id, processingAudio.id] } },
+      orderBy: { size: "asc" },
+      select: { id: true, size: true },
+    });
+    assert.deepEqual(audios, [
+      { id: sizedAudio.id, size: 1 },
+      { id: processingAudio.id, size: null },
+    ]);
+  });
+
+  it("skips an original missing from storage and still finishes", async () => {
+    const [track] = await createTracks(1);
+    const audio = await prisma.trackAudio.update({
+      where: { trackId: track.id },
+      data: { fileExtension: "wav" },
+    });
+
+    assert.equal(await trackAudioSizes.run(), true);
+
+    const after = await prisma.trackAudio.findUniqueOrThrow({
+      where: { id: audio.id },
+    });
+    assert.equal(after.size, null);
+  });
+
+  it("reports unfinished when storage errors, to retry on the next boot", async () => {
+    const [track] = await createTracks(1);
+    await seedTrackAudio(track.id);
+    const { stub } = stubStorage({ head: new Error("storage down") });
+
+    try {
+      assert.equal(await trackAudioSizes.run(), false);
+    } finally {
+      stub.restore();
+    }
   });
 });
