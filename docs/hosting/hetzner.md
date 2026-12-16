@@ -1,6 +1,9 @@
-# Hetzner Deployment
+# Example: Hetzner Deployment
 
-Hetzner offers affordable Cloud servers and object storage based in Europe. This option is more cost-effective for self-hosted deployments.
+This page walks through one example setup on Hetzner, which offers
+affordable and reputable cloud servers and object storage in Europe. Mirlo doesn't depend
+on Hetzner: any VPS or server that can run Docker works, and the same steps
+apply with your provider's equivalent of each console screen. We hope that these steps can help people across the board get set up on Mirlo.
 
 ## Cheapest viable setup
 
