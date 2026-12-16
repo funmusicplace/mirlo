@@ -22,11 +22,11 @@ const trackAudioSizes: DataMigration = {
           size: null,
           uploadState: "SUCCESS",
           fileExtension: { not: null },
+          ...(cursor && { id: { gt: cursor } }),
         },
         select: { id: true, fileExtension: true },
         orderBy: { id: "asc" },
         take: PAGE_SIZE,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
       if (page.length === 0) {
         break;
