@@ -1,13 +1,14 @@
 # Deploying Mirlo to a VPS
 
 This guide covers deploying Mirlo to a clean Virtual Private Server (VPS).
+Any provider that gives you a Linux server that can run Docker works.
 This page has the recommended quick install and the Stripe webhook setup.
 Related pages:
 
 - [Manual Step-by-Step Installation](./manual-install.md) — the manual
   walkthrough of everything the install script automates
-- [Hetzner Deployment](./hetzner.md) — platform-specific walkthrough for
-  Hetzner Cloud servers and object storage
+- [Example: Hetzner Deployment](./hetzner.md) — a worked example on Hetzner
+  Cloud servers and object storage, if you don't already have a provider
 - [Maintenance and Updates](./maintenance.md) — logs, restarts, updating,
   backups and restores
 - [Troubleshooting](./troubleshooting.md) — common problems and fixes
@@ -23,7 +24,7 @@ Mirlo consists of several components. We use Docker to orchestrate these:
 - **API Server** (Node.js/Express) - REST API and frontend
 - **Database** (PostgreSQL) - User data, tracks, artists, etc.
 - **Queue** (Redis) - Job queue
-- **File Storage** (Garage/Backblaze/Hetzner) - S3-compatible storage for media files
+- **File Storage** - the bundled Garage store, or any S3-compatible service (e.g. Backblaze B2, Hetzner Object Storage) for media files
 - **Background Worker** (Node.js) - Async job processing (audio conversion, image optimization, email)
 
 ## Prerequisites
@@ -48,8 +49,10 @@ script installs those on apt-based systems.)
 
 Before anything else, point your domain's DNS A record at the server — the
 SSL certificate step validates the domain over HTTP, so it should resolve to
-this server before you install (see the DNS and Cloudflare notes in
-[Hetzner Cloud with Docker](./hetzner.md#hetzner-cloud-with-docker)).
+this server before you install. Any DNS provider works. If you happen to
+use Cloudflare for DNS, either create the record as "DNS only" (grey cloud)
+or set the zone's SSL/TLS mode to "Full (strict)"; see
+[Troubleshooting](./troubleshooting.md#redirect-loop-or-https-redirects-to-itself).
 
 On a fresh Ubuntu server, install Docker and git, then clone the repo to
 `/opt/mirlo`:

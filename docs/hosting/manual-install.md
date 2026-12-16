@@ -10,7 +10,7 @@ Docker deployment is the simplest approach and ensures consistency across enviro
 
 ## 1. Initial Setup
 
-> Set up your server however you would normally host. See the instructions in [Hetzner Cloud with Docker](./hetzner.md#hetzner-cloud-with-docker) for specific instructions on a basic installation server.
+> Set up your server however you would normally host, with any provider. For one worked example, see [Hetzner Cloud with Docker](./hetzner.md#hetzner-cloud-with-docker).
 
 Connect to your VPS and create a deployment directory:
 
@@ -139,8 +139,8 @@ STRIPE_WEBHOOK_CONNECT_SIGNING_SECRET=
 
 For a production server, use the production compose file — the default
 `docker-compose.yml` publishes PostgreSQL and Redis on host ports, which on
-most VPSes means exposing them to the internet (see
-[Hetzner Firewall](./hetzner.md#hetzner-firewall-and-backup)). Add this to
+most VPSes means exposing them to the internet (put a firewall in front;
+see the [Hetzner Firewall](./hetzner.md#hetzner-firewall-and-backup) example). Add this to
 `.env` so every plain `docker compose` command picks it up:
 
 ```dotenv
@@ -172,8 +172,8 @@ silently dropped, and otherwise they go to MailHog, which production only
 runs if you add `mailhog` to `COMPOSE_PROFILES` in `.env` (e.g.
 `COMPOSE_PROFILES=garage,mailhog`). Its inbox is then at
 `http://localhost:8025` on the server (see
-[Hetzner Firewall](./hetzner.md#hetzner-firewall-and-backup) for how to reach it
-over SSH).
+the [Hetzner Firewall](./hetzner.md#hetzner-firewall-and-backup) example for
+how to reach it over SSH).
 
 ## 5. Initialize Database
 
