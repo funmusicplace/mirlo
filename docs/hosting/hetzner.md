@@ -142,8 +142,8 @@ the domain you point it at.
 
 The bundled Garage store is fine to start with. For production, Hetzner's
 Object Storage reduces costs. Mirlo creates its own buckets on first use
-(named `mirlo-audio`, `mirlo-images`, `mirlo-downloads`, or prefixed per your
-`bucketNames` setting — see
+(named `mirlo-audio`, `mirlo-images`, `mirlo-downloads`, or prefixed with
+`S3_BUCKET_PREFIX` — see
 [docs/hosting/object-storage.md](object-storage.md)), including the
 public-read and CORS policies each bucket needs (providers create buckets
 private with no CORS by default) — so there's no bucket to create or

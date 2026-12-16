@@ -17,11 +17,6 @@ import {
   SettingsType,
 } from "../../../utils/settings";
 import { validateSplashCustomization } from "../../../utils/splashScreen";
-import {
-  setBucketConfig,
-  ensureAllBucketsExist,
-  isBucketConfig,
-} from "../../../utils/storage";
 import { refreshStripeClient, stripeKeyMode } from "../../../utils/stripe";
 import { isTrustLevelNames } from "../../../utils/trustLevel";
 
@@ -74,19 +69,12 @@ export default function () {
       isClosedToPublicArtistSignup,
       showQueueDashboard,
       cdnUrl,
-      bucketNames,
       headingFontId,
       bodyFontId,
     } = req.body;
     try {
       await assertFontIdExists(headingFontId);
       await assertFontIdExists(bodyFontId);
-      if (bucketNames !== undefined && !isBucketConfig(bucketNames)) {
-        throw new AppError({
-          httpCode: 400,
-          description: "Invalid bucket names",
-        });
-      }
       if (
         settings?.trustLevelNames !== undefined &&
         !isTrustLevelNames(settings.trustLevelNames)
@@ -259,7 +247,6 @@ export default function () {
           }),
           showQueueDashboard,
           cdnUrl,
-          ...(bucketNames !== undefined && { bucketNames }),
           headingFontId,
           bodyFontId,
         },
@@ -278,7 +265,6 @@ export default function () {
           isClosedToPublicArtistSignup,
           showQueueDashboard,
           cdnUrl,
-          bucketNames,
           headingFontId,
           bodyFontId,
           defconLevel:
@@ -292,13 +278,6 @@ export default function () {
       }
       setCdnUrl(cdnUrl ?? undefined);
       await refreshStripeClient();
-      if (bucketNames !== undefined) {
-        setBucketConfig(bucketNames);
-        ensureAllBucketsExist().catch((e) => {
-          logger.error("Failed to create storage buckets after settings save");
-          logger.error(e);
-        });
-      }
       clearPageCache();
       const refreshedSettings = await getSiteSettings();
       return res

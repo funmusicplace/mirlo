@@ -21,28 +21,6 @@ describe("admin/settings", () => {
     }
   });
 
-  // Reset server-side _bucketConfig after any test that may have changed it
-  // via POST /admin/settings. clearTables() wipes the DB but the in-memory
-  // _bucketConfig on the API server persists and would affect later test files.
-  afterEach(async () => {
-    try {
-      const { accessToken } = await createUser({
-        email: "settings-reset@test.com",
-        isAdmin: true,
-      });
-      await requestApp
-        .post("admin/settings")
-        .set("Cookie", [`jwt=${accessToken}`])
-        .set("Accept", "application/json")
-        .send({
-          bucketNames: { prefix: "" },
-          settings: { platformPercent: 7 },
-        });
-    } catch (e) {
-      // best-effort reset; don't fail the test suite if this errors
-    }
-  });
-
   describe("GET", () => {
     it("should return 401 without auth", async () => {
       const response = await requestApp
@@ -1078,10 +1056,16 @@ describe("admin/settings", () => {
       assert.equal(stored.instanceCustomization.supportEmail, "");
     });
 
-    it("should save bucketNames: { prefix: 'foo-' } to DB and return it in response", async () => {
+    it("ignores bucketNames, which is set with S3_BUCKET_PREFIX", async () => {
       const { accessToken } = await createUser({
         email: "admin@test.com",
         isAdmin: true,
+      });
+      await prisma.settings.create({
+        data: {
+          settings: { platformPercent: 7 },
+          bucketNames: { prefix: "keep-" },
+        },
       });
 
       const response = await requestApp
@@ -1094,25 +1078,8 @@ describe("admin/settings", () => {
         });
 
       assert.equal(response.statusCode, 200);
-      assert.equal(response.body.result.bucketNames.prefix, "foo-");
-
       const row = await prisma.settings.findFirst();
-      assert.deepEqual(row?.bucketNames, { prefix: "foo-" });
-    });
-
-    it("should reject bucketNames: null", async () => {
-      const { accessToken } = await createUser({
-        email: "admin@test.com",
-        isAdmin: true,
-      });
-
-      const response = await requestApp
-        .post("admin/settings")
-        .set("Cookie", [`jwt=${accessToken}`])
-        .set("Accept", "application/json")
-        .send({ bucketNames: null, settings: { platformPercent: 7 } });
-
-      assert.equal(response.statusCode, 400);
+      assert.deepEqual(row?.bucketNames, { prefix: "keep-" });
     });
 
     it("should save trust level names", async () => {
@@ -1168,31 +1135,6 @@ describe("admin/settings", () => {
 
       const row = await prisma.settings.findFirst();
       assert.deepEqual(row?.settings.trustLevelNames, ["Newcomer"]);
-    });
-
-    it("should not update bucketNames when omitted from request", async () => {
-      const { accessToken } = await createUser({
-        email: "admin@test.com",
-        isAdmin: true,
-      });
-
-      await requestApp
-        .post("admin/settings")
-        .set("Cookie", [`jwt=${accessToken}`])
-        .set("Accept", "application/json")
-        .send({
-          bucketNames: { prefix: "keep-" },
-          settings: { platformPercent: 7 },
-        });
-
-      await requestApp
-        .post("admin/settings")
-        .set("Cookie", [`jwt=${accessToken}`])
-        .set("Accept", "application/json")
-        .send({ settings: { platformPercent: 7 } });
-
-      const row = await prisma.settings.findFirst();
-      assert.deepEqual(row?.bucketNames, { prefix: "keep-" });
     });
 
     it("saves the title and text fonts and clears them with null", async () => {

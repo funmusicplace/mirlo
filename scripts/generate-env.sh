@@ -13,7 +13,7 @@
 # Hetzner Object Storage, etc.) to skip the bundled Garage store and use them
 # instead:
 #   S3_ACCESS_KEY_ID=... S3_SECRET_ACCESS_KEY=... S3_REGION=... S3_ENDPOINT=... \
-#     bash scripts/generate-env.sh
+#     S3_BUCKET_PREFIX=... bash scripts/generate-env.sh
 
 set -euo pipefail
 
@@ -119,6 +119,7 @@ sed -E \
   -e "s|^S3_REGION=.*|S3_REGION=${S3_REGION:-us-east-1}|" \
   -e "s|^S3_ACCESS_KEY_ID=.*|S3_ACCESS_KEY_ID=${S3_ACCESS_KEY_ID}|" \
   -e "s|^S3_SECRET_ACCESS_KEY=.*|S3_SECRET_ACCESS_KEY=${S3_SECRET_ACCESS_KEY:-}|" \
+  -e "s|^S3_BUCKET_PREFIX=.*|S3_BUCKET_PREFIX=${S3_BUCKET_PREFIX:-}|" \
   -e "s|^GARAGE_ADMIN_TOKEN=.*|GARAGE_ADMIN_TOKEN=${GARAGE_ADMIN_TOKEN}|" \
   -e "s|^S3_PUBLIC_ENDPOINT=.*|S3_PUBLIC_ENDPOINT=${S3_PUBLIC_ENDPOINT_VALUE}|" \
   -e "s|^SERVE_IMAGES_FROM_API=.*|SERVE_IMAGES_FROM_API=${SERVE_IMAGES_FROM_API_VALUE}|" \

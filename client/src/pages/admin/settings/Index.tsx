@@ -12,7 +12,6 @@ import SettingsActionsBar from "components/Admin/settings/SettingsActionsBar";
 import { FormSettings } from "components/Admin/settings/settingsForm";
 import SettingsSection from "components/Admin/settings/SettingsSection";
 import SettingsSectionNav from "components/Admin/settings/SettingsSectionNav";
-import StorageSection from "components/Admin/settings/StorageSection";
 import StripeSection from "components/Admin/settings/StripeSection";
 import TrustLevelsSection from "components/Admin/settings/TrustLevelsSection";
 import useAdminSettingsForm from "components/Admin/settings/useAdminSettingsForm";
@@ -123,8 +122,6 @@ const Index = () => {
               />
 
               <EmailProviderSection />
-
-              <StorageSection />
 
               <PoliciesSection />
 

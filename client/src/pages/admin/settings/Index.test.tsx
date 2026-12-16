@@ -203,28 +203,7 @@ describe("Settings", () => {
           settings: expect.objectContaining({
             platformPercent: 10,
           }),
-          bucketNames: { prefix: "" },
         })
-      );
-    });
-  });
-
-  test("sends the bucket prefix", async () => {
-    renderSettings();
-
-    await waitFor(() => screen.getByDisplayValue("10"));
-
-    await userEvent.type(
-      document.getElementById("input-bucket-prefix") as HTMLInputElement,
-      "staging-"
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: /save/i }));
-
-    await waitFor(() => {
-      expect(api.post).toHaveBeenCalledWith(
-        "admin/settings",
-        expect.objectContaining({ bucketNames: { prefix: "staging-" } })
       );
     });
   });
@@ -470,7 +449,6 @@ describe("Settings", () => {
     expect(screen.getByText("generalSettings")).toBeInTheDocument();
     expect(screen.getByText("stripeSettings")).toBeInTheDocument();
     expect(screen.getByText("emailSettings")).toBeInTheDocument();
-    expect(screen.getByText("storage")).toBeInTheDocument();
     expect(screen.getByText("trustLevels")).toBeInTheDocument();
     expect(screen.getByText("security")).toBeInTheDocument();
   });
