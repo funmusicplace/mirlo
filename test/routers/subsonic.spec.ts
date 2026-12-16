@@ -61,6 +61,7 @@ const setup = async () => {
   const { user: buyer } = await createUser({ email: "buyer@test.com" });
   const { user: seller } = await createUser({ email: "seller@test.com" });
   const profile = await createProfile(seller.id, { name: "Test artist" });
+  await createProfile(buyer.id, { type: "LISTENER", urlSlug: "buyer" });
   const credential = await createSubsonicCredential(buyer.id);
   return { buyer, seller, profile, credential };
 };
@@ -333,11 +334,12 @@ describe("subsonic", () => {
 
     it("tells which username a token belongs to", async () => {
       const { user, token } = await setupToken("subsonic");
+      await createProfile(user.id, { type: "LISTENER", urlSlug: "listener" });
 
       const response = await callWithToken("tokenInfo", token);
 
       assert.equal(envelope(response).status, "ok");
-      assert.equal(envelope(response).tokenInfo.username, `mirlo-${user.id}`);
+      assert.equal(envelope(response).tokenInfo.username, "listener");
     });
 
     it("refuses a token without the subsonic or api scope with 50", async () => {
@@ -368,10 +370,10 @@ describe("subsonic", () => {
     });
 
     it("refuses a token sent together with a username with 43", async () => {
-      const { user, token } = await setupToken("subsonic");
+      const { token } = await setupToken("subsonic");
 
       const response = await callWithToken("ping", token, {
-        u: `mirlo-${user.id}`,
+        u: "listener",
       });
 
       assert.equal(envelope(response).status, "failed");

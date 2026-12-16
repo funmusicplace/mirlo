@@ -63,6 +63,10 @@ vi.mock("state/SnackbarContext", () => ({ useSnackbar: () => vi.fn() }));
 vi.mock("utils/useConfirm", () => ({ useConfirm: () => ({ ask: vi.fn() }) }));
 vi.mock("queries", () => ({
   useProfileMutation: () => ({ mutateAsync: vi.fn() }),
+  queryListenerProfile: () => ({
+    queryKey: ["fetchListenerProfile"],
+    queryFn: () => Promise.resolve(null),
+  }),
 }));
 vi.mock("components/Admin/Security/OwnSecondFactors", () => ({
   default: () => <p>own second factors</p>,

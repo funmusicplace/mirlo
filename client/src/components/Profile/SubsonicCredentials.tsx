@@ -1,13 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import Button from "components/common/Button";
 import CopyButton from "components/common/CopyButton";
+import Modal from "components/common/Modal";
 import SettingsSection from "components/common/SettingsSection";
+import ListenerSlugForm from "components/ProfileSetup/ListenerSlugForm";
+import { queryListenerProfile } from "queries";
 import { useInstanceSettings } from "queries/instanceSettings";
 import {
   querySubsonicCredential,
   useCreateSubsonicCredentialMutation,
   useDeleteSubsonicCredentialMutation,
 } from "queries/subsonic";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import useErrorHandler from "services/useErrorHandler";
 import { useAuthContext } from "state/AuthContext";
@@ -33,11 +37,16 @@ const CredentialRow: React.FC<{
   </div>
 );
 
-const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
+const SubsonicCredentials: React.FC<{ userId: number; userName?: string }> = ({
+  userId,
+  userName,
+}) => {
   const { t } = useTranslation("translation", { keyPrefix: "profile" });
   const errorHandler = useErrorHandler();
   const { ask } = useConfirm();
+  const [isPickingSlug, setIsPickingSlug] = React.useState(false);
   const { data: credential } = useQuery(querySubsonicCredential(userId));
+  const { data: listenerProfile } = useQuery(queryListenerProfile());
   const { mutate: generate, isPending: isGenerating } =
     useCreateSubsonicCredentialMutation(userId);
   const { mutate: revoke, isPending: isRevoking } =
@@ -50,6 +59,15 @@ const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
     if (credential && !(await ask(t("subsonicRegenerateConfirm")))) {
       return;
     }
+    if (!listenerProfile) {
+      setIsPickingSlug(true);
+      return;
+    }
+    generate(undefined, options);
+  };
+
+  const onListenerProfileCreated = () => {
+    setIsPickingSlug(false);
     generate(undefined, options);
   };
 
@@ -59,7 +77,7 @@ const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
     }
   };
 
-  if (credential === undefined) {
+  if (credential === undefined || listenerProfile === undefined) {
     return null;
   }
 
@@ -109,6 +127,22 @@ const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
           </Button>
         )}
       </div>
+      <Modal
+        open={isPickingSlug}
+        onClose={() => setIsPickingSlug(false)}
+        title={t("subsonicPickSlugTitle")}
+        size="small"
+      >
+        <ListenerSlugForm
+          id="subsonic-listener-slug"
+          label={t("subsonicSlugLabel")}
+          submitLabel={t("subsonicGenerate")}
+          currentName={userName}
+          onCreated={onListenerProfileCreated}
+        >
+          <p className="m-0">{t("subsonicPickSlugIntro")}</p>
+        </ListenerSlugForm>
+      </Modal>
     </SettingsSection>
   );
 };
@@ -116,7 +150,9 @@ const SubsonicCredentials: React.FC<{ userId: number }> = ({ userId }) => {
 const SubsonicCredentialsForUser: React.FC = () => {
   const { user } = useAuthContext();
   const { subsonic } = useInstanceSettings();
-  return user && subsonic ? <SubsonicCredentials userId={user.id} /> : null;
+  return user && subsonic ? (
+    <SubsonicCredentials userId={user.id} userName={user.name} />
+  ) : null;
 };
 
 export default SubsonicCredentialsForUser;
