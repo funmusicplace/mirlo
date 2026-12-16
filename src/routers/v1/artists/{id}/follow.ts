@@ -27,10 +27,7 @@ export default function () {
     POST: [
       confirmProfileIdExists,
       userOrAppLoggedInWithoutRedirect,
-      requireSpamChallenge({
-        skip: (req) => Boolean(req.user),
-        skipIfNoSecret: true,
-      }),
+      requireSpamChallenge({ skip: (req) => Boolean(req.user) }),
       POST,
     ],
     PUT: [confirmProfileIdExists, userAuthenticated, PUT],
