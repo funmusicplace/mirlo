@@ -17,7 +17,6 @@ export interface FormSettings {
   cloudflareTurnstileSecretConfigured?: boolean;
   cloudflareTurnstileSiteKey?: string;
   defconLevel?: number;
-  bucketPrefix?: string;
   trustLevelNames?: string[];
   pendingLogo?: File | null;
   pendingMobileLogo?: File | null;
@@ -72,7 +71,6 @@ export const SETTINGS_SECTIONS = [
   { id: "settings-featured-artists", labelKey: "sectionFeaturedArtists" },
   { id: "settings-stripe", labelKey: "sectionStripe" },
   { id: "settings-email", labelKey: "sectionEmail" },
-  { id: "settings-storage", labelKey: "sectionStorage" },
   { id: "settings-policies", labelKey: "sectionPolicies" },
   { id: "settings-trust-levels", labelKey: "sectionTrustLevels" },
   { id: "settings-security", labelKey: "sectionSecurity" },
@@ -110,7 +108,6 @@ export const settingsToForm = (
     ...settings.settings?.emailProvider,
     fromEmail: settings.settings?.emailProvider?.fromEmail ?? "",
   },
-  bucketPrefix: settings.bucketNames?.prefix ?? "",
   cloudflareTurnstileSecret: "",
   cloudflareTurnstileSecretConfigured:
     settings.settings?.cloudflareTurnstileSecretConfigured,
@@ -158,7 +155,6 @@ export const formToSettingsPayload = (
   cdnUrl: data.cdnUrl,
   headingFontId: fontIdPayload(data, "headingFontId"),
   bodyFontId: fontIdPayload(data, "bodyFontId"),
-  bucketNames: { prefix: data.bucketPrefix ?? "" },
   terms: data.terms,
   showQueueDashboard: data.showQueueDashboard,
   isClosedToPublicArtistSignup: data.isClosedToPublicArtistSignup,

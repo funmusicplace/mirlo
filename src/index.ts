@@ -55,7 +55,11 @@ import {
 } from "./utils/requestLogging";
 import { securityHeaders } from "./utils/securityHeaders";
 import { getSiteSettings } from "./utils/settings";
-import { setBucketConfig, ensureAllBucketsExist } from "./utils/storage";
+import {
+  setBucketConfig,
+  ensureAllBucketsExist,
+  resolveBucketConfig,
+} from "./utils/storage";
 import { refreshStripeClient } from "./utils/stripe";
 import { syncStripeConnectWebhookOnBoot } from "./utils/stripe/webhooks";
 import { subsonicEnabled } from "./utils/subsonicCredentials";
@@ -372,7 +376,7 @@ app.listen(process.env.PORT, async () => {
   setCdnUrl(settings.cdnUrl ?? undefined);
   await refreshStripeClient();
   syncStripeConnectWebhookOnBoot();
-  setBucketConfig(settings.bucketNames);
+  setBucketConfig(resolveBucketConfig(settings.bucketNames));
   ensureAllBucketsExist().catch((e) => {
     logger.error("Failed to eagerly create storage buckets on boot");
     logger.error(e);

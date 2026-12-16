@@ -12,12 +12,19 @@ object key to use.
 ## Buckets
 
 Mirlo uses three buckets: `mirlo-audio`, `mirlo-images` and
-`mirlo-downloads`. An optional prefix, set in the admin settings UI (the
-`bucketNames` value in the `Settings` table), is prepended to each name, so an
-instance configured with `{ "prefix": "myinstance-" }` uses the buckets
+`mirlo-downloads`. An optional prefix, set with `S3_BUCKET_PREFIX` in `.env`,
+is prepended to each name, so `S3_BUCKET_PREFIX=myinstance-` gives the buckets
 `myinstance-mirlo-audio`, `myinstance-mirlo-images` and
 `myinstance-mirlo-downloads`. This matters for providers like Backblaze where
-bucket names are globally unique.
+bucket names are globally unique. `install.sh` asks for it when you choose an
+external storage service.
+
+Set the prefix before the first start. Bucket names aren't stored with the
+files, so changing it later points Mirlo at new, empty buckets: copy the
+objects to the new buckets (e.g. with `rclone`) before restarting with the new
+prefix. Instances that set a prefix in the admin settings before
+`S3_BUCKET_PREFIX` existed keep using it (the `bucketNames` value in the
+`Settings` table) until `S3_BUCKET_PREFIX` is set, which takes precedence.
 
 ### `mirlo-audio`
 

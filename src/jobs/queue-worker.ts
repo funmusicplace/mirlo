@@ -10,7 +10,11 @@ import yargs from "yargs";
 import { runPendingDataMigrations } from "../dataMigrations";
 import { QUEUE_CONNECTION } from "../queues/createQueue";
 import { getSiteSettings } from "../utils/settings";
-import { setBucketConfig, ensureAllBucketsExist } from "../utils/storage";
+import {
+  setBucketConfig,
+  ensureAllBucketsExist,
+  resolveBucketConfig,
+} from "../utils/storage";
 
 import coordinateCatalogExportJob, {
   onCoordinateCatalogExportFailed,
@@ -55,14 +59,6 @@ const LONG_LOCK = {
   lockRenewTime: 5 * 60 * 1000,
 };
 
-// change bucket config at runtime
-const withFreshBucketConfig =
-  (processor: (job: Job) => Promise<any>) => async (job: Job) => {
-    const settings = await getSiteSettings();
-    setBucketConfig(settings.bucketNames);
-    return processor(job);
-  };
-
 const formatMb = (bytes: number) => `${Math.round(bytes / 1024 / 1024)}MB`;
 
 // Memory logging for queues.
@@ -96,7 +92,7 @@ function createWorkerWithLogging(
 ): Worker {
   const worker = new Worker(
     queueName,
-    withMemoryLogging(queueName, withFreshBucketConfig(processor)),
+    withMemoryLogging(queueName, processor),
     { ...QUEUE_CONNECTION, ...options }
   );
   workers.push(worker);
@@ -153,7 +149,7 @@ yargs
       logger.error(`Unhandled promise rejection: ${reason}`);
     });
     const settings = await getSiteSettingsWhenReady();
-    setBucketConfig(settings.bucketNames);
+    setBucketConfig(resolveBucketConfig(settings.bucketNames));
     ensureAllBucketsExist().catch((e) => {
       logger.error("Failed to eagerly create storage buckets on boot");
       logger.error(e);

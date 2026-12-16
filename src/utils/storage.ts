@@ -41,11 +41,6 @@ export const rootImagePrefix = "";
 export type BucketConfig = { prefix: string };
 export const DEFAULT_BUCKET_CONFIG: BucketConfig = { prefix: "" };
 
-export const isBucketConfig = (value: unknown): value is BucketConfig =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as BucketConfig).prefix === "string";
-
 // Per-image-type routing table.
 // prefix: key prefix within the images bucket (empty for the generic
 //         "image" type, which sits at the bucket root).
@@ -104,10 +99,26 @@ export const readStorageConfig = (env: NodeJS.ProcessEnv) => {
       secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? "",
     },
     serveImagesFromApi: env.SERVE_IMAGES_FROM_API === "true",
+    bucketPrefix: env.S3_BUCKET_PREFIX || undefined,
   };
 };
 
 const storageConfig = readStorageConfig(process.env);
+
+export const resolveBucketConfig = (
+  saved: BucketConfig,
+  envPrefix = storageConfig.bucketPrefix
+): BucketConfig => {
+  if (envPrefix === undefined) {
+    return saved;
+  }
+  if (saved.prefix && saved.prefix !== envPrefix) {
+    logger.warn(
+      `storage: S3_BUCKET_PREFIX "${envPrefix}" overrides the bucket prefix "${saved.prefix}" saved in settings`
+    );
+  }
+  return { prefix: envPrefix };
+};
 
 export const S3_ENDPOINT = storageConfig.endpoint;
 export const serveImagesFromApi = storageConfig.serveImagesFromApi;

@@ -31,11 +31,6 @@ const setup = async (mimeType: string, contents: Buffer) => {
     email: "admin@testcom",
     isAdmin: true,
   });
-  await requestApp
-    .post("admin/settings")
-    .set("Cookie", [`jwt=${adminToken}`])
-    .send({ bucketNames: { prefix: "" }, settings: { platformPercent: 7 } });
-
   const { user, accessToken } = await createUser({ email: "test@testcom" });
   const artist = await createArtist(user.id);
   const merch = await createMerch(artist.id);

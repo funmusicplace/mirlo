@@ -96,6 +96,9 @@ REDIS_PASSWORD=secure-redis-password
 # and fill in its endpoint, region and keys, e.g.
 #   S3_ENDPOINT=https://s3.us-east-005.backblazeb2.com
 #   S3_REGION=us-east-005
+#   S3_BUCKET_PREFIX=myinstance-
+# Bucket names are unique across a provider, hence the prefix; set it before
+# the first start (see docs/hosting/object-storage.md).
 #
 # The values below use the bundled Garage store. Its key must be "GK" + 24 hex
 # chars and a 64 hex char secret (scripts/generate-env.sh makes a valid pair).

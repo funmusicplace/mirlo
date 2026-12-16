@@ -27,6 +27,7 @@
 # pass credentials up front (also skips the prompt):
 #   S3_ACCESS_KEY_ID=... S3_SECRET_ACCESS_KEY=... \
 #   S3_REGION=fsn1 S3_ENDPOINT=https://fsn1.your-objectstorage.com \
+#   S3_BUCKET_PREFIX=myinstance- \
 #   MIRLO_DOMAIN=https://mirlo.example.com \
 #   ADMIN_EMAIL=you@example.com ADMIN_PASSWORD=... bash scripts/install.sh
 #
@@ -159,6 +160,9 @@ if [ ! -f .env ] && [ -z "${S3_ACCESS_KEY_ID:-}" ]; then
       echo ""
       read -p "S3 region (e.g. fsn1, nbg1, hel1 for Hetzner): " S3_REGION
       read -p "S3 endpoint (e.g. https://fsn1.your-objectstorage.com): " S3_ENDPOINT
+      echo "Bucket names must be unique across your provider, so a prefix"
+      echo "like \"myinstance-\" gives buckets like myinstance-mirlo-audio."
+      read -p "Bucket name prefix (optional, can't be changed later): " S3_BUCKET_PREFIX
       ;;
   esac
 fi
@@ -177,6 +181,7 @@ else
     S3_SECRET_ACCESS_KEY="${S3_SECRET_ACCESS_KEY:-}" \
     S3_REGION="${S3_REGION:-}" \
     S3_ENDPOINT="${S3_ENDPOINT:-}" \
+    S3_BUCKET_PREFIX="${S3_BUCKET_PREFIX:-}" \
     bash scripts/generate-env.sh
 fi
 
