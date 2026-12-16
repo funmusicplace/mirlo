@@ -46,7 +46,7 @@ const fediverseHandlers = [
     HttpResponse.json({ results: [] })
   ),
   http.get("*/v1/artists/:artistId/purchaseCatalogue", () =>
-    HttpResponse.json({ result: { price: 2400 } })
+    HttpResponse.json({ result: { price: 2400, releaseCount: 4 } })
   ),
   http.get("*/v1/artists/:artistSlug", () =>
     HttpResponse.json({ result: OPEN_WEB_ARTIST })

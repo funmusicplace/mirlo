@@ -501,7 +501,7 @@ export const publicArtistHandlers = (artist: Artist | (() => Artist)) => {
       HttpResponse.json({ results: [] })
     ),
     http.get("*/v1/artists/:artistId/purchaseCatalogue", () =>
-      HttpResponse.json({ result: { price: null } })
+      HttpResponse.json({ result: { price: null, releaseCount: 0 } })
     ),
     http.get("*/v1/settings/instanceArtist", () =>
       HttpResponse.json({ result: null })

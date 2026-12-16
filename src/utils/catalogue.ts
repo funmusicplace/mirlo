@@ -1,22 +1,35 @@
 import prisma from "@mirlo/prisma";
+import { Prisma } from "@mirlo/prisma/client";
 
 import { trackGroupArtistsInclude } from "./releaseArtists";
+
+const cataloguePurchasableWhere = (profile: {
+  id: number;
+  userId: number;
+}): Prisma.TrackGroupWhereInput => ({
+  profileId: profile.id,
+  OR: [{ paymentToUserId: null }, { paymentToUserId: profile.userId }],
+  releaseDate: { lte: new Date() },
+  isHiddenTrackGroupForSongDrafts: false,
+  publishedAt: { lte: new Date() },
+  isGettable: true,
+  adminEnabled: true,
+  isPublic: true,
+});
+
+export const countCataloguePurchasableTrackGroups = async (profile: {
+  id: number;
+  userId: number;
+}) => {
+  return prisma.trackGroup.count({ where: cataloguePurchasableWhere(profile) });
+};
 
 export const findCataloguePurchasableTrackGroups = async (profile: {
   id: number;
   userId: number;
 }) => {
   return prisma.trackGroup.findMany({
-    where: {
-      profileId: profile.id,
-      OR: [{ paymentToUserId: null }, { paymentToUserId: profile.userId }],
-      releaseDate: { lte: new Date() },
-      isHiddenTrackGroupForSongDrafts: false,
-      publishedAt: { lte: new Date() },
-      isGettable: true,
-      adminEnabled: true,
-      isPublic: true,
-    },
+    where: cataloguePurchasableWhere(profile),
     include: {
       profile: true,
       trackGroupArtists: trackGroupArtistsInclude,

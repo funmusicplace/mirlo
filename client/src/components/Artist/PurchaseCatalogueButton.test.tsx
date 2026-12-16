@@ -42,22 +42,30 @@ import PurchaseCatalogueButton from "./PurchaseCatalogueButton";
 function makeArtist(overrides: Partial<{ user: { currency?: string } }> = {}) {
   return {
     id: 1,
+    userId: 7,
     urlSlug: "test-artist",
     user: { currency: "usd" },
     ...overrides,
   } as Artist;
 }
 
-function mockCataloguePriceFetch(price: number | null) {
+function mockCataloguePriceFetch(
+  price: number | null,
+  { releaseCount = 3, chargesEnabled = true } = {}
+) {
   mockJsonFetch([
-    { matcher: "/purchaseCatalogue", body: { result: { price } } },
+    {
+      matcher: "/purchaseCatalogue",
+      body: { result: { price, releaseCount } },
+    },
+    {
+      matcher: "/stripe/checkAccountStatus",
+      body: { result: { chargesEnabled } },
+    },
   ]);
 }
 
-function createWrapper() {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
+function createWrapper(queryClient: QueryClient) {
   return ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter>{children}</MemoryRouter>
@@ -66,8 +74,19 @@ function createWrapper() {
 }
 
 function renderButton(artist = makeArtist()) {
-  return render(<PurchaseCatalogueButton artist={artist} />, {
-    wrapper: createWrapper(),
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const result = render(<PurchaseCatalogueButton artist={artist} />, {
+    wrapper: createWrapper(queryClient),
+  });
+  return { ...result, queryClient };
+}
+
+async function waitForQueriesToSettle(queryClient: QueryClient) {
+  await waitFor(() => {
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(queryClient.isFetching()).toBe(0);
   });
 }
 
@@ -84,6 +103,20 @@ describe("PurchaseCatalogueButton", () => {
     await waitFor(() => {
       expect(container).toBeEmptyDOMElement();
     });
+  });
+
+  test("renders nothing when the catalogue holds a single release", async () => {
+    mockCataloguePriceFetch(1500, { releaseCount: 1 });
+    const { container, queryClient } = renderButton();
+    await waitForQueriesToSettle(queryClient);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  test("renders nothing when the artist can't receive payments", async () => {
+    mockCataloguePriceFetch(1500, { chargesEnabled: false });
+    const { container, queryClient } = renderButton();
+    await waitForQueriesToSettle(queryClient);
+    expect(container).toBeEmptyDOMElement();
   });
 
   test("purchases at the floor price for a logged-in buyer", async () => {
