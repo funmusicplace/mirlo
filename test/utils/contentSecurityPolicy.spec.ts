@@ -52,6 +52,7 @@ describe("contentSecurityPolicy", () => {
         S3_PUBLIC_ENDPOINT: "https://s3.example/bucket",
         VITE_UMAMI_WEBSITE_ID: "abc",
         VITE_UMAMI_SRC: "https://stats.example/script.js",
+        VITE_TRANSIFEX_TOKEN: "token",
       },
       ["'sha256-abc'"]
     );
@@ -73,6 +74,8 @@ describe("contentSecurityPolicy", () => {
       "https://api.stripe.com",
       "https://maps.googleapis.com",
       "https://stats.example",
+      "https://cds.svc.transifex.net",
+      "https://cds.static.transifex.net",
     ]);
     assert.deepEqual(directives["frame-src"], ["'self'", "https:"]);
     assert.deepEqual(directives["object-src"], ["'none'"]);
@@ -110,5 +113,32 @@ describe("contentSecurityPolicy", () => {
     assert.ok(policy.startsWith("default-src 'self';script-src 'self'"));
     assert.ok(policy.includes("object-src 'none'"));
     assert.ok(policy.endsWith("report-uri /v1/cspReports"));
+  });
+
+  it("adds a fresh nonce to script-src on every response", async () => {
+    const app = express();
+    app.use(reportOnlyContentSecurityPolicy);
+    app.use((_req, res) => {
+      res.send("ok");
+    });
+
+    const nonceOf = (policy: string) =>
+      policy
+        .split(";")
+        .find((directive) => directive.startsWith("script-src "))
+        ?.match(/'nonce-([A-Za-z0-9+/=]{24})'/)?.[1];
+
+    const first = await request(app).get("/");
+    const second = await request(app).get("/");
+    const firstNonce = nonceOf(
+      first.headers["content-security-policy-report-only"]
+    );
+    const secondNonce = nonceOf(
+      second.headers["content-security-policy-report-only"]
+    );
+
+    assert.ok(firstNonce);
+    assert.ok(secondNonce);
+    assert.notEqual(firstNonce, secondNonce);
   });
 });
