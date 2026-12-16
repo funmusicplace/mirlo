@@ -159,6 +159,27 @@ describe("admin/settings/logo/{kind}", () => {
       assert.notEqual(settings.logoId, settings.mobileLogoId);
     });
 
+    it("stores a favicon separately from the logos", async () => {
+      const accessToken = await createAdmin();
+      await uploadLogo(accessToken, Buffer.from(SVG_LOGO), "main.svg");
+
+      const response = await uploadLogo(
+        accessToken,
+        Buffer.from(SVG_LOGO.replace("0 0 120 40", "0 0 32 32")),
+        "favicon.svg",
+        "favicon"
+      );
+
+      assert.equal(response.statusCode, 200);
+      const { logo, mobileLogo, favicon } = response.body.result;
+      assert.equal(logo.width, 120);
+      assert.equal(mobileLogo, null);
+      assert.equal(favicon.width, 32);
+      const settings = await prisma.settings.findFirstOrThrow();
+      assert.ok(settings.faviconId);
+      assert.notEqual(settings.logoId, settings.faviconId);
+    });
+
     it("refuses an unknown logo kind", async () => {
       const accessToken = await createAdmin();
 
@@ -166,7 +187,7 @@ describe("admin/settings/logo/{kind}", () => {
         accessToken,
         Buffer.from(SVG_LOGO),
         "logo.svg",
-        "favicon"
+        "banner"
       );
 
       assert.equal(response.statusCode, 400);

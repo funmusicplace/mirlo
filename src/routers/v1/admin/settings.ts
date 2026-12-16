@@ -108,8 +108,7 @@ export default function () {
       const storedSettings =
         (existingSettings.settings as Record<string, unknown> | null) ?? {};
       const storedCustomization = storedSettings.instanceCustomization as
-        | { title?: string; contactEmail?: unknown }
-        | undefined;
+        { title?: string; contactEmail?: unknown } | undefined;
       const storedTitle = storedCustomization?.title?.trim();
       const hasStoredContactEmail =
         typeof storedCustomization?.contactEmail === "string" &&
@@ -179,8 +178,7 @@ export default function () {
         });
       }
       const existingStripe = storedSettings.stripe as
-        | Record<string, unknown>
-        | undefined;
+        Record<string, unknown> | undefined;
       const incomingStripeKey = (settings?.stripe?.key ?? "").trim();
       const incomingWebhookSecret = (
         settings?.stripe?.webhookConnectSigningSecret ?? ""
@@ -364,9 +362,7 @@ function maskSecrets(settings: object) {
   const s = settings as Record<string, unknown>;
   const settingsJson = s.settings as Record<string, unknown> | null | undefined;
   const stripeJson = settingsJson?.stripe as
-    | Record<string, unknown>
-    | null
-    | undefined;
+    Record<string, unknown> | null | undefined;
   const result = {
     ...s,
     stripe: undefined,
@@ -375,6 +371,7 @@ function maskSecrets(settings: object) {
     privateKey: undefined,
     logo: undefined,
     mobileLogo: undefined,
+    favicon: undefined,
     splashImage: undefined,
     headingFont: undefined,
     bodyFont: undefined,

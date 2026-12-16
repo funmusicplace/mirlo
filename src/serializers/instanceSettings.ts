@@ -40,6 +40,7 @@ export type InstanceSettings = {
   supportEmail: string | null;
   logo: SerializedInstanceLogo | null;
   mobileLogo: SerializedInstanceLogo | null;
+  favicon: SerializedInstanceLogo | null;
   tintLogo: boolean;
   showCustomSplash: boolean;
   splashImage: { sizes: Record<string, string> } | null;
@@ -98,6 +99,7 @@ export const serializeInstanceSettings = (
     supportEmail: resolveSupportEmail(settings),
     logo: serializeInstanceLogo(settings.logo),
     mobileLogo: serializeInstanceLogo(settings.mobileLogo),
+    favicon: serializeInstanceLogo(settings.favicon),
     tintLogo: customization?.tintLogo === true,
     showCustomSplash:
       customization?.showHeroOnHome === true &&

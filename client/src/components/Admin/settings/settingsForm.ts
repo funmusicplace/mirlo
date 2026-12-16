@@ -20,6 +20,7 @@ export interface FormSettings {
   trustLevelNames?: string[];
   pendingLogo?: File | null;
   pendingMobileLogo?: File | null;
+  pendingFavicon?: File | null;
   pendingSplashImage?: File | null;
   headingFontId?: string;
   bodyFontId?: string;
@@ -56,6 +57,18 @@ export const LOGO_FIELDS = {
     removeKey: undefined,
     savedCaptionKey: "instanceMobileLogoSavedCaption",
     pendingCaptionKey: "instanceMobileLogoPendingCaption",
+  },
+  favicon: {
+    name: "pendingFavicon",
+    savedKey: "favicon",
+    id: "instance-favicon",
+    labelKey: "instanceFavicon",
+    hintKey: "instanceFaviconHint",
+    uploadKey: "uploadInstanceFavicon",
+    replaceKey: "replaceInstanceFavicon",
+    removeKey: "removeInstanceFavicon",
+    savedCaptionKey: "instanceFaviconSavedCaption",
+    pendingCaptionKey: "instanceFaviconPendingCaption",
   },
 } as const;
 

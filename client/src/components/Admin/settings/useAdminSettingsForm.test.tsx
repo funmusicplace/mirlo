@@ -175,6 +175,29 @@ describe("useAdminSettingsForm", () => {
     expect(api.delete).not.toHaveBeenCalledWith("admin/settings/logo/main");
   });
 
+  test("uploads and removes a pending favicon", async () => {
+    const { result } = await renderLoadedSettingsForm();
+    const file = new File(["x"], "favicon.png", { type: "image/png" });
+
+    await act(() =>
+      result.current.saveSettings({
+        ...result.current.methods.getValues(),
+        pendingFavicon: file,
+      })
+    );
+    await act(() =>
+      result.current.saveSettings({
+        ...result.current.methods.getValues(),
+        pendingFavicon: null,
+      })
+    );
+
+    expect(api.uploadFile).toHaveBeenCalledWith("admin/settings/logo/favicon", [
+      file,
+    ]);
+    expect(api.delete).toHaveBeenCalledWith("admin/settings/logo/favicon");
+  });
+
   test("keeps a logo that was saved before a later step failed out of the next save", async () => {
     vi.mocked(api.uploadFile)
       .mockResolvedValueOnce({ result: {} } as any)

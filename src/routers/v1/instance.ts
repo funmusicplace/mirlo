@@ -85,6 +85,14 @@ export default function () {
                     height: { type: "number" },
                   },
                 },
+                favicon: {
+                  type: "object",
+                  properties: {
+                    url: { type: "string" },
+                    width: { type: "number" },
+                    height: { type: "number" },
+                  },
+                },
                 tintLogo: { type: "boolean" },
                 showCustomSplash: { type: "boolean" },
                 splashImage: {

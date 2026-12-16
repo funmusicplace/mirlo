@@ -52,6 +52,7 @@ interface InstanceSettings {
   supportEmail?: string | null;
   logo?: InstanceLogo | null;
   mobileLogo?: InstanceLogo | null;
+  favicon?: InstanceLogo | null;
   tintLogo?: boolean;
   showCustomSplash?: boolean;
   splashImage?: { sizes: Record<string, string> } | null;

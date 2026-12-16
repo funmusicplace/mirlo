@@ -11,6 +11,7 @@ export interface SettingsType extends Partial<Settings> {
   bucketNames: BucketConfig;
   logo?: InstanceLogo | null;
   mobileLogo?: InstanceLogo | null;
+  favicon?: InstanceLogo | null;
   splashImage?: Image | null;
   headingFont?: FontWithFiles | null;
   bodyFont?: FontWithFiles | null;
@@ -19,6 +20,7 @@ export interface SettingsType extends Partial<Settings> {
 const SETTINGS_INCLUDE = {
   logo: true,
   mobileLogo: true,
+  favicon: true,
   splashImage: true,
   headingFont: { include: { files: true } },
   bodyFont: { include: { files: true } },
