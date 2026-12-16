@@ -2,16 +2,7 @@ import prisma from "@mirlo/prisma";
 import { Prisma } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 
-import {
-  chorusArtistUrl,
-  serializeSingleArtistIntoChorus,
-  serializeSingleDeletedArtistIntoChorus,
-} from "../../../../serializers/artist";
-import { serializeSingleDeletedTrackIntoChorus } from "../../../../serializers/track";
-import {
-  chorusReleaseUrl,
-  serializeSingleDeletedTrackGroupIntoChorus,
-} from "../../../../serializers/trackGroup";
+import { serializeSingleArtistIntoChorus } from "../../../../serializers/artist";
 import { federatedProfileAtSomePoint } from "../../../../utils/artist";
 import {
   listedProfileInclude,
@@ -214,30 +205,9 @@ export default function () {
 
       let deletedEntities: any = [];
       deletedEntities = deletedEntities
-        .concat(
-          deletedArtists.map((artist) =>
-            serializeSingleDeletedArtistIntoChorus(artist)
-          )
-        )
-        .concat(
-          deletedTrackGroups.map((trackGroup) =>
-            serializeSingleDeletedTrackGroupIntoChorus(
-              trackGroup,
-              chorusArtistUrl(trackGroup.profile)
-            )
-          )
-        )
-        .concat(
-          deletedTracks.map((track) =>
-            serializeSingleDeletedTrackIntoChorus(
-              track,
-              chorusReleaseUrl(
-                chorusArtistUrl(track.trackGroup.profile),
-                track.trackGroup
-              )
-            )
-          )
-        );
+        .concat(deletedArtists.map((artist) => String(artist.id)))
+        .concat(deletedTrackGroups.map((trackGroup) => String(trackGroup.id)))
+        .concat(deletedTracks.map((track) => String(track.id)));
 
       const instanceName = await getInstanceName();
 
@@ -270,7 +240,7 @@ export default function () {
         $items: artists.map((artist) =>
           serializeSingleArtistIntoChorus(artist, instanceName)
         ),
-        deleted: deletedEntities,
+        $deleted: deletedEntities,
       });
     } catch (e) {
       next(e);
