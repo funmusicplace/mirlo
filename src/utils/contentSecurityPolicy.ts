@@ -55,8 +55,8 @@ export const contentSecurityPolicyDirectives = (
     ? originOf(env.VITE_UMAMI_SRC ?? "https://stats.mirlo.space/script.js")
     : undefined;
   const transifex = env.VITE_TRANSIFEX_TOKEN
-    ? "https://cds.svc.transifex.net"
-    : undefined;
+    ? ["https://cds.svc.transifex.net", "https://cds.static.transifex.net"]
+    : [];
 
   const directives: Record<string, (string | undefined)[]> = {
     "default-src": ["'self'"],
@@ -81,7 +81,7 @@ export const contentSecurityPolicyDirectives = (
       "https://api.stripe.com",
       "https://maps.googleapis.com",
       umami,
-      transifex,
+      ...transifex,
     ],
     "worker-src": ["'self'", "blob:"],
     "frame-src": ["'self'", "https:"],
@@ -102,13 +102,20 @@ export const reportOnlyContentSecurityPolicy: RequestHandler = (
 ) => {
   if (!cachedMiddleware) {
     const html = readIndexHtml();
+    const directives = contentSecurityPolicyDirectives(
+      process.env,
+      html ? inlineScriptHashes(html) : []
+    );
     cachedMiddleware = helmet.contentSecurityPolicy({
       useDefaults: false,
       reportOnly: true,
-      directives: contentSecurityPolicyDirectives(
-        process.env,
-        html ? inlineScriptHashes(html) : []
-      ),
+      directives: {
+        ...directives,
+        "script-src": [
+          ...directives["script-src"],
+          () => `'nonce-${crypto.randomBytes(16).toString("base64")}'`,
+        ],
+      },
     });
   }
   return cachedMiddleware(req, res, next);
