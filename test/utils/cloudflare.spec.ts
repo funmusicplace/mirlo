@@ -42,7 +42,10 @@ describe("requireSpamChallenge", () => {
   });
 
   it("verifies the token with the saved secret and the visitor's IP", async () => {
-    await createSiteSettings({ cloudflareTurnstileSecret: "0xsecret" });
+    await createSiteSettings({
+      cloudflareTurnstileSecret: "0xsecret",
+      cloudflareTurnstileSiteKey: "0xsitekey",
+    });
     fetchStub.resolves(new Response(JSON.stringify({ success: true })));
 
     const error = await run(
@@ -59,7 +62,10 @@ describe("requireSpamChallenge", () => {
   });
 
   it("rejects a missing or failed token", async () => {
-    await createSiteSettings({ cloudflareTurnstileSecret: "0xsecret" });
+    await createSiteSettings({
+      cloudflareTurnstileSecret: "0xsecret",
+      cloudflareTurnstileSiteKey: "0xsitekey",
+    });
     fetchStub.resolves(new Response(JSON.stringify({ success: false })));
 
     const missing = await run(requireSpamChallenge(), buildReq({}));
@@ -72,22 +78,23 @@ describe("requireSpamChallenge", () => {
     assert.equal(failed?.httpCode, 400);
   });
 
-  it("refuses requests when no secret is configured, unless told to skip", async () => {
+  it("lets requests through when spam protection isn't fully configured", async () => {
     await createSiteSettings({});
+    const unconfigured = await run(requireSpamChallenge(), buildReq({}));
 
-    const required = await run(requireSpamChallenge(), buildReq({}));
-    const optional = await run(
-      requireSpamChallenge({ skipIfNoSecret: true }),
-      buildReq({})
-    );
+    await createSiteSettings({ cloudflareTurnstileSecret: "0xsecret" });
+    const noSiteKey = await run(requireSpamChallenge(), buildReq({}));
 
-    assert.equal(required?.httpCode, 500);
-    assert.equal(optional, undefined);
+    assert.equal(unconfigured, undefined);
+    assert.equal(noSiteKey, undefined);
     sinon.assert.notCalled(fetchStub);
   });
 
   it("lets skipped requests through without a token", async () => {
-    await createSiteSettings({ cloudflareTurnstileSecret: "0xsecret" });
+    await createSiteSettings({
+      cloudflareTurnstileSecret: "0xsecret",
+      cloudflareTurnstileSiteKey: "0xsitekey",
+    });
 
     const error = await run(
       requireSpamChallenge({ skip: (req) => Boolean(req.user) }),

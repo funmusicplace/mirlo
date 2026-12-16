@@ -21,17 +21,10 @@ const CLOUDFLARE_VERIFY_URL =
 
 const ROBOT_MESSAGE = "Sounds like a robot";
 
-async function checkCloudFlareTurnstile(req: Request, skipIfNoSecret: boolean) {
-  const secret = getTurnstileSecret(await getSiteSettings());
-  if (!secret) {
-    if (skipIfNoSecret) {
-      return;
-    }
-
-    throw new AppError({
-      httpCode: 500,
-      description: "Spam protection is not configured",
-    });
+async function checkCloudFlareTurnstile(req: Request) {
+  const settings = await getSiteSettings();
+  if (!isSpamProtectionConfigured(settings)) {
+    return;
   }
 
   const token = req.body?.cfTurnstile;
@@ -41,7 +34,7 @@ async function checkCloudFlareTurnstile(req: Request, skipIfNoSecret: boolean) {
 
   const result = await fetch(CLOUDFLARE_VERIFY_URL, {
     body: JSON.stringify({
-      secret,
+      secret: getTurnstileSecret(settings),
       response: token,
       remoteip: req.get("cf-connecting-ip") ?? req.ip,
     }),
@@ -60,17 +53,15 @@ async function checkCloudFlareTurnstile(req: Request, skipIfNoSecret: boolean) {
 export const requireSpamChallenge =
   ({
     skip,
-    skipIfNoSecret = false,
   }: {
     skip?: (req: Request) => boolean;
-    skipIfNoSecret?: boolean;
   } = {}) =>
   async (req: Request, _res: Response, next: NextFunction) => {
     if (isDev() || skip?.(req)) {
       return next();
     }
     try {
-      await checkCloudFlareTurnstile(req, skipIfNoSecret);
+      await checkCloudFlareTurnstile(req);
       next();
     } catch (e) {
       next(e);

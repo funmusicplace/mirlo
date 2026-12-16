@@ -190,12 +190,15 @@ After creating the endpoint, Stripe reveals a **signing secret** (starts with
 `STRIPE_WEBHOOK_CONNECT_SIGNING_SECRET` and recreate the api container
 (`docker compose up -d`).
 
-## Set Up Spam Protection
+## Set Up Spam Protection (optional)
 
-Mirlo protects its sign-up, contact, report and follow-by-email forms with
-[Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). Until
-it's set up, sign-ups, contact messages and reports are refused in
-production. Turnstile works whether or not your DNS is on Cloudflare.
+Mirlo can protect some parts of the site with
+anti-robot protection.
+with [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/).
+It's optional: without it those forms work, just with no bot check, so
+it's worth adding if your instance is open to public sign-ups. You need a
+free Cloudflare account for Turnstile, but your DNS doesn't have to be on
+Cloudflare.
 
 1. In the Cloudflare dashboard, open **Turnstile** and add a widget for your
    domain.
@@ -205,8 +208,8 @@ production. Turnstile works whether or not your DNS is on Cloudflare.
 
 No rebuild or restart is needed. You can set the secret in `.env` as
 `CLOUDFLARE_TURNSTILE_API_SECRET` instead, but a secret saved in Admin
-Settings takes precedence. The setup guide counts this step as done once
-there's a secret and a site key saved in Admin Settings.
+Settings takes precedence. The check only turns on once both a secret and
+a site key are set; with only one of them, the forms stay unprotected.
 
 ## Production Best Practices
 
