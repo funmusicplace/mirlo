@@ -95,6 +95,7 @@ export const serializeSingleDeletedTrackIntoCanimus = (
 
 export interface ChorusTrack extends Track {
   audio?: { duration: number | null } | null;
+  trackArtists: [];
 }
 
 export const serializeSingleTrackIntoChorus = (
@@ -108,21 +109,36 @@ export const serializeSingleTrackIntoChorus = (
     String(process.env.API_DOMAIN)
   ).href;
   return {
-    type: "track",
-    name: track.title,
+    $type: "track",
+    $id: trackId,
+    // lang
     url: `${releaseUrl}/tracks/${trackId}`,
-    uid: trackId,
+    name: track.title,
+    lastModified: track.updatedAt?.toISOString().split("T")[0],
+    description: track.description,
+    // subtitle
+    // artist
+    // featuring
+    // composer
+    // lyricist
+    // originalArtist
     duration: track.audio?.duration ?? metadata?.format?.duration,
-    track: track.order,
-    updated_date: track.updatedAt?.toISOString().split("T")[0],
+    // discNum
+    trackNum: track.order,
+    // copyright
+    // license
+    lyrics: track.lyrics,
+    // genre
+    // credits
     media: track.isPreview
       ? [
           {
             src: mediaUrl,
-            type: "audio/x-mpegurl",
+            contentType: "audio/x-mpegurl",
           },
         ]
       : null,
+    artist: track.trackArtists,
   };
 };
 

@@ -274,7 +274,7 @@ export const serializeSingleArtistIntoChorus = (
   const artistLinks = artist.linksJson.map((link: any) => ({
     name: link.linkLabel,
     href: link.url,
-    type: link.linkType,
+    contentType: link.linkType,
     rel: "me",
   }));
   artistLinks.push(chorusFeedLink(`v1/artists/${artist.id}/chorus.json`));
@@ -282,31 +282,36 @@ export const serializeSingleArtistIntoChorus = (
     artistLinks.unshift({
       name: "Support",
       href: new URL("support", `${artistUrl}/`).href,
-      type: "Support",
+      contentType: "Support",
       rel: "support",
     });
   }
 
   return {
     $type: "artist",
-    name: artist.name,
+    $id: String(artist.id),
+    // $lang:
     url: artistUrl,
-    uid: String(artist.id),
+    name: artist.name,
+    lastModified: artist.updatedAt?.toISOString().split("T")[0],
     images: {
       cover: avatarUrl
-        ? {
-            src: avatarUrl,
-            alt: null,
-            width: 600,
-            height: 600,
-          }
+        ? [
+            {
+              src: avatarUrl,
+              alt: null,
+              width: 600,
+              height: 600,
+            },
+          ]
         : undefined,
     },
     summary: artist.shortDescription,
     description: artist.bio,
+    // related:
+    // tags:
     links: artistLinks,
-    updated_date: artist.updatedAt?.toISOString().split("T")[0],
-    children: artist.trackGroups?.map((trackGroup) =>
+    $items: artist.trackGroups?.map((trackGroup) =>
       serializeSingleArtistTrackGroupIntoChorus(
         trackGroup,
         artist,

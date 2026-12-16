@@ -33,6 +33,7 @@ export const listedTrackGroupInclude = {
     where: listedTracks,
     include: {
       audio: { select: { duration: true } },
+      trackArtists: true,
     },
     orderBy: { order: "asc" },
   },

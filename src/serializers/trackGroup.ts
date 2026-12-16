@@ -27,7 +27,6 @@ import {
   serializeSingleTrackIntoCanimus,
   CanimusTrack,
   serializeSingleTrackIntoChorus,
-  ChorusTrack,
 } from "./track";
 import {
   omitPrivateProfileFields,
@@ -292,7 +291,7 @@ export const serializeSingleDeletedTrackGroupIntoCanimus = (
 export const chorusFeedLink = (path: string) => ({
   name: "Chorus feed",
   href: new URL(path, String(process.env.API_DOMAIN)).href,
-  type: "application/chorus+json",
+  contentType: "application/chorus+json",
   rel: "alternate",
 });
 
@@ -304,7 +303,6 @@ export const chorusReleaseUrl = (
 export const serializeSingleTrackGroupIntoChorus = (
   trackGroup: LocalTrackGroup,
   artistUrl: string,
-  artistName: string,
   canBePurchased: boolean,
   instanceName: string
 ) => {
@@ -317,33 +315,42 @@ export const serializeSingleTrackGroupIntoChorus = (
     links.push({
       name: `Buy ${trackGroup.title} on ${instanceName}`,
       href: purchaseUrl,
-      type: "Purchase",
+      contentType: "Purchase",
       rel: "purchase",
     });
   }
 
   return {
-    type: "album",
-    name: trackGroup.title,
+    $type: "release",
+    $id: String(trackGroup.id),
+    // $lang
     url: releaseUrl,
-    uid: String(trackGroup.id),
-    release_date: trackGroup.releaseDate?.toISOString().split("T")[0],
-    updated_date: trackGroup.updatedAt?.toISOString().split("T")[0],
-    license: trackGroup.credits,
-    artist: artistName,
+    name: trackGroup.title,
+    lastModified: trackGroup.updatedAt?.toISOString().split("T")[0],
     images: {
       cover: coverUrl
-        ? {
-            src: coverUrl,
-            alt: trackGroup.coverImageAlt,
-            width: 600,
-            height: 600,
-          }
+        ? [
+            {
+              src: coverUrl,
+              alt: trackGroup.coverImageAlt,
+              width: 600,
+              height: 600,
+            },
+          ]
         : undefined,
     },
-    links,
+    // summary
     description: trackGroup.about,
-    children: trackGroup.tracks?.map((track: ChorusTrack) =>
+    // tags
+    links,
+    releaseDate: trackGroup.releaseDate?.toISOString().split("T")[0],
+    // label
+    artist: trackGroup.trackGroupArtists,
+    // subtitle
+    // copyright
+    license: trackGroup.credits,
+    // genre
+    $items: trackGroup.tracks?.map((track: CanimusTrack) =>
       serializeSingleTrackIntoChorus(track, releaseUrl)
     ),
   };
