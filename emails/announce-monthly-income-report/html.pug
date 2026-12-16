@@ -39,10 +39,16 @@ block content
         th= t("emails.announceMonthlyIncomeReport.salesWithCount", { number: sales.length })
         td.num
           +currency(salesTotal, currency)
-      tr
-        th= t("emails.announceMonthlyIncomeReport.subscriptionPaymentsWithCount", { number: subscriptionPayments.length })
-        td.num
-          +currency(subscriptionTotal, currency)
+      if monthlySubscriptions.count
+        tr
+          th= t("emails.announceMonthlyIncomeReport.monthlySubscriptionPaymentsWithCount", { number: monthlySubscriptions.count })
+          td.num
+            +currency(monthlySubscriptions.total, currency)
+      if yearlySubscriptions.count
+        tr
+          th= t("emails.announceMonthlyIncomeReport.yearlySubscriptionPaymentsWithCount", { number: yearlySubscriptions.count })
+          td.num
+            +currency(yearlySubscriptions.total, currency)
       tr
         th= t("emails.announceMonthlyIncomeReport.totalIncome")
         td.num
@@ -51,7 +57,7 @@ block content
       if cancelledSubscriptions.length
         tr
           th= t("emails.announceMonthlyIncomeReport.cancelledSubscriptions")
-          td.num #{cancelledSubscriptions.length}
+          td #{cancelledSubscriptions.length}
 
   if sales.length
     h2= t("emails.announceMonthlyIncomeReport.sales")
@@ -120,6 +126,3 @@ block content
               +deleteReason(cancelled.deleteReason)
             td.num
               +currency(cancelled.amount, currency)
-
-  if totalIncome > 0
-    p= t("emails.announceMonthlyIncomeReport.enjoy")

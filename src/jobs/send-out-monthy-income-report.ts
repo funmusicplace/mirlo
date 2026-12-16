@@ -1,5 +1,5 @@
 import prisma from "@mirlo/prisma";
-import { compact, groupBy, keyBy, uniq } from "lodash";
+import { compact, groupBy, keyBy, partition, uniq } from "lodash";
 
 import logger from "../logger";
 import { BULK_MAIL_PRIORITY, sendMailQueue } from "../queues/send-mail-queue";
@@ -42,6 +42,8 @@ export type MonthlyIncomeReportEmailType = {
   }[];
   salesTotal: number;
   subscriptionTotal: number;
+  monthlySubscriptions: { count: number; total: number };
+  yearlySubscriptions: { count: number; total: number };
   totalIncome: number;
   /** Artists sell in a single currency, so one code labels every amount. */
   currency: string;
@@ -63,6 +65,15 @@ const saleKind = (sale: Sale) => {
 
 const sumAmounts = (sales: { amount: number }[]) =>
   sales.reduce((sum, sale) => sum + sale.amount, 0);
+
+const isYearlySubscriptionPayment = (sale: Sale) =>
+  sale.profileUserSubscriptionCharges[0]?.profileUserSubscription
+    .profileSubscriptionTier.interval === "YEAR";
+
+const countAndTotal = (sales: Sale[]) => ({
+  count: sales.length,
+  total: sumAmounts(sales),
+});
 
 const sendOutMonthlyIncomeReport = async () => {
   try {
@@ -162,6 +173,10 @@ const sendOutMonthlyIncomeReport = async () => {
       const subscriptionPayments = userSales.filter(isSubscriptionPayment);
       const salesTotal = sumAmounts(oneOffSales);
       const subscriptionTotal = sumAmounts(subscriptionPayments);
+      const [yearlyPayments, monthlyPayments] = partition(
+        subscriptionPayments,
+        isYearlySubscriptionPayment
+      );
 
       // Ensure user.name is not null
       const user = { ...artistUser, name: artistUser.name || "" };
@@ -185,6 +200,8 @@ const sendOutMonthlyIncomeReport = async () => {
               ),
               salesTotal,
               subscriptionTotal,
+              monthlySubscriptions: countAndTotal(monthlyPayments),
+              yearlySubscriptions: countAndTotal(yearlyPayments),
               totalIncome: salesTotal + subscriptionTotal,
               currency:
                 userSales[0]?.currency ||

@@ -157,6 +157,10 @@ img {
   line-height: 1.4;
 }
 
+.email-card th {
+  text-align: left;
+}
+
 .email-card th,
 .email-card td {
   padding: 0.4rem 0.5rem;

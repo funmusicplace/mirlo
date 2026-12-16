@@ -741,6 +741,8 @@ describe("send-out-monthly-income-report", () => {
     assert.equal(locals.subscriptionPayments.length, 1);
     assert.equal(locals.salesTotal, 1200);
     assert.equal(locals.subscriptionTotal, 500);
+    assert.deepEqual(locals.monthlySubscriptions, { count: 1, total: 500 });
+    assert.deepEqual(locals.yearlySubscriptions, { count: 0, total: 0 });
     assert.equal(locals.totalIncome, 1700);
     assert.equal(locals.currency, "usd");
   });
