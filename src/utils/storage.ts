@@ -587,22 +587,24 @@ export const removeIncomingAudio = (audioId: string) =>
 const audioOriginalKey = (audioId: string, ext: string) =>
   `${audioId}/original.${ext}`;
 
-export const originalAudioExists = async (audioId: string, ext: string) => {
+export const headOriginalAudio = async (audioId: string, ext: string) => {
   try {
-    await storageS3Client().send(
+    return await storageS3Client().send(
       new HeadObjectCommand({
         Bucket: getAudioBucket(),
         Key: audioOriginalKey(audioId, ext),
       })
     );
-    return true;
   } catch (e) {
     if (isNotFound(e)) {
-      return false;
+      return undefined;
     }
     throw e;
   }
 };
+
+export const originalAudioExists = async (audioId: string, ext: string) =>
+  Boolean(await headOriginalAudio(audioId, ext));
 
 export const downloadOriginalAudio = (
   audioId: string,
