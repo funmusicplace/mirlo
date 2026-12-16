@@ -92,3 +92,49 @@ export const serializeSingleDeletedTrackIntoCanimus = (
     uid: trackId,
   };
 };
+
+export interface ChorusTrack extends Track {
+  audio?: { duration: number | null } | null;
+}
+
+export const serializeSingleTrackIntoChorus = (
+  track: ChorusTrack,
+  releaseUrl: string
+) => {
+  const trackId = String(track.id);
+  const metadata: any = track.metadata;
+  const mediaUrl = new URL(
+    `v1/tracks/${trackId}/stream/external/playlist.m3u8`,
+    String(process.env.API_DOMAIN)
+  ).href;
+  return {
+    type: "track",
+    name: track.title,
+    url: `${releaseUrl}/tracks/${trackId}`,
+    uid: trackId,
+    duration: track.audio?.duration ?? metadata?.format?.duration,
+    track: track.order,
+    updated_date: track.updatedAt?.toISOString().split("T")[0],
+    media: track.isPreview
+      ? [
+          {
+            src: mediaUrl,
+            type: "audio/x-mpegurl",
+          },
+        ]
+      : null,
+  };
+};
+
+export const serializeSingleDeletedTrackIntoChorus = (
+  track: Track,
+  releaseUrl: string
+) => {
+  const trackId = String(track.id);
+  return {
+    type: "track",
+    name: track.title,
+    url: `${releaseUrl}/tracks/${trackId}`,
+    uid: trackId,
+  };
+};

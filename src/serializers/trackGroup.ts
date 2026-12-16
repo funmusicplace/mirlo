@@ -23,7 +23,12 @@ import {
 import { isTrackPlayableNested } from "../utils/trackPlayability";
 
 import { serializeMerch } from "./merch";
-import { serializeSingleTrackIntoCanimus, CanimusTrack } from "./track";
+import {
+  serializeSingleTrackIntoCanimus,
+  CanimusTrack,
+  serializeSingleTrackIntoChorus,
+  ChorusTrack,
+} from "./track";
 import {
   omitPrivateProfileFields,
   renameProfileIdToArtistId,
@@ -177,9 +182,9 @@ export const processSingleTrackGroup = <T extends TrackGroupInput>(
       ...dc,
       downloadableContent: {
         ...dc.downloadableContent,
-        downloadUrl:
-          process.env.API_DOMAIN +
-          `/v1/downloadableContent/${dc.downloadableContentId}`,
+        downloadUrl: `${
+          process.env.API_DOMAIN
+        }/v1/downloadableContent/${dc.downloadableContentId}`,
       },
     })),
   } as Serialized<T> & {
@@ -280,6 +285,78 @@ export const serializeSingleDeletedTrackGroupIntoCanimus = (
     type: "album",
     name: trackGroup.title,
     url: canimusReleaseUrl(artistUrl, trackGroup),
+    uid: String(trackGroup.id),
+  };
+};
+
+export const chorusFeedLink = (path: string) => ({
+  name: "Chorus feed",
+  href: new URL(path, String(process.env.API_DOMAIN)).href,
+  type: "application/chorus+json",
+  rel: "alternate",
+});
+
+export const chorusReleaseUrl = (
+  artistUrl: string,
+  trackGroup: { urlSlug: string }
+) => `${artistUrl}/release/${trackGroup.urlSlug}`;
+
+export const serializeSingleTrackGroupIntoChorus = (
+  trackGroup: LocalTrackGroup,
+  artistUrl: string,
+  artistName: string,
+  canBePurchased: boolean,
+  instanceName: string
+) => {
+  const releaseUrl = chorusReleaseUrl(artistUrl, trackGroup);
+  const coverUrl = storedImageVariantUrl(trackGroup.cover, 600);
+  const links = [chorusFeedLink(`v1/trackGroups/${trackGroup.id}/chorus.json`)];
+  if (canBePurchased) {
+    // TODO: replace with a standalone buy page once that exists
+    const purchaseUrl = `${releaseUrl}?buy=true`;
+    links.push({
+      name: `Buy ${trackGroup.title} on ${instanceName}`,
+      href: purchaseUrl,
+      type: "Purchase",
+      rel: "purchase",
+    });
+  }
+
+  return {
+    type: "album",
+    name: trackGroup.title,
+    url: releaseUrl,
+    uid: String(trackGroup.id),
+    release_date: trackGroup.releaseDate?.toISOString().split("T")[0],
+    updated_date: trackGroup.updatedAt?.toISOString().split("T")[0],
+    license: trackGroup.credits,
+    artist: artistName,
+    images: {
+      cover: coverUrl
+        ? {
+            src: coverUrl,
+            alt: trackGroup.coverImageAlt,
+            width: 600,
+            height: 600,
+          }
+        : undefined,
+    },
+    links,
+    description: trackGroup.about,
+    children: trackGroup.tracks?.map((track: ChorusTrack) =>
+      serializeSingleTrackIntoChorus(track, releaseUrl)
+    ),
+  };
+};
+
+export const serializeSingleDeletedTrackGroupIntoChorus = (
+  trackGroup: Pick<LocalTrackGroup, "id" | "title" | "urlSlug">,
+  artistUrl: string
+) => {
+  return {
+    type: "album",
+    name: trackGroup.title,
+    url: chorusReleaseUrl(artistUrl, trackGroup),
     uid: String(trackGroup.id),
   };
 };

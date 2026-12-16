@@ -224,6 +224,7 @@ const routes = [
   "oembed",
   "flag",
   "sm/canimus.json",
+  "sm/chorus.json",
 ];
 
 export default routes;
