@@ -269,6 +269,9 @@ const buildOpenGraphTags = (
       ? `${title} | ${instanceName}`
       : instanceName
   );
+  $("body > noscript")
+    .first()
+    .prepend($("<h1>").text(title), $("<p>").text(description));
   tags.forEach(([tag, attrs]) => {
     head.append($(`<${tag}>`).attr(attrs));
   });
