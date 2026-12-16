@@ -12,7 +12,7 @@ import { passwordResetInitiate } from "../../src/routers/auth/passwordReset";
 import { buildTokens } from "../../src/routers/auth/utils";
 import { getClient } from "../../src/utils/getClient";
 import { createSubsonicCredential } from "../../src/utils/subsonicCredentials";
-import { clearTables, createUser } from "../utils";
+import { clearTables, createProfile, createUser } from "../utils";
 
 const authRequestApp = request(`${process.env.API_DOMAIN}/auth/`);
 
@@ -93,6 +93,7 @@ describe("auth/password-reset/set-password", () => {
         passwordResetConfirmationExpiration: new Date(Date.now() + 60_000),
       },
     });
+    await createProfile(user.id, { type: "LISTENER", urlSlug: "listener" });
     await createSubsonicCredential(user.id);
     const reset = await authRequestApp
       .post("password-reset/set-password")
