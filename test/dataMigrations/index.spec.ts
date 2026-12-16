@@ -784,6 +784,24 @@ describe("dataMigrations: trackAudioSizes", () => {
     assert.equal(after.size, null);
   });
 
+  it("fills in sizes across more than one page", async () => {
+    await prisma.trackAudio.createMany({
+      data: Array.from({ length: 501 }, () => ({
+        uploadState: "SUCCESS" as const,
+        fileExtension: "wav",
+      })),
+    });
+    const { stub } = stubStorage({ head: { ContentLength: 42 } });
+
+    try {
+      assert.equal(await trackAudioSizes.run(), true);
+    } finally {
+      stub.restore();
+    }
+
+    assert.equal(await prisma.trackAudio.count({ where: { size: null } }), 0);
+  });
+
   it("reports unfinished when storage errors, to retry on the next boot", async () => {
     const [track] = await createTracks(1);
     await seedTrackAudio(track.id);

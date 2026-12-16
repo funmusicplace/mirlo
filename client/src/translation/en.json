@@ -3034,7 +3034,7 @@
     "setPassword": "If you want to have access to all your purchases for this e-mail address, simply <a href=\"{{url}}\">set a password for it</a>."
   },
   "emails.layout": {
-    "sentUsingMirlo": "This email was sent using Mirlo.",
+    "sentUsingMirlo": "This email was sent from Mirlo.",
     "addToContacts": "Add {{fromEmail}} to your contacts so future emails from {{instanceName}} don't end up in spam."
   },
   "emails.passwordReset": {
@@ -3235,7 +3235,8 @@
     "subject": "{{instanceName}}: Your Monthly Income Report",
     "intro": "Here's your report for the past month.",
     "salesWithCount": "Sales ({{number}})",
-    "subscriptionPaymentsWithCount": "Subscription payments ({{number}})",
+    "monthlySubscriptionPaymentsWithCount": "Monthly subscription payments ({{number}})",
+    "yearlySubscriptionPaymentsWithCount": "Yearly subscription payments ({{number}})",
     "totalIncome": "Total income",
     "cancelledSubscriptions": "Cancelled subscriptions",
     "sales": "Sales",
@@ -3265,8 +3266,7 @@
     "reasonAdminRemoved": "Removed by an admin",
     "reasonArtistCancelled": "Cancelled by you",
     "reasonTierSwitched": "Switched tiers",
-    "reasonCancelled": "Cancelled",
-    "enjoy": "We love to see it. Enjoy!"
+    "reasonCancelled": "Cancelled"
   },
   "emails.announceMonthlyReceipts": {
     "subject": "{{instanceName}}: Your Monthly Subscriptions",
