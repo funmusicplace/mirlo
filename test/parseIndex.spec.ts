@@ -58,7 +58,7 @@ describe("analyzePathAndGenerateHTML", () => {
       assert.equal(ogType, "music.album");
     });
 
-    it("replaces the static document title with the page title", async () => {
+    it("replaces the static document title and describes the page without JavaScript", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
       const artist = await createProfile(user.id, {
         name: "test-artist",
@@ -69,13 +69,21 @@ describe("analyzePathAndGenerateHTML", () => {
         urlSlug: "test-album",
       });
 
-      const $ = cheerio.load("<html><head><title>Mirlo</title></head></html>");
+      const $ = cheerio.load(
+        "<html><head><title>Mirlo</title></head><body><noscript><p>Needs JavaScript</p></noscript></body></html>"
+      );
       await analyzePathAndGenerateHTML("/test-artist/release/test-album", $);
       assert.deepEqual(
         $("title")
           .map((_, el) => $(el).text())
           .get(),
         ["Test Album | Mirlo"]
+      );
+      assert.equal($("noscript h1").text(), "Test Album");
+      assert.match($("noscript p").first().text(), /^An album by test-artist/);
+      assert.match(
+        $.html(),
+        /<noscript><h1>Test Album<\/h1><p>An album by [^<]*<\/p><p>Needs JavaScript<\/p><\/noscript>/
       );
     });
 
