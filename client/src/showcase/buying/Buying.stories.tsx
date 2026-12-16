@@ -76,7 +76,7 @@ const publicHandlers = (release: TrackGroup = RELEASE, artist = ARTIST) => [
     HttpResponse.json({ result: artist })
   ),
   http.get("*/v1/artists/:artistId/purchaseCatalogue", () =>
-    HttpResponse.json({ result: { price: 2400 } })
+    HttpResponse.json({ result: { price: 2400, releaseCount: 4 } })
   ),
   http.get("*/v1/trackGroups/:slug/testOwns", () =>
     HttpResponse.json({ result: { exists: true } })

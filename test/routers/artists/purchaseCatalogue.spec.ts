@@ -50,6 +50,7 @@ describe("GET /v1/artists/{id}/purchaseCatalogue", () => {
 
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.result.price, 0);
+    assert.equal(response.body.result.releaseCount, 0);
   });
 
   it("defaults to the summed minPrice of the catalogue when no discount is configured", async () => {
@@ -66,6 +67,7 @@ describe("GET /v1/artists/{id}/purchaseCatalogue", () => {
 
     assert.equal(response.statusCode, 200);
     assert.equal(response.body.result.price, 3000);
+    assert.equal(response.body.result.releaseCount, 2);
   });
 
   it("returns the live percentage-based floor", async () => {

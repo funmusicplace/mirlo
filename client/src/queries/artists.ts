@@ -67,12 +67,12 @@ export function queryArtistSubscriptionTier(opts: {
 }
 
 const fetchCataloguePrice: QueryFunction<
-  { price: number | null },
+  { price: number | null; releaseCount: number },
   ["fetchCataloguePrice", { artistId?: number }, ...any]
 > = ({ queryKey: [_, { artistId }], signal }) => {
   return api
     .get<{
-      result: { price: number | null };
+      result: { price: number | null; releaseCount: number };
     }>(`v1/artists/${artistId}/purchaseCatalogue`, { signal })
     .then((r) => r.result);
 };

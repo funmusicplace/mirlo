@@ -31,7 +31,7 @@ const meta = {
     msw: {
       handlers: {
         catalogue: http.get("*/v1/artists/:artistId/purchaseCatalogue", () =>
-          HttpResponse.json({ result: { price: 2400 } })
+          HttpResponse.json({ result: { price: 2400, releaseCount: 4 } })
         ),
         purchase: purchaseHandler(paymentQuote({ amount: 2400 })),
       },
