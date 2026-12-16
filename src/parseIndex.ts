@@ -264,6 +264,11 @@ const buildOpenGraphTags = (
   }
 
   const head = $("head");
+  $("title").text(
+    title && title !== instanceName
+      ? `${title} | ${instanceName}`
+      : instanceName
+  );
   tags.forEach(([tag, attrs]) => {
     head.append($(`<${tag}>`).attr(attrs));
   });
@@ -1042,6 +1047,7 @@ export const analyzePathAndGenerateHTML = async (
   const segments = splitPathIntoSegments(pathname);
   const settings = await getSiteSettings();
   const instanceName = resolveInstanceName(settings);
+  $("title").text(instanceName);
   try {
     const client = await getClient();
     const defaultImageUrl = instanceShareImageUrl(settings, client);
@@ -1133,7 +1139,6 @@ export const analyzePathAndGenerateHTML = async (
     $("head").append($("<link>").attr({ rel: "icon", href: icon.url }));
   }
 
-  $("title").text(instanceName);
   $("title").after(`
     <style>
     html {

@@ -58,6 +58,27 @@ describe("analyzePathAndGenerateHTML", () => {
       assert.equal(ogType, "music.album");
     });
 
+    it("replaces the static document title with the page title", async () => {
+      const { user } = await createUser({ email: "artist@example.com" });
+      const artist = await createProfile(user.id, {
+        name: "test-artist",
+        urlSlug: "test-artist",
+      });
+      await createTrackGroup(artist.id, {
+        title: "Test Album",
+        urlSlug: "test-album",
+      });
+
+      const $ = cheerio.load("<html><head><title>Mirlo</title></head></html>");
+      await analyzePathAndGenerateHTML("/test-artist/release/test-album", $);
+      assert.deepEqual(
+        $("title")
+          .map((_, el) => $(el).text())
+          .get(),
+        ["Test Album | Mirlo"]
+      );
+    });
+
     it("should set og:type to 'music.song' for individual tracks", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
       const artist = await createProfile(user.id, {
