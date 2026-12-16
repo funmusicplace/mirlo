@@ -80,6 +80,8 @@ const InstanceLogoSettings: React.FC = () => {
           buttonColor={buttonColor}
         />
       )}
+
+      <InstanceLogoField kind="favicon" />
     </>
   );
 };

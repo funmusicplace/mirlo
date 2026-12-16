@@ -964,6 +964,42 @@ describe("analyzePathAndGenerateHTML", () => {
       assert.match(hrefs[0], new RegExp(`${mobileLogo.id}\\.png$`));
     });
 
+    it("prefers the favicon over the logos", async () => {
+      const row = await createSiteSettings();
+      const createLogo = () =>
+        prisma.instanceLogo.create({
+          data: {
+            mimeType: "image/png",
+            extension: "png",
+            width: 32,
+            height: 32,
+          },
+        });
+      const [logo, mobileLogo, favicon] = [
+        await createLogo(),
+        await createLogo(),
+        await createLogo(),
+      ];
+      await prisma.settings.update({
+        where: { id: row.id },
+        data: {
+          logoId: logo.id,
+          mobileLogoId: mobileLogo.id,
+          faviconId: favicon.id,
+        },
+      });
+
+      const $ = cheerio.load(
+        '<html><head><link rel="icon" href="/favicon.ico" /></head></html>'
+      );
+      await analyzePathAndGenerateHTML("/", $);
+      const hrefs = $('link[rel="icon"]')
+        .map((_, el) => $(el).attr("href"))
+        .get();
+      assert.equal(hrefs.length, 1);
+      assert.match(hrefs[0], new RegExp(`${favicon.id}\\.png$`));
+    });
+
     it("previews pages without their own image with the splash image, else a PNG logo", async () => {
       const row = await createSiteSettings();
       const ogImage = async (path: string) => {

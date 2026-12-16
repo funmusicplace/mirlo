@@ -44,6 +44,8 @@ model Settings {
   logo                         InstanceLogo? @relation("logo", fields: [logoId], references: [id], onDelete: SetNull)
   mobileLogoId                 String?       @unique @db.Uuid
   mobileLogo                   InstanceLogo? @relation("mobileLogo", fields: [mobileLogoId], references: [id], onDelete: SetNull)
+  faviconId                    String?       @unique @db.Uuid
+  favicon                      InstanceLogo? @relation("favicon", fields: [faviconId], references: [id], onDelete: SetNull)
   splashImageId                String?       @unique @db.Uuid
   splashImage                  Image?        @relation("SettingsSplashImage", fields: [splashImageId], references: [id])
   headingFontId                String?       @unique @db.Uuid
@@ -112,6 +114,7 @@ model InstanceLogo {
   updatedAt        DateTime  @updatedAt
   settings         Settings? @relation("logo")
   mobileSettings   Settings? @relation("mobileLogo")
+  faviconSettings  Settings? @relation("favicon")
 }
 
 enum ClientStatus {

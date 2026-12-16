@@ -25,7 +25,7 @@ const KIND_PARAMETER = {
   type: "string",
   enum: Object.keys(INSTANCE_LOGO_FIELDS),
   description:
-    "main for the logo shown on large screens, mobile for the compact logo shown on small screens",
+    "main for the logo shown on large screens, mobile for the compact logo shown on small screens, favicon for the browser tab icon",
 };
 
 export default function () {
@@ -93,7 +93,7 @@ export default function () {
   DELETE.apiDoc = {
     summary: "Removes an instance logo",
     description:
-      "Without a main logo the header shows the instance name; without a mobile logo small screens use the main logo. Returns the public instance settings.",
+      "Without a main logo the header shows the instance name; without a mobile logo small screens use the main logo; without a favicon the browser tab uses the mobile logo, else the main logo. Returns the public instance settings.",
     parameters: [KIND_PARAMETER],
     responses: {
       200: {

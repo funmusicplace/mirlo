@@ -45,6 +45,7 @@ describe("instance", () => {
         supportEmail: null,
         logo: null,
         mobileLogo: null,
+        favicon: null,
         tintLogo: false,
         showCustomSplash: false,
         splashImage: null,
@@ -103,6 +104,7 @@ describe("instance", () => {
       assert.deepEqual(Object.keys(result).sort(), [
         "colors",
         "contactEmail",
+        "favicon",
         "fonts",
         "isClosedToPublicArtistSignup",
         "languages",

@@ -24,6 +24,7 @@ const PNG_SIGNATURE = Buffer.from([
 export const INSTANCE_LOGO_FIELDS = {
   main: "logoId",
   mobile: "mobileLogoId",
+  favicon: "faviconId",
 } as const;
 
 export type InstanceLogoKind = keyof typeof INSTANCE_LOGO_FIELDS;
