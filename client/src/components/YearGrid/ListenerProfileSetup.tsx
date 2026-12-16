@@ -1,47 +1,27 @@
 import Button from "components/common/Button";
+import ListenerSlugForm from "components/ProfileSetup/ListenerSlugForm";
 import ProfileImagesFields from "components/ProfileSetup/ProfileImagesFields";
-import ProfileUrlField from "components/ProfileSetup/ProfileUrlField";
-import { useCreateListenerProfileMutation } from "queries";
 import React from "react";
-import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { FaArrowRight } from "react-icons/fa";
-import useErrorHandler from "services/useErrorHandler";
 
 const AddressStep: React.FC<{
   currentName?: string;
   onCreated: (profile: Artist) => void;
 }> = ({ currentName, onCreated }) => {
   const { t } = useTranslation("translation", { keyPrefix: "yearGrid" });
-  const errorHandler = useErrorHandler();
-  const methods = useForm<{ urlSlug: string }>({
-    defaultValues: { urlSlug: "" },
-  });
-  const { mutateAsync: create, isPending } = useCreateListenerProfileMutation();
-
-  const onSubmit = methods.handleSubmit(async ({ urlSlug }) => {
-    try {
-      onCreated(await create({ urlSlug }));
-    } catch (e) {
-      errorHandler(e);
-    }
-  });
-
   return (
-    <FormProvider {...methods}>
-      <form onSubmit={onSubmit} className="flex flex-col gap-2">
-        <h1>{t("pickSlugTitle")}</h1>
-        <p className="m-0">{t("pickSlugIntro")}</p>
-        <ProfileUrlField
-          id="listener-profile-slug"
-          label={t("slugLabel")}
-          currentName={currentName}
-        />
-        <Button type="submit" isLoading={isPending} endIcon={<FaArrowRight />}>
-          {t("next")}
-        </Button>
-      </form>
-    </FormProvider>
+    <ListenerSlugForm
+      id="listener-profile-slug"
+      label={t("slugLabel")}
+      submitLabel={t("next")}
+      submitIcon={<FaArrowRight />}
+      currentName={currentName}
+      onCreated={onCreated}
+    >
+      <h1>{t("pickSlugTitle")}</h1>
+      <p className="m-0">{t("pickSlugIntro")}</p>
+    </ListenerSlugForm>
   );
 };
 

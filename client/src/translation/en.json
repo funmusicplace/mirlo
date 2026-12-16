@@ -384,7 +384,10 @@
     "subsonicRegenerate": "Generate new password",
     "subsonicRevoke": "Revoke",
     "subsonicRegenerateConfirm": "Generate a new password? Every app using the current one stops working until you enter the new one.",
-    "subsonicRevokeConfirm": "Revoke these credentials? Every app using them stops working."
+    "subsonicRevokeConfirm": "Revoke these credentials? Every app using them stops working.",
+    "subsonicPickSlugTitle": "Choose a username",
+    "subsonicPickSlugIntro": "Your Subsonic username is the address of your listener profile, your public page as a fan. It shows the music you support and is separate from any artist or label page you run.",
+    "subsonicSlugLabel": "Username and profile address"
   },
   "wishlist": {
     "addToWishlist": "Add to wishlist",
@@ -1621,6 +1624,7 @@
     "displayName": "Display name",
     "bio": "About / biography",
     "urlSlug": "Text that will appear in the URL",
+    "listenerSlugIsSubsonicUsername": "This is also your username in Subsonic apps. If you change it, update it in every app that uses your Subsonic password.",
     "replaceImage": "Replace image",
     "supportButtonText": "Support button text",
     "support": "Support",

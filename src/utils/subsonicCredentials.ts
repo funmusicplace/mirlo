@@ -11,6 +11,8 @@ import prisma from "@mirlo/prisma";
 
 import { resolveAccessToken, scopesAllow } from "../auth/oauth";
 
+import { AppError } from "./error";
+
 export type SubsonicCredentialView = {
   username: string;
   password: string;
@@ -24,10 +26,21 @@ export type SubsonicAuthError = 10 | 40 | 43 | 44 | 50;
 
 type Params = Record<string, string | undefined>;
 
-// Nine digits at most, so the id always fits the Int column
-const USERNAME_PATTERN = /^mirlo-(\d{1,9})$/;
+export const subsonicUsername = async (userId: number) =>
+  (
+    await prisma.profile.findFirst({
+      where: { userId, type: "LISTENER" },
+      select: { urlSlug: true },
+    })
+  )?.urlSlug;
 
-export const subsonicUsername = (userId: number) => `mirlo-${userId}`;
+const findUserIdForUsername = async (username: string) =>
+  (
+    await prisma.profile.findFirst({
+      where: { urlSlug: username.toLowerCase(), type: "LISTENER" },
+      select: { userId: true },
+    })
+  )?.userId;
 
 const sha256 = (value: string) =>
   createHash("sha256").update(value).digest("hex");
@@ -118,8 +131,11 @@ const findActiveCredential = async (
   return credential && !credential.user.disabledAt ? credential : null;
 };
 
-const toView = (userId: number, password: string): SubsonicCredentialView => ({
-  username: subsonicUsername(userId),
+const toView = (
+  username: string,
+  password: string
+): SubsonicCredentialView => ({
+  username,
   password,
   serverUrl: `${process.env.API_DOMAIN}/subsonic`,
 });
@@ -129,10 +145,18 @@ export const getSubsonicCredential = async (userId: number) => {
     where: { userId },
   });
   const password = credential && tryDecrypt(credential.secret);
-  return password ? toView(userId, password) : null;
+  const username = password && (await subsonicUsername(userId));
+  return password && username ? toView(username, password) : null;
 };
 
 export const createSubsonicCredential = async (userId: number) => {
+  const username = await subsonicUsername(userId);
+  if (!username) {
+    throw new AppError({
+      httpCode: 400,
+      description: "Set up a listener profile before generating credentials",
+    });
+  }
   const password = randomBytes(16).toString("hex");
   const data = { secret: encrypt(password), secretHash: sha256(password) };
   await prisma.subsonicCredential.upsert({
@@ -140,7 +164,7 @@ export const createSubsonicCredential = async (userId: number) => {
     create: { userId, ...data },
     update: data,
   });
-  return toView(userId, password);
+  return toView(username, password);
 };
 
 export const deleteSubsonicCredential = async (userId: number) => {
@@ -180,10 +204,8 @@ const authenticatePassword = async (
   if (!u || !(p || (t && s))) {
     return { error: 10 };
   }
-  const id = USERNAME_PATTERN.exec(u)?.[1];
-  const credential = id
-    ? await findActiveCredential({ userId: Number(id) })
-    : null;
+  const userId = await findUserIdForUsername(u);
+  const credential = userId ? await findActiveCredential({ userId }) : null;
   const secret = credential && tryDecrypt(credential.secret);
   if (!credential || !secret || !proofMatches(secret, params)) {
     return { error: 40 };

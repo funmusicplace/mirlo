@@ -184,7 +184,7 @@ const handlers: Record<string, Handler> = {
 
   // Part of the apiKeyAuthentication extension
   tokenInfo: async ({ userId }) => ({
-    tokenInfo: { username: subsonicUsername(userId) },
+    tokenInfo: { username: (await subsonicUsername(userId)) ?? "" },
   }),
 
   getLicense: async () => ({ license: { valid: true } }),

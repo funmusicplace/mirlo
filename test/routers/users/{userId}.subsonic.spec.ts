@@ -15,8 +15,11 @@ import {
   getSubsonicCredential,
   subsonicEnabled,
 } from "../../../src/utils/subsonicCredentials";
-import { clearTables, createUser } from "../../utils";
+import { clearTables, createProfile, createUser } from "../../utils";
 import { requestApp } from "../utils";
+
+const createListenerProfile = (userId: number, urlSlug = "listener") =>
+  createProfile(userId, { type: "LISTENER", urlSlug });
 
 describe("users/{userId}/subsonic", () => {
   beforeEach(async () => {
@@ -57,6 +60,7 @@ describe("users/{userId}/subsonic", () => {
 
     it("should refuse an admin on another user's credentials", async () => {
       const { user } = await createUser({ email: "owner@testcom" });
+      await createListenerProfile(user.id);
       const credential = await createSubsonicCredential(user.id);
       const { accessToken } = await createUser({
         email: "admin@testcom",
@@ -80,6 +84,7 @@ describe("users/{userId}/subsonic", () => {
       const { user, accessToken } = await createUser({
         email: "test@testcom",
       });
+      await createListenerProfile(user.id);
       const path = `users/${user.id}/subsonic`;
 
       const first = await requestApp
@@ -89,7 +94,7 @@ describe("users/{userId}/subsonic", () => {
         .set("Accept", "application/json");
 
       assert.equal(first.statusCode, 200);
-      assert.equal(first.body.result.username, `mirlo-${user.id}`);
+      assert.equal(first.body.result.username, "listener");
       assert.match(first.body.result.password, /^[0-9a-f]{32}$/);
       assert.ok(first.body.result.serverUrl.endsWith("/subsonic"));
 
@@ -109,6 +114,22 @@ describe("users/{userId}/subsonic", () => {
       assert.equal(second.statusCode, 200);
       assert.notEqual(second.body.result.password, first.body.result.password);
     });
+
+    it("should refuse a user without a listener profile", async () => {
+      const { user, accessToken } = await createUser({
+        email: "test@testcom",
+      });
+      await createProfile(user.id, { urlSlug: "an-artist" });
+
+      const response = await requestApp
+        .post(`users/${user.id}/subsonic`)
+        .send({})
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 400);
+      assert.equal(await getSubsonicCredential(user.id), null);
+    });
   });
 
   describe("DELETE", () => {
@@ -117,6 +138,7 @@ describe("users/{userId}/subsonic", () => {
         email: "test@testcom",
       });
       const path = `users/${user.id}/subsonic`;
+      await createListenerProfile(user.id);
       await createSubsonicCredential(user.id);
 
       const response = await requestApp
@@ -145,6 +167,7 @@ describe("users/{userId}/subsonic", () => {
 
   describe("authenticateSubsonic", () => {
     let userId: number;
+    let profileId: number;
     let username: string;
     let password: string;
 
@@ -156,6 +179,7 @@ describe("users/{userId}/subsonic", () => {
     beforeEach(async () => {
       const { user } = await createUser({ email: "test@testcom" });
       userId = user.id;
+      profileId = (await createListenerProfile(user.id)).id;
       ({ username, password } = await createSubsonicCredential(user.id));
     });
 
@@ -195,13 +219,59 @@ describe("users/{userId}/subsonic", () => {
       );
     });
 
+    it("should accept the username in any case", async () => {
+      const result = await authenticateSubsonic({ u: "Listener", p: password });
+
+      assert.deepEqual(result, { userId });
+    });
+
     it("should reject an unknown username with 40", async () => {
-      const result = await authenticateSubsonic({
-        u: "mirlo-999999",
-        p: password,
-      });
+      for (const u of ["someone-else", `mirlo-${userId}`]) {
+        assert.deepEqual(await authenticateSubsonic({ u, p: password }), {
+          error: 40,
+        });
+      }
+    });
+
+    it("should reject the slug of a profile that isn't a listener profile", async () => {
+      await createProfile(userId, { urlSlug: "my-band" });
+
+      const result = await authenticateSubsonic({ u: "my-band", p: password });
 
       assert.deepEqual(result, { error: 40 });
+    });
+
+    it("should follow the listener profile's slug when it changes", async () => {
+      await prisma.profile.update({
+        where: { id: profileId },
+        data: { urlSlug: "renamed" },
+      });
+
+      assert.deepEqual(
+        await authenticateSubsonic({ u: username, p: password }),
+        {
+          error: 40,
+        }
+      );
+      assert.deepEqual(
+        await authenticateSubsonic({ u: "renamed", p: password }),
+        {
+          userId,
+        }
+      );
+      assert.equal((await getSubsonicCredential(userId))?.username, "renamed");
+    });
+
+    it("should stop accepting the username once the listener profile is deleted", async () => {
+      await prisma.profile.delete({ where: { id: profileId } });
+
+      assert.deepEqual(
+        await authenticateSubsonic({ u: username, p: password }),
+        {
+          error: 40,
+        }
+      );
+      assert.equal(await getSubsonicCredential(userId), null);
     });
 
     it("should report a missing parameter with 10", async () => {
