@@ -396,6 +396,10 @@ const router = express.Router();
 router.use(cors());
 router.use(express.urlencoded({ extended: false }));
 
+router.get("/", (_req: Request, res: Response) => {
+  res.sendStatus(200);
+});
+
 router.all("/rest/:method", async (req: Request, res: Response) => {
   const { params, lists } = requestParams(req);
   try {

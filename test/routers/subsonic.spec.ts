@@ -94,6 +94,12 @@ describe("subsonic", () => {
   });
 
   describe("authentication and formats", () => {
+    it("answers the bare server address", async () => {
+      const response = await api.get("/subsonic");
+
+      assert.equal(response.status, 200);
+    });
+
     it("fails a ping without credentials", async () => {
       const response = await api.get(rest("ping")).query({ f: "json" });
 
