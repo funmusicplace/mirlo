@@ -19,7 +19,11 @@ import {
   doesMerchPurchaseBelongToUser,
   doesTrackGroupBelongToUser,
 } from "../utils/ownership";
-import { getSiteSettings } from "../utils/settings";
+import {
+  ProfileCapability,
+  profileTypeHasCapability,
+} from "../utils/profileCapabilities";
+import { getSiteSettings, SettingsType } from "../utils/settings";
 
 import { hasScope, rejectBearer, resolveBearer } from "./oauth";
 
@@ -241,6 +245,15 @@ type CreationRights = Pick<
   "canCreateArtists" | "isAdmin" | "isLabelAccount"
 >;
 
+const DEFCON_BLOCKED_REASON = "This server has temporarily closed sign-ups";
+
+const defconBlockedReason = (settings: Pick<SettingsType, "defconLevel">) => {
+  if (settings.defconLevel === 2) {
+    return DEFCON_BLOCKED_REASON;
+  }
+  return null;
+};
+
 export const creationBlockedReason = async (
   user: CreationRights
 ): Promise<string | null> => {
@@ -249,9 +262,9 @@ export const creationBlockedReason = async (
   }
 
   const settings = await getSiteSettings();
-
-  if (settings.defconLevel === 2) {
-    return "This server has temporarily closed sign-ups";
+  const defconReason = defconBlockedReason(settings);
+  if (defconReason) {
+    return defconReason;
   }
 
   if (settings.isClosedToPublicArtistSignup) {
@@ -283,53 +296,66 @@ const profileIdParam = (req: Request) =>
   (req.params as { profileId?: string; artistId?: string }).profileId ??
   req.params.artistId;
 
-export const canUserCreateArtistContent = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  const loggedInUser = req.user;
-
-  if (!loggedInUser) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
+const findProfileForCapabilityCheck = async (slug?: string) => {
+  if (!slug) {
+    return null;
   }
-
-  const slug = profileIdParam(req);
-  const profileId = slug ? await findProfileIdForURLSlug(slug) : null;
-  const profile = profileId
-    ? await prisma.profile.findFirst({
-        where: { id: profileId },
+  const profileId = await findProfileIdForURLSlug(slug);
+  if (!profileId) {
+    return null;
+  }
+  return prisma.profile.findFirst({
+    where: { id: profileId },
+    select: {
+      type: true,
+      user: {
         select: {
-          type: true,
-          user: {
-            select: {
-              canCreateArtists: true,
-              isAdmin: true,
-              isLabelAccount: true,
-            },
-          },
+          canCreateArtists: true,
+          isAdmin: true,
+          isLabelAccount: true,
         },
-      })
-    : null;
-
-  if (profile?.type === "LISTENER") {
-    throw new AppError({
-      description: "Listener profiles can't have artist content",
-      httpCode: 400,
-    });
-  }
-
-  const blocked = await creationBlockedReason(loggedInUser);
-  if (!blocked) {
-    return next();
-  }
-
-  if (profile && !(await creationBlockedReason(profile.user))) {
-    return next();
-  }
-  return res.status(403).json({ error: blocked });
+      },
+    },
+  });
 };
+
+export const canUserUseProfileCapability =
+  (capability: ProfileCapability) =>
+  async (req: Request, res: Response, next: NextFunction) => {
+    const loggedInUser = req.user;
+
+    if (!loggedInUser) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const profile = await findProfileForCapabilityCheck(profileIdParam(req));
+
+    if (profile && !profileTypeHasCapability(profile.type, capability)) {
+      throw new AppError({
+        description: `This profile can't have ${capability}`,
+        httpCode: 400,
+      });
+    }
+
+    if (profile?.type === "LISTENER") {
+      const blocked = defconBlockedReason(await getSiteSettings());
+      if (blocked) {
+        return res.status(403).json({ error: blocked });
+      }
+      return next();
+    }
+
+    const blocked = await creationBlockedReason(loggedInUser);
+    if (!blocked) {
+      return next();
+    }
+
+    if (profile && !(await creationBlockedReason(profile.user))) {
+      return next();
+    }
+    return res.status(403).json({ error: blocked });
+  };
 
 export const profileEditableByUser = async (
   profileId: string | number,
