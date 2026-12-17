@@ -5,6 +5,7 @@ import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it } from "mocha";
 
+import { getSiteSettings } from "../../../src/utils/settings";
 import {
   clearTables,
   createProfile,
@@ -101,7 +102,7 @@ describe("manage/listenerProfile", () => {
     assert.equal(refused?.body.error, "You already have a listener profile");
   });
 
-  it("refuses artist content on a listener profile", async () => {
+  it("refuses artist content but accepts posts on a listener profile", async () => {
     const { user, accessToken } = await createUser({
       email: "listener@test.com",
     });
@@ -121,24 +122,25 @@ describe("manage/listenerProfile", () => {
       ["trackGroups", { title: "Album", urlSlug: "album" }],
       ["merch", { title: "Shirt" }],
       ["subscriptionTiers", { name: "Tier", minAmount: 500 }],
-      ["posts", { title: "Hello", content: "Hi" }],
       ["fundraisers", {}],
     ];
 
     for (const [path, body] of requests) {
       const response = await post(listener.id, path, body);
       assert.equal(response.statusCode, 400, path);
-      assert.equal(
-        response.body.error,
-        "Listener profiles can't have artist content",
-        path
-      );
+      assert.equal(response.body.code, "profile_capability_missing", path);
     }
     const drafts = await requestApp
       .get(`manage/artists/${listener.id}/drafts`)
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
     assert.equal(drafts.statusCode, 400);
+
+    const listenerPost = await post(listener.id, "posts", {
+      title: "Hello",
+      content: "Hi",
+    });
+    assert.equal(listenerPost.statusCode, 200);
 
     const artistPost = await post(artist.id, "posts", {
       title: "Hello",
@@ -149,6 +151,121 @@ describe("manage/listenerProfile", () => {
       await prisma.trackGroup.count({ where: { profileId: listener.id } }),
       0
     );
+  });
+
+  it("refuses artist content on a listener profile to admins too", async () => {
+    const { user } = await createUser({ email: "listener@test.com" });
+    const listener = await createProfile(user.id, {
+      urlSlug: "listener",
+      type: "LISTENER",
+    });
+    const { accessToken: adminToken } = await createUser({
+      email: "admin@test.com",
+      isAdmin: true,
+    });
+
+    const response = await requestApp
+      .post(`manage/artists/${listener.id}/merch`)
+      .send({ title: "Shirt" })
+      .set("Cookie", [`jwt=${adminToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 400);
+    assert.equal(response.body.code, "profile_capability_missing");
+  });
+
+  it("lets a listener post on a closed instance without artist rights", async () => {
+    const siteSettings = await getSiteSettings();
+    await prisma.settings.update({
+      where: { id: siteSettings.id },
+      data: { isClosedToPublicArtistSignup: true },
+    });
+    const { user, accessToken } = await createUser({
+      email: "listener@test.com",
+      canCreateArtists: false,
+    });
+    const listener = await createProfile(user.id, {
+      urlSlug: "listener",
+      type: "LISTENER",
+    });
+    const artist = await createProfile(user.id, { urlSlug: "artist" });
+
+    const post = (profileId: number) =>
+      requestApp
+        .post(`manage/artists/${profileId}/posts`)
+        .send({ title: "Hello", content: "Hi" })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+    assert.equal((await post(listener.id)).statusCode, 200);
+    assert.equal((await post(artist.id)).statusCode, 403);
+  });
+
+  it("blocks listener posts under defcon unless the account is trusted", async () => {
+    const siteSettings = await getSiteSettings();
+    await prisma.settings.update({
+      where: { id: siteSettings.id },
+      data: { defconLevel: 2 },
+    });
+
+    const postAs = async (
+      email: string,
+      rights: { canCreateArtists?: boolean; isAdmin?: boolean }
+    ) => {
+      const { user, accessToken } = await createUser({ email, ...rights });
+      const listener = await createProfile(user.id, {
+        urlSlug: email.split("@")[0],
+        type: "LISTENER",
+      });
+      return requestApp
+        .post(`manage/artists/${listener.id}/posts`)
+        .send({ title: "Hello", content: "Hi" })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+    };
+
+    const ordinary = await postAs("ordinary@test.com", {
+      canCreateArtists: false,
+    });
+    assert.equal(ordinary.statusCode, 403);
+    assert.equal(
+      ordinary.body.error,
+      "Publishing is temporarily paused on this server."
+    );
+    assert.equal(
+      (await postAs("trusted@test.com", { canCreateArtists: true })).statusCode,
+      200
+    );
+    assert.equal(
+      (
+        await postAs("admin@test.com", {
+          canCreateArtists: false,
+          isAdmin: true,
+        })
+      ).statusCode,
+      200
+    );
+  });
+
+  it("lists the follow tier of a listener profile to its owner", async () => {
+    const { accessToken } = await createUser({ email: "listener@test.com" });
+    const created = await requestApp
+      .post("manage/listenerProfile")
+      .send({ urlSlug: "listener" })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    const response = await requestApp
+      .get(
+        `manage/artists/${created.body.result.id}/subscriptionTiers?includeDefault=true`
+      )
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.results.length, 1);
+    assert.equal(response.body.results[0].isDefaultTier, true);
+    assert.deepEqual(created.body.result.capabilities, ["posts", "yearGrid"]);
   });
 
   it("doesn't bulk upload onto a listener profile with the same name", async () => {

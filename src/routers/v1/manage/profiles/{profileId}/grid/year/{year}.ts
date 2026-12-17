@@ -12,6 +12,7 @@ import { findProfileIdForURLSlug } from "../../../../../../../utils/artist";
 import { AppError } from "../../../../../../../utils/error";
 import { MAX_GRID_ITEMS } from "../../../../../../../utils/grid";
 import { deleteStoredImages } from "../../../../../../../utils/images";
+import { assertProfileHasCapability } from "../../../../../../../utils/profileCapabilities";
 import { findSupportedItemIds } from "../../../../../../../utils/supportedProfiles";
 
 const pathParameters = [
@@ -114,12 +115,7 @@ export default function () {
         where: { id: await findProfileIdForURLSlug(req.params.profileId) },
         select: { id: true, userId: true, type: true },
       });
-      if (profile.type !== "LISTENER") {
-        throw new AppError({
-          httpCode: 400,
-          description: "Only listener profiles can have a grid",
-        });
-      }
+      assertProfileHasCapability(profile.type, "yearGrid");
 
       const ids = uniq(items);
       const unsupported = difference(
