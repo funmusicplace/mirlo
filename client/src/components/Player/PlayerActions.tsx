@@ -84,7 +84,7 @@ const WishlistTargetMenu: React.FC<{
   track: Track;
   trackGroup: NonNullable<Track["trackGroup"]>;
 }> = ({ track, trackGroup }) => {
-  const { user } = useAuthContext();
+  const { user, refreshLoggedInUser } = useAuthContext();
   const { t } = useTranslation("translation", { keyPrefix: "wishlist" });
 
   const [albumInWishlist, setAlbumInWishlist] = React.useState(
@@ -102,12 +102,14 @@ const WishlistTargetMenu: React.FC<{
     const next = !albumInWishlist;
     await api.post(`trackGroups/${trackGroup.id}/wishlist`, { wishlist: next });
     setAlbumInWishlist(next);
+    refreshLoggedInUser();
   };
 
   const toggleTrack = async () => {
     const next = !trackInWishlist;
     await api.post(`tracks/${track.id}/favorite`, { favorite: next });
     setTrackInWishlist(next);
+    refreshLoggedInUser();
   };
 
   const anyInWishlist = albumInWishlist || trackInWishlist;

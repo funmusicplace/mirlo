@@ -20,7 +20,7 @@ const WishlistMerch: React.FC<{
       isWishlisted={isWishlisted}
       addLabel={t("wishlistThisMerch")}
       removeLabel={t("removeMerchFromWishlist")}
-      inArtistPage
+      variant="artist"
     />
   );
 };
