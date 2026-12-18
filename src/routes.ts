@@ -55,6 +55,7 @@ const routes = [
   "downloadableContent/{id}",
   "images/{id}",
   "merch/{id}",
+  "merch/{id}/wishlist",
   "merchItemTypes",
   "posts",
   "posts/{id}",

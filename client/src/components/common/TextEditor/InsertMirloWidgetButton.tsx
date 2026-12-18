@@ -5,7 +5,7 @@ import {
   queryTrackGroups,
   queryTracks,
   queryUserCollection,
-  queryUserWishlistTrackGroups,
+  queryUserWishlist,
 } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -68,10 +68,7 @@ const InsertMirloWidgetButton: React.FC<{
     ...queryUserCollection(user?.id),
     enabled: open && !!user?.id,
   });
-  const wishlistTGQ = useQuery({
-    ...queryUserWishlistTrackGroups(user?.id),
-    enabled: open && !!user?.id,
-  });
+  const wishlistQ = useQuery(queryUserWishlist(user?.id, open));
 
   const tracksQ = useQuery({
     ...queryTracks({ q: trimmed, take: 10 }),
@@ -157,26 +154,21 @@ const InsertMirloWidgetButton: React.FC<{
       tracks = tracks.slice(0, 10);
       albums = albums.slice(0, 10);
     } else {
-      (user?.trackFavorites ?? []).forEach((tf) => {
+      (wishlistQ.data ?? []).forEach(({ track }) => {
         if (
+          track &&
           matchesTokens(
-            [
-              tf.track.title,
-              tf.track.trackGroup?.artist?.name,
-              trackArtist(tf.track),
-            ],
+            [track.title, track.trackGroup?.artist?.name, trackArtist(track)],
             trimmed
           )
         ) {
           tracks.push({
-            id: tf.trackId,
-            name: [trackArtist(tf.track), tf.track.title]
-              .filter(Boolean)
-              .join(" · "),
+            id: track.id,
+            name: [trackArtist(track), track.title].filter(Boolean).join(" · "),
           });
         }
       });
-      (wishlistTGQ.data ?? []).forEach((w) => {
+      (wishlistQ.data ?? []).forEach((w) => {
         if (
           w.trackGroup &&
           matchesTokens(
@@ -189,7 +181,7 @@ const InsertMirloWidgetButton: React.FC<{
           )
         ) {
           albums.push({
-            id: w.trackGroupId,
+            id: w.trackGroup.id,
             name: [releaseArtist(w.trackGroup), w.trackGroup.title]
               .filter(Boolean)
               .join(" · "),
@@ -232,7 +224,7 @@ const InsertMirloWidgetButton: React.FC<{
     tracksQ.data,
     trackGroupsQ.data,
     collectionQ.data,
-    wishlistTGQ.data,
+    wishlistQ.data,
     embedTrack,
     embedTrackGroup,
     tShared,
@@ -242,12 +234,10 @@ const InsertMirloWidgetButton: React.FC<{
 
   const isLoading =
     (useBackendSearch && (tracksQ.isFetching || trackGroupsQ.isFetching)) ||
-    (!useBackendSearch && (collectionQ.isFetching || wishlistTGQ.isFetching));
+    (!useBackendSearch && (collectionQ.isFetching || wishlistQ.isFetching));
 
   const hasCollection = (collectionQ.data?.length ?? 0) > 0;
-  const hasWishlist =
-    (user?.trackFavorites?.length ?? 0) > 0 ||
-    (wishlistTGQ.data?.length ?? 0) > 0;
+  const hasWishlist = !!wishlistQ.data?.some((w) => w.track || w.trackGroup);
 
   const filters = [];
   if (hasCollection || hasWishlist) {

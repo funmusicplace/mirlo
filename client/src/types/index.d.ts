@@ -169,15 +169,10 @@ interface LoggedInUser {
   isLabelAccount: boolean;
   combineSubscriptionEmails?: boolean;
   properties?: { tileBackgroundImage?: boolean };
-  trackFavorites?: {
-    userId: number;
-    trackId: number;
-    track: Track;
-    createdAt: string;
-  }[];
   wishlist?: {
-    userId: number;
-    trackGroupId: number;
+    trackGroupId: number | null;
+    trackId: number | null;
+    merchId: string | null;
   }[];
   language?: string;
   canCreateArtists?: boolean;
@@ -312,7 +307,6 @@ interface TrackGroup {
   suggestedPrice?: number; // in cents
   urlSlug?: string;
   userTrackGroupPurchases?: { userId: number }[];
-  userTrackGroupWishlist?: { userId: number }[];
   platformPercent: number;
   isPriceFixed: boolean;
   downloadableContent?: TrackGroupDownloadableContent[];
@@ -698,12 +692,16 @@ interface ArtistUserSubscriptionCharge {
   transaction?: UserTransaction;
 }
 
-interface UserTrackGroupWishlist {
+interface UserWishlistItem {
+  id: number;
   userId: number;
-  user: User;
-  trackGroupId: number;
-  trackGroup: TrackGroup;
   createdAt: string;
+  trackGroupId: number | null;
+  trackGroup: TrackGroup | null;
+  trackId: number | null;
+  track: Track | null;
+  merchId: string | null;
+  merch: Merch | null;
 }
 
 interface UserTransaction {

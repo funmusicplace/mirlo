@@ -1,8 +1,10 @@
 import prisma from "@mirlo/prisma";
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../../auth/getLoggedInUser";
 import { userOrAppAuthenticated } from "../../../../auth/passport";
+import { AppError } from "../../../../utils/error";
+import { setWishlisted } from "../../../../utils/wishlist";
 
 type Params = {
   id: string;
@@ -13,62 +15,34 @@ export default function () {
     POST: [userOrAppAuthenticated, POST],
   };
 
-  async function POST(req: Request, res: Response) {
-    const { id: trackGroupId } = req.params as unknown as Params;
-    let { wishlist } = req.body as unknown as {
-      wishlist?: boolean; // In cents
-    };
+  async function POST(req: Request, res: Response, next: NextFunction) {
+    const { id } = req.params as unknown as Params;
+    const { wishlist } = req.body as { wishlist?: boolean };
     assertLoggedIn(req);
-    const loggedInUser = req.user;
 
     try {
       const trackGroup = await prisma.trackGroup.findFirst({
-        where: {
-          id: Number(trackGroupId),
-        },
-        include: {
-          cover: true,
-        },
+        where: { id: Number(id) },
       });
 
       if (!trackGroup) {
-        return res.status(404).json({ error: "Release does not exist" });
-      }
-
-      const exists = await prisma.userTrackGroupWishlist.findFirst({
-        where: {
-          trackGroupId: Number(trackGroupId),
-          userId: loggedInUser.id,
-        },
-      });
-
-      if (exists && wishlist === false) {
-        await prisma.userTrackGroupWishlist.delete({
-          where: {
-            userId_trackGroupId: {
-              userId: loggedInUser.id,
-              trackGroupId: Number(trackGroupId),
-            },
-          },
-        });
-      } else if (!exists && wishlist === true) {
-        await prisma.userTrackGroupWishlist.create({
-          data: {
-            userId: loggedInUser.id,
-            trackGroupId: Number(trackGroupId),
-          },
+        throw new AppError({
+          httpCode: 404,
+          description: "Release does not exist",
         });
       }
 
-      res.status(200).json({
-        message: "Success",
-      });
+      if (wishlist !== undefined) {
+        await setWishlisted(
+          req.user.id,
+          { trackGroupId: trackGroup.id },
+          wishlist
+        );
+      }
+
+      res.status(200).json({ message: "Success" });
     } catch (e) {
-      console.error(e);
-
-      res.status(500).json({
-        error: "Something went wrong while buying the track group",
-      });
+      next(e);
     }
   }
 
