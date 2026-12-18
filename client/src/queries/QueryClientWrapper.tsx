@@ -40,7 +40,7 @@ export const queryClient = new QueryClient({
           // Invalidation is inside the chain so it fires exactly once even when
           // many concurrent queries return 401 simultaneously. Scope the
           // invalidation to the profile query only to avoid cascading refetches of unrelated queries
-          // like fetchUserCollection / fetchUserWishlistTrackGroups.
+          // like fetchUserCollection / fetchUserWishlist.
           pendingRefresh = authRefresh()
             .catch(() => {})
             .then(() =>

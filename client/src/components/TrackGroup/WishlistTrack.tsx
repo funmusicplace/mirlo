@@ -25,7 +25,7 @@ const WishlistTrack: React.FC<{
         inArtistPage ? "removeTrackFromWishlist" : "removeFromWishlist"
       )}
       collapse={collapse}
-      inArtistPage={inArtistPage}
+      variant={inArtistPage ? "artist" : "compact"}
     />
   );
 };

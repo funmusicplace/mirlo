@@ -13,6 +13,7 @@ import {
   clearTables,
   createArtist,
   createMerch,
+  createTrack,
   createTrackGroup,
   createUser,
   fakePayment,
@@ -115,6 +116,61 @@ describe("completePurchase", () => {
       where: { userId: buyer.id },
     });
     assert.equal(wishlisted.length, 0);
+  });
+
+  it("removes a bought track from the buyer's wishlist", async () => {
+    sinon.stub(sendMailQueue, "add").resolves();
+    const { user: artistUser } = await createUser({ email: "artist@test.com" });
+    const { user: buyer } = await createUser({ email: "buyer@test.com" });
+    const artist = await createArtist(artistUser.id);
+    const tg = await createTrackGroup(artist.id);
+    const track = await createTrack(tg.id, { allowIndividualSale: true });
+    await prisma.userWishlistItem.create({
+      data: { userId: buyer.id, trackId: track.id },
+    });
+
+    await completePurchase(
+      buyer.id,
+      [{ type: "track", id: String(track.id), quantity: 1, amount: 100 }],
+      fakePayment({ amount: 100 })
+    );
+
+    const wishlisted = await prisma.userWishlistItem.findMany({
+      where: { userId: buyer.id },
+    });
+    assert.equal(wishlisted.length, 0);
+  });
+
+  it("removes a bought album and its tracks from the buyer's wishlist", async () => {
+    sinon.stub(sendMailQueue, "add").resolves();
+    const { user: artistUser } = await createUser({ email: "artist@test.com" });
+    const { user: buyer } = await createUser({ email: "buyer@test.com" });
+    const artist = await createArtist(artistUser.id);
+    const tg = await createTrackGroup(artist.id);
+    const track = await createTrack(tg.id);
+    const otherTg = await createTrackGroup(artist.id, { title: "Other" });
+    const otherTrack = await createTrack(otherTg.id);
+    await prisma.userWishlistItem.createMany({
+      data: [
+        { userId: buyer.id, trackGroupId: tg.id },
+        { userId: buyer.id, trackId: track.id },
+        { userId: buyer.id, trackId: otherTrack.id },
+      ],
+    });
+
+    await completePurchase(
+      buyer.id,
+      [{ type: "trackGroup", id: String(tg.id), quantity: 1, amount: 1000 }],
+      fakePayment({ amount: 1000 })
+    );
+
+    const wishlisted = await prisma.userWishlistItem.findMany({
+      where: { userId: buyer.id },
+    });
+    assert.deepEqual(
+      wishlisted.map((w) => w.trackId),
+      [otherTrack.id]
+    );
   });
 
   it("uses each item's own message", async () => {

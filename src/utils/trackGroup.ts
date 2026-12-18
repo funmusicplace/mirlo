@@ -740,12 +740,6 @@ export const trackGroupSingleInclude = (options: {
               userId: true,
             },
           },
-          wishlistItems: {
-            where: { userId: options.loggedInUserId },
-            select: {
-              userId: true,
-            },
-          },
         }
       : {}),
   } satisfies Prisma.TrackGroupInclude<DefaultArgs>;
@@ -894,7 +888,7 @@ export const registerPurchase = async ({
     await prisma.userWishlistItem.deleteMany({
       where: {
         userId,
-        trackGroupId,
+        OR: [{ trackGroupId }, { track: { trackGroupId } }],
       },
     });
   }
@@ -967,6 +961,8 @@ export const registerTrackPurchase = async ({
       transactionId,
     },
   });
+
+  await prisma.userWishlistItem.deleteMany({ where: { userId, trackId } });
 
   const refreshedPurchase = await prisma.userTrackPurchase.findFirst({
     where: {

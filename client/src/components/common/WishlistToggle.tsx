@@ -1,5 +1,6 @@
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import Button from "components/common/Button";
+import { FixedButton } from "components/common/FixedButton";
 import LogInForm from "components/common/LogInForm";
 import Modal from "components/common/Modal";
 import React from "react";
@@ -16,7 +17,7 @@ const WishlistToggle: React.FC<{
   addLabel: string;
   removeLabel: string;
   collapse?: boolean;
-  inArtistPage?: boolean;
+  variant?: "compact" | "artist" | "fixed" | "icon";
 }> = ({
   endpoint,
   bodyKey,
@@ -24,7 +25,7 @@ const WishlistToggle: React.FC<{
   addLabel,
   removeLabel,
   collapse,
-  inArtistPage,
+  variant = "compact",
 }) => {
   const { user, refreshLoggedInUser } = useAuthContext();
   const errorHandler = useErrorHandler();
@@ -87,20 +88,33 @@ const WishlistToggle: React.FC<{
 
   const buttonLabel = isInWishlist ? removeLabel : addLabel;
 
-  const buttonProps = {
+  const icon = isInWishlist ? <IoIosHeart /> : <IoIosHeartEmpty />;
+  const commonProps = {
     onClick,
     "aria-label": buttonLabel,
-    className: "wishlist",
     title: buttonLabel,
-    startIcon: isInWishlist ? <IoIosHeart /> : <IoIosHeartEmpty />,
     disabled: user === undefined || isSubmitting,
+  };
+  const buttonProps = {
+    ...commonProps,
+    className: "wishlist",
+    startIcon: icon,
   };
 
   return (
     <>
-      {inArtistPage ? (
-        <ArtistButton {...buttonProps} />
-      ) : (
+      {variant === "artist" && <ArtistButton {...buttonProps} />}
+      {variant === "icon" && <Button {...buttonProps} />}
+      {variant === "fixed" && (
+        <FixedButton
+          {...commonProps}
+          className="wishlist max-md:justify-center!"
+          endIcon={icon}
+          rounded
+          size="compact"
+        />
+      )}
+      {variant === "compact" && (
         <Button size="compact" variant="transparent" {...buttonProps}>
           {!collapse && buttonLabel}
         </Button>
