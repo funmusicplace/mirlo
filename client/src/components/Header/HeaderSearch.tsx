@@ -11,7 +11,7 @@ import {
   queryTrackGroups,
   queryTracks,
   queryUserCollection,
-  queryUserWishlistTrackGroups,
+  queryUserWishlist,
 } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -65,10 +65,7 @@ const HeaderSearch: React.FC = () => {
     ...queryUserCollection(user?.id),
     enabled: open && !!user?.id,
   });
-  const wishlistTGQ = useQuery({
-    ...queryUserWishlistTrackGroups(user?.id),
-    enabled: open && !!user?.id,
-  });
+  const wishlistQ = useQuery(queryUserWishlist(user?.id, open));
 
   const tracksQ = useQuery({
     ...queryTracks({ q: trimmed, take: 10 }),
@@ -176,29 +173,26 @@ const HeaderSearch: React.FC = () => {
       const tracks: HeaderResultBase[] = [];
       const albums: HeaderResultBase[] = [];
       if (wantTracks) {
-        (user.trackFavorites ?? []).forEach((tf) => {
+        (wishlistQ.data ?? []).forEach(({ track }) => {
           if (
+            track &&
             matchesTokens(
-              [
-                tf.track.title,
-                tf.track.trackGroup?.artist?.name,
-                trackArtist(tf.track),
-              ],
+              [track.title, track.trackGroup?.artist?.name, trackArtist(track)],
               trimmed
             )
           ) {
             tracks.push({
-              key: `track-${tf.trackId}`,
-              name: [trackArtist(tf.track), tf.track.title]
+              key: `track-${track.id}`,
+              name: [trackArtist(track), track.title]
                 .filter(Boolean)
                 .join(" · "),
-              href: trackHref(tf.track),
+              href: trackHref(track),
             });
           }
         });
       }
       if (wantTrackGroups) {
-        (wishlistTGQ.data ?? []).forEach((w) => {
+        (wishlistQ.data ?? []).forEach((w) => {
           if (
             w.trackGroup &&
             matchesTokens(
@@ -283,7 +277,7 @@ const HeaderSearch: React.FC = () => {
     wantTracks,
     wantTrackGroups,
     collectionQ.data,
-    wishlistTGQ.data,
+    wishlistQ.data,
     tagsQ.data,
     artistsQ.data,
     trackGroupsQ.data,
@@ -302,12 +296,10 @@ const HeaderSearch: React.FC = () => {
         artistsQ.isFetching ||
         tagsQ.isFetching ||
         labelsQ.isFetching)) ||
-    (!useBackendSearch && (collectionQ.isFetching || wishlistTGQ.isFetching));
+    (!useBackendSearch && (collectionQ.isFetching || wishlistQ.isFetching));
 
   const hasCollection = (collectionQ.data?.length ?? 0) > 0;
-  const hasWishlist =
-    (user?.trackFavorites?.length ?? 0) > 0 ||
-    (wishlistTGQ.data?.length ?? 0) > 0;
+  const hasWishlist = !!wishlistQ.data?.some((w) => w.track || w.trackGroup);
 
   const filters: CommandSearchFilter[] = [];
   if (user && (hasCollection || hasWishlist)) {

@@ -1,31 +1,36 @@
 import { css } from "@emotion/css";
+import { useQuery } from "@tanstack/react-query";
 import Box from "components/common/Box";
 import ReleaseCard from "components/common/ReleaseCard";
 import TrackCard from "components/common/TrackCard";
 import TrackgroupGrid from "components/common/TrackgroupGrid";
 import WidthContainer from "components/common/WidthContainer";
+import ArtistMerchListItem from "components/Merch/ArtistMerchListItem";
 import FilterGroup from "components/Profile/UserNotificationFeed/FilterGroup";
+import { queryUserWishlist } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
 import { isSingleTrackRelease } from "utils/tracks";
 
-type Filter = "all" | "albums" | "tracks";
+type Filter = "all" | "albums" | "tracks" | "merch";
 
 type WishlistItem =
   | {
       kind: "album";
       key: string;
-      createdAt: string;
       trackGroup: TrackGroup;
     }
   | {
       kind: "track";
       key: string;
-      createdAt: string;
       trackGroup: TrackGroup;
       track: Track;
+    }
+  | {
+      kind: "merch";
+      key: string;
+      merch: Merch;
     };
 
 function Index() {
@@ -33,50 +38,51 @@ function Index() {
   const userId = user?.id;
   const { t } = useTranslation("translation", { keyPrefix: "profile" });
 
-  const [wishlisted, setWishlisted] =
-    React.useState<UserTrackGroupWishlist[]>();
   const [filter, setFilter] = React.useState<Filter>("all");
+  const { data: wishlist } = useQuery(queryUserWishlist(userId));
 
-  const fetchWishlist = React.useCallback(async () => {
-    const { results } = await api.getMany<UserTrackGroupWishlist>(
-      `users/${userId}/wishlist`
-    );
-    setWishlisted(results);
-  }, [userId]);
-
-  React.useEffect(() => {
-    fetchWishlist();
-  }, [fetchWishlist]);
-
-  const items = React.useMemo<WishlistItem[]>(() => {
-    const albums: WishlistItem[] = (wishlisted ?? [])
-      .filter((w) => w.trackGroup)
-      .map((w) => ({
-        kind: "album",
-        key: `album-${w.trackGroupId}`,
-        createdAt: w.createdAt,
-        trackGroup: w.trackGroup,
-      }));
-    const tracks: WishlistItem[] = (user?.trackFavorites ?? []).map((tf) => ({
-      kind: "track",
-      key: `track-${tf.trackId}`,
-      createdAt: tf.createdAt,
-      trackGroup: { ...tf.track.trackGroup, tracks: [tf.track] },
-      track: tf.track,
-    }));
-    return [...albums, ...tracks].sort(
-      (a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
-  }, [wishlisted, user?.trackFavorites]);
+  const items = React.useMemo<WishlistItem[]>(
+    () =>
+      (wishlist ?? []).flatMap((w): WishlistItem[] => {
+        if (w.trackGroup) {
+          return [
+            {
+              kind: "album",
+              key: `album-${w.trackGroup.id}`,
+              trackGroup: w.trackGroup,
+            },
+          ];
+        }
+        if (w.track) {
+          return [
+            {
+              kind: "track",
+              key: `track-${w.track.id}`,
+              trackGroup: { ...w.track.trackGroup, tracks: [w.track] },
+              track: w.track,
+            },
+          ];
+        }
+        if (w.merch) {
+          return [
+            { kind: "merch", key: `merch-${w.merch.id}`, merch: w.merch },
+          ];
+        }
+        return [];
+      }),
+    [wishlist]
+  );
 
   const filtered = React.useMemo(() => {
     if (filter === "albums") return items.filter((i) => i.kind === "album");
     if (filter === "tracks") {
       return items.filter(
-        (i) => i.kind === "track" || isSingleTrackRelease(i.trackGroup)
+        (i) =>
+          i.kind === "track" ||
+          (i.kind === "album" && isSingleTrackRelease(i.trackGroup))
       );
     }
+    if (filter === "merch") return items.filter((i) => i.kind === "merch");
     return items;
   }, [items, filter]);
 
@@ -99,6 +105,7 @@ function Index() {
             { value: "all", label: t("wishlistFilterAll") },
             { value: "albums", label: t("wishlistFilterAlbums") },
             { value: "tracks", label: t("wishlistFilterTracks") },
+            { value: "merch", label: t("wishlistFilterMerch") },
           ]}
           value={filter}
           onChange={(value) => setFilter(value as Filter)}
@@ -113,15 +120,23 @@ function Index() {
         >
           {filtered.length === 0 && <Box>{t("wishlistEmpty")}</Box>}
           <TrackgroupGrid gridNumber="6">
-            {filtered.map((item) =>
-              item.kind === "album" ? (
-                <ReleaseCard
-                  key={item.key}
-                  trackGroup={item.trackGroup}
-                  showArtist
-                  headingLevel="h2"
-                />
-              ) : (
+            {filtered.map((item) => {
+              if (item.kind === "album") {
+                return (
+                  <ReleaseCard
+                    key={item.key}
+                    trackGroup={item.trackGroup}
+                    showArtist
+                    headingLevel="h2"
+                  />
+                );
+              }
+              if (item.kind === "merch") {
+                return (
+                  <ArtistMerchListItem key={item.key} merch={item.merch} />
+                );
+              }
+              return (
                 <TrackCard
                   key={item.key}
                   track={{ ...item.track, trackGroup: item.trackGroup }}
@@ -129,8 +144,8 @@ function Index() {
                   showArtist
                   headingLevel="h2"
                 />
-              )
-            )}
+              );
+            })}
           </TrackgroupGrid>
         </div>
       </WidthContainer>

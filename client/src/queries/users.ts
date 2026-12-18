@@ -255,10 +255,10 @@ async function updateArtist({
   body: UpdateArtistBody;
 }) {
   return api
-    .put<
-      UpdateArtistBody,
-      { result: Artist }
-    >(`v1/manage/artists/${artistId}`, body)
+    .put<UpdateArtistBody, { result: Artist }>(
+      `v1/manage/artists/${artistId}`,
+      body
+    )
     .then((r) => r.result);
 }
 
@@ -410,21 +410,21 @@ export function queryUserCollection(userId?: number) {
   });
 }
 
-const fetchUserWishlistTrackGroups: QueryFunction<
-  UserTrackGroupWishlist[],
-  ["fetchUserWishlistTrackGroups", { userId?: number }, ...any]
+const fetchUserWishlist: QueryFunction<
+  UserWishlistItem[],
+  ["fetchUserWishlist", { userId?: number }, ...unknown[]]
 > = ({ queryKey: [_, { userId }], signal }) => {
   return api
     .get<{
-      results: UserTrackGroupWishlist[];
+      results: UserWishlistItem[];
     }>(`v1/users/${userId}/wishlist`, { signal })
     .then((r) => r.results);
 };
 
-export function queryUserWishlistTrackGroups(userId?: number) {
+export function queryUserWishlist(userId?: number, enabled = true) {
   return queryOptions({
-    queryKey: ["fetchUserWishlistTrackGroups", { userId }, QUERY_KEY_AUTH],
-    queryFn: fetchUserWishlistTrackGroups,
-    enabled: !!userId,
+    queryKey: ["fetchUserWishlist", { userId }, QUERY_KEY_AUTH],
+    queryFn: fetchUserWishlist,
+    enabled: enabled && !!userId,
   });
 }

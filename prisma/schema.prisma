@@ -230,7 +230,7 @@ model User {
   recoveryCodes                       UserRecoveryCode[]
   userTrackGroupPurchases             UserTrackGroupPurchase[]
   profileUserSubscriptions            ProfileUserSubscription[]
-  wishlist                            UserTrackGroupWishlist[]
+  wishlist                            UserWishlistItem[]
   profiles                            Profile[]                        @relation("profileUser")
   plays                               TrackPlay[]
   downloadCodes                       TrackGroupDownloadCodes[]
@@ -242,7 +242,6 @@ model User {
   paymentTrackGroups                  TrackGroup[]
   artistLabels                        ArtistLabel[]
   userTrackPurchases                  UserTrackPurchase[]
-  trackFavorites                      UserTrackFavorite[]
   receivesPaymentsFor                 Profile[]                        @relation("paymentToUser")
   pledges                             FundraiserPledge[]
   invitesSent                         Invite[]                         @relation("invitedBy")
@@ -790,6 +789,7 @@ model Merch {
   purchases                   MerchPurchase[]
   stripeProductKey            String?
   downloadableContent         MerchDownloadableContent[]
+  wishlistItems               UserWishlistItem[]
 }
 
 model MerchItemType {
@@ -962,14 +962,23 @@ model UserTrackPurchase {
   @@unique([userId, trackId])
 }
 
-model UserTrackGroupWishlist {
+// Exactly one of trackGroupId, trackId and merchId is set: a CHECK
+// constraint in the migration enforces it.
+model UserWishlistItem {
+  id           Int         @id @default(autoincrement())
   userId       Int
-  user         User       @relation(fields: [userId], references: [id])
-  trackGroupId Int
-  trackGroup   TrackGroup @relation(fields: [trackGroupId], references: [id])
-  createdAt    DateTime   @default(now())
+  user         User        @relation(fields: [userId], references: [id])
+  trackGroupId Int?
+  trackGroup   TrackGroup? @relation(fields: [trackGroupId], references: [id], onDelete: Cascade)
+  trackId      Int?
+  track        Track?      @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  merchId      String?     @db.Uuid
+  merch        Merch?      @relation(fields: [merchId], references: [id], onDelete: Cascade)
+  createdAt    DateTime    @default(now())
 
   @@unique([userId, trackGroupId])
+  @@unique([userId, trackId])
+  @@unique([userId, merchId])
 }
 
 model TrackGroupDownloadCodes {
@@ -1017,7 +1026,7 @@ model TrackGroup {
   upc                             String?
   coverImageAlt                   String?
   coverCredit                     String?
-  userTrackGroupWishlist          UserTrackGroupWishlist[]
+  wishlistItems                   UserWishlistItem[]
   platformPercent                 Int?                            @default(7)
   tags                            TrackGroupTag[]
   downloadCodes                   TrackGroupDownloadCodes[]
@@ -1248,19 +1257,9 @@ model Track {
   postTracks          PostTrack[]
   userTrackPurchases  UserTrackPurchase[]
   Notification        Notification[]
-  trackFavorites      UserTrackFavorite[]
+  wishlistItems       UserWishlistItem[]
   imageId             String?             @unique @db.Uuid
   image               Image?              @relation("TrackImage", fields: [imageId], references: [id])
-}
-
-model UserTrackFavorite {
-  userId    Int
-  user      User     @relation(fields: [userId], references: [id])
-  trackId   Int
-  track     Track    @relation(fields: [trackId], references: [id])
-  createdAt DateTime @default(now())
-
-  @@unique([userId, trackId])
 }
 
 model License {

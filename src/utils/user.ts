@@ -12,7 +12,6 @@ import {
   getEditableProfileIds,
 } from "./artist";
 import countries from "./country-codes-currencies";
-import { trackGroupArtistsInclude } from "./releaseArtists";
 import { deleteSubsonicCredential } from "./subsonicCredentials";
 
 export const userSelect = {
@@ -24,29 +23,15 @@ export const userSelect = {
   isAdmin: true,
   currency: true,
   language: true,
-  wishlist: true,
+  wishlist: {
+    select: { trackGroupId: true, trackId: true, merchId: true },
+  },
   urlSlug: true,
   featureFlags: true,
   properties: true,
   isLabelAccount: true,
   combineSubscriptionEmails: true,
   canCreateArtists: true,
-  trackFavorites: {
-    include: {
-      track: {
-        include: {
-          trackArtists: true,
-          trackGroup: {
-            include: {
-              trackGroupArtists: trackGroupArtistsInclude,
-              profile: true,
-              cover: true,
-            },
-          },
-        },
-      },
-    },
-  },
   merchPurchase: true,
   userTrackGroupPurchases: {
     select: {
@@ -150,7 +135,7 @@ export const deleteUser = async (userId: number) => {
 
   await prisma.profileUserSubscription.deleteMany({
     where: {
-      userId: userId,
+      userId,
     },
   });
 
@@ -220,9 +205,7 @@ export const findOrCreateUserBasedOnEmail = async (
 ) => {
   let newUser = false;
   let user:
-    | (SafeUser & Pick<User, "emailConfirmationToken">)
-    | undefined
-    | null;
+    (SafeUser & Pick<User, "emailConfirmationToken">) | undefined | null;
   const trimmedName = name?.trim() || undefined;
   userEmail = userEmail?.trim().toLowerCase();
 
@@ -284,7 +267,7 @@ export const findUserDiscountPercentsForProfile = async (
       userId,
       deletedAt: null,
       profileSubscriptionTier: {
-        profileId: profileId,
+        profileId,
       },
     },
     select: {

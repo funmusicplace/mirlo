@@ -25,6 +25,7 @@ import {
   renameProfileIdToArtistId,
   omitPrivateProfileFields,
 } from "../src/serializers/utils";
+import { serializeWishlistItem } from "../src/serializers/wishlist";
 
 /**
  * Recursively walk a serialized payload and collect the dotted paths of any key
@@ -227,27 +228,11 @@ describe("outbound serializers", () => {
       assert.equal("artists" in user, false);
     });
 
-    it("deeply serializes artists, favorites and subscriptions when present", () => {
+    it("deeply serializes artists and subscriptions when present", () => {
       const input = {
         id: 2,
         email: "a@b.co",
         profiles: [artistFixture(4)],
-        trackFavorites: [
-          {
-            trackId: 1,
-            track: {
-              id: 1,
-              trackArtists: [],
-              trackGroup: {
-                id: 7,
-                profileId: 4,
-                profile: artistFixture(4),
-                cover: null,
-                trackGroupArtists: [releaseArtistFixture(4)],
-              },
-            },
-          },
-        ],
         profileUserSubscriptions: [
           {
             id: 3,
@@ -297,6 +282,39 @@ describe("outbound serializers", () => {
       assert.equal(paid.isPaid, true);
       assert.equal(comped.isPaid, false);
       assert.equal("stripeSubscriptionKey" in paid, false);
+    });
+  });
+
+  describe("serializeWishlistItem", () => {
+    it("serializes a wishlisted track and its release", () => {
+      const input = {
+        id: 1,
+        userId: 2,
+        trackGroupId: null,
+        trackId: 1,
+        merchId: null,
+        createdAt: new Date(),
+        trackGroup: null,
+        merch: null,
+        track: {
+          id: 1,
+          trackArtists: [],
+          trackGroup: {
+            id: 7,
+            profileId: 4,
+            profile: artistFixture(4),
+            cover: null,
+            trackGroupArtists: [releaseArtistFixture(4)],
+          },
+        },
+      };
+      const item = serializeWishlistItem(
+        input as unknown as Parameters<typeof serializeWishlistItem>[0]
+      );
+
+      assert.equal(item.track?.trackGroup.artistId, 4);
+      assertPreservedKeys(input, item, "serializeWishlistItem");
+      assertNoLeaks(item, "serializeWishlistItem");
     });
   });
 

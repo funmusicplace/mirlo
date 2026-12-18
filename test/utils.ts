@@ -81,12 +81,11 @@ const TRUNCATE_TABLES_SQL = `
     "User",
     "UserProfileNotificationSetting",
     "UserProfileTip",
-    "UserTrackFavorite",
     "UserTrackGroupPurchase",
-    "UserTrackGroupWishlist",
     "UserTrackPurchase",
     "UserTransaction",
     "UserTrustLevelChange",
+    "UserWishlistItem",
     "YearGrid"
   CASCADE
 `;

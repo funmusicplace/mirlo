@@ -600,6 +600,12 @@ const attachMerch = async (
     },
   });
 
+  if (userId) {
+    await prisma.userWishlistItem.deleteMany({
+      where: { userId, merchId: merch.id },
+    });
+  }
+
   if (merch.includePurchaseTrackGroupId && userId) {
     try {
       await prisma.userTrackGroupPurchase.create({

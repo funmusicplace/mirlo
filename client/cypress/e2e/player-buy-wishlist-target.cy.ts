@@ -46,7 +46,6 @@ const baseUser = {
   email: "tester@example.com",
   name: "Tester",
   wishlist: [],
-  trackFavorites: [],
   userTrackGroupPurchases: [],
   userTrackPurchases: [],
 };

@@ -167,8 +167,8 @@ export const findSupport = async (
         },
       },
     }),
-    prisma.userTrackFavorite.findMany({
-      where: { userId, createdAt: during },
+    prisma.userWishlistItem.findMany({
+      where: { userId, createdAt: during, trackId: { not: null } },
       select: {
         createdAt: true,
         track: { select: { trackGroup: { select: releaseOwnersSelect } } },
@@ -205,30 +205,24 @@ export const findSupport = async (
     ...trackPurchases.map((p) =>
       purchaseSupport(p.track.trackGroup, p.transaction, p.datePurchased)
     ),
-    ...merchPurchases.map(
-      (p): Support => ({
-        profileIds: [p.merch.profileId],
-        source: "merch",
-        paid: isPaid(p.transaction),
-        at: p.createdAt,
-      })
-    ),
-    ...tips.map(
-      (t): Support => ({
-        profileIds: [t.profileId],
-        source: "tip",
-        paid: isPaid(t.transaction),
-        at: t.datePurchased,
-      })
-    ),
-    ...subscriptions.map(
-      (s): Support => ({
-        profileIds: [s.profileSubscriptionTier.profileId],
-        source: "subscription",
-        paid: isPaid(s),
-        at: max([s.createdAt, during?.gte]) ?? s.createdAt,
-      })
-    ),
+    ...merchPurchases.map((p): Support => ({
+      profileIds: [p.merch.profileId],
+      source: "merch",
+      paid: isPaid(p.transaction),
+      at: p.createdAt,
+    })),
+    ...tips.map((t): Support => ({
+      profileIds: [t.profileId],
+      source: "tip",
+      paid: isPaid(t.transaction),
+      at: t.datePurchased,
+    })),
+    ...subscriptions.map((s): Support => ({
+      profileIds: [s.profileSubscriptionTier.profileId],
+      source: "subscription",
+      paid: isPaid(s),
+      at: max([s.createdAt, during?.gte]) ?? s.createdAt,
+    })),
     ...flatMap(pledges, (p): Support[] => [
       {
         profileIds: [p.fundraiser.profileId],
@@ -240,8 +234,10 @@ export const findSupport = async (
         releaseSupport(tg, "pledge", !!p.paidAt, p.createdAt)
       ),
     ]),
-    ...favorites.map((f) =>
-      releaseSupport(f.track.trackGroup, "favorite", false, f.createdAt)
+    ...favorites.flatMap((f) =>
+      f.track
+        ? [releaseSupport(f.track.trackGroup, "favorite", false, f.createdAt)]
+        : []
     ),
     ...downloads.map((d) =>
       releaseSupport(d.trackGroup, "download", false, d.createdAt)
