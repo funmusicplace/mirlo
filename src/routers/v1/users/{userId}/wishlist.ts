@@ -1,12 +1,16 @@
 import prisma from "@mirlo/prisma";
-import { Prisma } from "@mirlo/prisma/client";
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../../auth/getLoggedInUser";
 import { userAuthenticated } from "../../../../auth/passport";
-import { serializeTrackGroupPurchase } from "../../../../serializers/trackGroup";
-import { trackGroupArtistsInclude } from "../../../../utils/releaseArtists";
-import { subscriptionTierReleasesCount } from "../../../../utils/trackGroup";
+import { serializeWishlistItem } from "../../../../serializers/wishlist";
+import { AppError } from "../../../../utils/error";
+import {
+  whereForWishlistItems,
+  wishlistItemInclude,
+  WishlistType,
+  wishlistTypes,
+} from "../../../../utils/wishlist";
 
 type Params = {
   userId: string;
@@ -17,55 +21,35 @@ export default function () {
     GET: [userAuthenticated, GET],
   };
 
-  async function GET(req: Request, res: Response) {
+  async function GET(req: Request, res: Response, next: NextFunction) {
     const { userId } = req.params as unknown as Params;
-    const { trackGroupId } = req.query as unknown as { trackGroupId: string };
-
+    const { type } = req.query as { type?: WishlistType };
     assertLoggedIn(req);
-    const loggedInUser = req.user;
-    if (Number(userId) === Number(loggedInUser.id)) {
-      const where: Prisma.UserTrackGroupWishlistWhereInput = {
-        userId: Number(userId),
-      };
-      if (trackGroupId) {
-        where.trackGroupId = Number(trackGroupId);
+
+    try {
+      if (Number(userId) !== req.user.id) {
+        throw new AppError({ httpCode: 401, description: "Invalid route" });
       }
-      const purchases = await prisma.userTrackGroupWishlist.findMany({
-        where,
-        include: {
-          trackGroup: {
-            include: {
-              trackGroupArtists: trackGroupArtistsInclude,
-              profile: true,
-              cover: true,
-              _count: subscriptionTierReleasesCount,
-              tracks: {
-                where: { deletedAt: null },
-                orderBy: {
-                  order: "asc",
-                },
-              },
-            },
-          },
-        },
+
+      const items = await prisma.userWishlistItem.findMany({
+        where: whereForWishlistItems(req.user.id, type),
+        include: wishlistItemInclude,
+        orderBy: { createdAt: "desc" },
       });
+
       res.json({
-        results: purchases.map((p) =>
-          serializeTrackGroupPurchase(p, {
-            loggedInUserId: loggedInUser.id,
-          })
+        results: items.map((item) =>
+          serializeWishlistItem(item, { loggedInUserId: req.user?.id })
         ),
       });
-    } else {
-      res.status(401);
-      res.json({
-        error: "Invalid route",
-      });
+    } catch (e) {
+      next(e);
     }
   }
 
   GET.apiDoc = {
-    summary: "Returns user's purchased trackgroups",
+    summary:
+      "Returns the releases, tracks and merch on the logged-in user's wishlist, newest first",
     parameters: [
       {
         in: "path",
@@ -73,14 +57,39 @@ export default function () {
         required: true,
         type: "string",
       },
+      {
+        in: "query",
+        name: "type",
+        required: false,
+        type: "string",
+        enum: wishlistTypes,
+        description: "Only return items of this type",
+      },
     ],
     responses: {
       200: {
-        description: "Trackgroups that belong to the user",
+        description:
+          "Wishlist items. Exactly one of trackGroup, track and merch is set on each",
         schema: {
-          type: "array",
-          items: {
-            $ref: "#/definitions/TrackGroupPurchase",
+          type: "object",
+          properties: {
+            results: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "number" },
+                  userId: { type: "number" },
+                  createdAt: { type: "string" },
+                  trackGroupId: { type: "number" },
+                  trackId: { type: "number" },
+                  merchId: { type: "string" },
+                  trackGroup: { $ref: "#/definitions/TrackGroup" },
+                  track: { $ref: "#/definitions/Track" },
+                  merch: { $ref: "#/definitions/Merch" },
+                },
+              },
+            },
           },
         },
       },

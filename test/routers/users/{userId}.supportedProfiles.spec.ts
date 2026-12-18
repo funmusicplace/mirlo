@@ -130,7 +130,7 @@ describe("users/{userId}/supportedProfiles", () => {
     const favoriteProfile = await make("favorite");
     const favoriteRelease = await createTrackGroup(favoriteProfile.id);
     const favoriteTrack = await createTrack(favoriteRelease.id);
-    await prisma.userTrackFavorite.create({
+    await prisma.userWishlistItem.create({
       data: { userId: fan.id, trackId: favoriteTrack.id },
     });
 

@@ -91,7 +91,7 @@ const WishlistTargetMenu: React.FC<{
     !!user?.wishlist?.find((w) => w.trackGroupId === trackGroup.id)
   );
   const [trackInWishlist, setTrackInWishlist] = React.useState(
-    !!user?.trackFavorites?.find((w) => w.trackId === track.id)
+    !!user?.wishlist?.find((w) => w.trackId === track.id)
   );
 
   if (!user) {

@@ -646,7 +646,7 @@ describe("trackGroups/{id}", () => {
 
       assert.equal(response.status, 200);
 
-      const exists = await prisma.userTrackGroupWishlist.findFirst({
+      const exists = await prisma.userWishlistItem.findFirst({
         where: {
           userId: user.id,
           trackGroupId: trackGroup.id,
@@ -671,7 +671,7 @@ describe("trackGroups/{id}", () => {
 
       assert.equal(response.status, 200);
 
-      const exists = await prisma.userTrackGroupWishlist.findFirst({
+      const exists = await prisma.userWishlistItem.findFirst({
         where: {
           userId: user.id,
           trackGroupId: trackGroup.id,
