@@ -73,6 +73,8 @@ export const serializeAlbum = (album: LibraryAlbum) => {
     artist: trackGroup.profile.name,
     artistId: artistId(trackGroup.profileId),
     coverArt: trackGroup.cover ? albumId(trackGroup.id) : undefined,
+    // Not OpenSubsonic: the public cover, so image URLs need no token
+    coverArtUrl: storedImageVariantUrl(trackGroup.cover, 600),
     songCount: album.tracks.length,
     duration: album.tracks.reduce(
       (total, track) => total + songDuration(track),
@@ -80,6 +82,8 @@ export const serializeAlbum = (album: LibraryAlbum) => {
     ),
     created: album.addedAt,
     year: albumYear(album),
+    // Not OpenSubsonic: downloads stay locked until the artist ends a pre-order
+    isPreorder: trackGroup.isPreorder || undefined,
   };
 };
 

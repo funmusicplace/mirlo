@@ -587,6 +587,7 @@ describe("subsonic", () => {
       assert.equal(first.duration, 150);
       // 00:30 UTC on New Year's Day is still the previous year in the Americas
       assert.equal(first.year, 2020);
+      assert.equal(first.isPreorder, undefined);
     });
 
     it("leaves unpublished releases out", async () => {
@@ -689,6 +690,7 @@ describe("subsonic", () => {
       const album = await call("getAlbum", credential, {
         id: `al-${upcoming.id}`,
       });
+      assert.equal(envelope(album).album.isPreorder, true);
       assert.deepStrictEqual(
         envelope(album).album.song.map((song: { id: string }) => song.id),
         [`tr-${u1.id}`]
@@ -1029,6 +1031,19 @@ describe("subsonic", () => {
       assert(small.headers.location.includes("cover-x120"));
       assert(medium.headers.location.includes("cover-x600"));
       assert(huge.headers.location.includes("cover-x600"));
+    });
+
+    it("gives albums the address it redirects to", async () => {
+      const { buyer, profile, credential } = await setup();
+      const album = await createCoveredAlbum(profile.id);
+      await createUserTrackGroupPurchase(buyer.id, album.id);
+
+      const id = `al-${album.id}`;
+      const cover = await call("getCoverArt", credential, { id, size: 600 });
+      const list = await call("getAlbumList2", credential, { type: "newest" });
+
+      const [listed] = envelope(list).albumList2.album;
+      assert.equal(listed.coverArtUrl, cover.headers.location);
     });
 
     it("redirects to an artist avatar", async () => {
