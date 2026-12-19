@@ -137,6 +137,9 @@ afterEach(() => {
 });
 
 vi.stubGlobal("scrollTo", vi.fn());
+if (typeof Element !== "undefined") {
+  Element.prototype.scrollTo = () => {};
+}
 
 // jsdom doesn't implement ResizeObserver, which several UI components observe
 // (e.g. useScrollOverflow behind Table/Select). Provide a no-op stub.

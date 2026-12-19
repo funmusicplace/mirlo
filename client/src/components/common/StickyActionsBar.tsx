@@ -4,8 +4,9 @@ import useShow from "utils/useShow";
 
 const StickyActionsBar: React.FC<{
   className?: string;
+  title?: React.ReactNode;
   children: React.ReactNode;
-}> = ({ className, children }) => {
+}> = ({ className, title, children }) => {
   const headerShow = useShow();
 
   return (
@@ -14,11 +15,13 @@ const StickyActionsBar: React.FC<{
     // doesn't render over the sticky save bar when it opens.
     <div
       className={cx(
-        "sticky z-[1001] flex border-b border-(--mi-tint-x-color) bg-(--mi-background-color) py-4 transition-[top] duration-300",
+        "sticky z-[1001] flex border-b border-(--mi-tint-x-color) bg-(--mi-background-color) transition-[top] duration-300",
+        title ? "items-center justify-between gap-4 py-2" : "py-4",
         headerShow === "down" ? "top-0" : "top-(--header-cover-sticky-height)",
         className
       )}
     >
+      {title && <h1 className="m-0!">{title}</h1>}
       {children}
     </div>
   );

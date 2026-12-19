@@ -10,11 +10,10 @@ const SettingsActionsBar: React.FC<{
 }> = ({ formId, isSaving, isDisabled }) => {
   const { t } = useTranslation("translation", { keyPrefix: "admin" });
   return (
-    <StickyActionsBar className="mb-6 justify-end">
+    <StickyActionsBar title={t("settings")} className="max-md:px-3">
       <Button
         type="submit"
         form={formId}
-        uppercase
         isLoading={isSaving}
         disabled={isSaving || isDisabled}
       >
