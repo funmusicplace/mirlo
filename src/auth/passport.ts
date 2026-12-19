@@ -1,5 +1,5 @@
 import prisma from "@mirlo/prisma";
-import { ProfileType } from "@mirlo/prisma/client";
+import { Prisma, ProfileType } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 import { TokenExpiredError } from "jsonwebtoken";
 import passport from "passport";
@@ -26,6 +26,7 @@ import {
 } from "../utils/profileCapabilities";
 import { getSiteSettings } from "../utils/settings";
 
+import { assertLoggedIn } from "./getLoggedInUser";
 import { hasScope, rejectBearer, resolveBearer } from "./oauth";
 
 const JWTStrategy = passportJWT.Strategy;
@@ -318,6 +319,17 @@ const profileIdParam = (req: Request) =>
   (req.params as { profileId?: string; artistId?: string }).profileId ??
   req.params.artistId;
 
+export const PUBLISHING_RIGHTS_PROFILE_SELECT = {
+  type: true,
+  user: {
+    select: {
+      canCreateArtists: true,
+      isAdmin: true,
+      isLabelAccount: true,
+    },
+  },
+} satisfies Prisma.ProfileSelect;
+
 const findProfileForCapabilityCheck = async (slug?: string) => {
   if (!slug) {
     return null;
@@ -328,48 +340,63 @@ const findProfileForCapabilityCheck = async (slug?: string) => {
   }
   return prisma.profile.findFirst({
     where: { id: profileId },
-    select: {
-      type: true,
-      user: {
-        select: {
-          canCreateArtists: true,
-          isAdmin: true,
-          isLabelAccount: true,
-        },
-      },
-    },
+    select: PUBLISHING_RIGHTS_PROFILE_SELECT,
   });
 };
 
-export const canUserUseProfileCapability =
+export const assertPublishingAllowed = async (
+  user: CreationRights,
+  profile: { type: ProfileType; user: CreationRights } | null
+) => {
+  const blocked = await publishingBlockedReason(user, profile?.type);
+  if (!blocked) {
+    return;
+  }
+  if (profile && !(await publishingBlockedReason(profile.user, profile.type))) {
+    return;
+  }
+  throw new AppError({ httpCode: 403, description: blocked });
+};
+
+export const requireProfileCapability =
   (capability: ProfileCapability) =>
-  async (req: Request, res: Response, next: NextFunction) => {
-    const loggedInUser = req.user;
-
-    if (!loggedInUser) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
-    }
-
+  async (req: Request, _res: Response, next: NextFunction) => {
     const profile = await findProfileForCapabilityCheck(profileIdParam(req));
-
     if (profile) {
       assertProfileHasCapability(profile.type, capability);
     }
-
-    const blocked = await publishingBlockedReason(loggedInUser, profile?.type);
-    if (!blocked) {
-      return next();
-    }
-
-    if (
-      profile &&
-      !(await publishingBlockedReason(profile.user, profile.type))
-    ) {
-      return next();
-    }
-    throw new AppError({ httpCode: 403, description: blocked });
+    next();
   };
+
+export const canUserPublish = async (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+) => {
+  assertLoggedIn(req);
+  const profile = await findProfileForCapabilityCheck(profileIdParam(req));
+  await assertPublishingAllowed(req.user, profile);
+  next();
+};
+
+export const canUserEditPublishedPost = async (
+  req: Request,
+  _res: Response,
+  next: NextFunction
+) => {
+  assertLoggedIn(req);
+  const post = await prisma.post.findFirst({
+    where: { id: Number(req.params.postId) },
+    select: {
+      isDraft: true,
+      profile: { select: PUBLISHING_RIGHTS_PROFILE_SELECT },
+    },
+  });
+  if (post && !post.isDraft) {
+    await assertPublishingAllowed(req.user, post.profile);
+  }
+  next();
+};
 
 export const profileEditableByUser = async (
   profileId: string | number,

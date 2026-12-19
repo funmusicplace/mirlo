@@ -1,8 +1,11 @@
 import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
+import { assertLoggedIn } from "../../../../../../../auth/getLoggedInUser";
 import {
+  assertPublishingAllowed,
   profileOwnedByLoggedInUser,
+  PUBLISHING_RIGHTS_PROFILE_SELECT,
   userAuthenticated,
 } from "../../../../../../../auth/passport";
 import { AppError } from "../../../../../../../utils/error";
@@ -32,12 +35,21 @@ export default function () {
           completedAt: null,
           post: { profileId: Number(artistId), deletedAt: null },
         },
+        include: {
+          post: {
+            select: { profile: { select: PUBLISHING_RIGHTS_PROFILE_SELECT } },
+          },
+        },
       });
       if (!imported) {
         throw new AppError({
           httpCode: 404,
           description: "Imported post not found",
         });
+      }
+      if (publish) {
+        assertLoggedIn(req);
+        await assertPublishingAllowed(req.user, imported.post.profile);
       }
       await prisma.$transaction([
         prisma.importedPost.update({

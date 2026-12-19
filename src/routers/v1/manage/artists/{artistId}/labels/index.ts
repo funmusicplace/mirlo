@@ -8,6 +8,7 @@ import {
   profileOwnedByLoggedInUser,
   canUserCreateProfiles,
   userAuthenticated,
+  requireProfileCapability,
 } from "../../../../../../auth/passport";
 import { sendMailQueue } from "../../../../../../queues/send-mail-queue";
 import { serializeProfile } from "../../../../../../serializers/artist";
@@ -96,7 +97,12 @@ const sendArtistNotificationOfLabel = async (
 export default function () {
   const operations = {
     GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
-    POST: [userAuthenticated, canUserCreateProfiles, POST],
+    POST: [
+      userAuthenticated,
+      canUserCreateProfiles,
+      requireProfileCapability("labelMembership"),
+      POST,
+    ],
     DELETE: [userAuthenticated, profileOwnedByLoggedInUser, DELETE],
   };
 

@@ -65,3 +65,18 @@ export const assertProfileHasCapability = (
     });
   }
 };
+
+export const assertProfileUpdateAllowed = (
+  profile: { type: ProfileType } | null,
+  body: { allowDirectMessages?: unknown; tourDates?: unknown }
+) => {
+  if (!profile) {
+    return;
+  }
+  if (body.allowDirectMessages === true) {
+    assertProfileHasCapability(profile.type, "directMessages");
+  }
+  if (Array.isArray(body.tourDates) && body.tourDates.length > 0) {
+    assertProfileHasCapability(profile.type, "tourDates");
+  }
+};

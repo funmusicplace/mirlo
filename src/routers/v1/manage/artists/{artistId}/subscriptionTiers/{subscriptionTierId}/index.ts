@@ -6,6 +6,7 @@ import {
   profileBelongsToLoggedInUser,
   userAuthenticated,
   userOrAppAuthenticated,
+  requireProfileCapability,
 } from "../../../../../../../auth/passport";
 import { serializeProfileSubscriptionTier } from "../../../../../../../serializers/profileSubscriptionTier";
 import { AppError } from "../../../../../../../utils/error";
@@ -19,7 +20,12 @@ import {
 
 export default function () {
   const operations = {
-    PUT: [userOrAppAuthenticated, profileBelongsToLoggedInUser, PUT],
+    PUT: [
+      userOrAppAuthenticated,
+      profileBelongsToLoggedInUser,
+      requireProfileCapability("support"),
+      PUT,
+    ],
     DELETE: [userOrAppAuthenticated, profileBelongsToLoggedInUser, DELETE],
     GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
   };
@@ -32,6 +38,7 @@ export default function () {
     try {
       const subscriptionTier = await doesSubscriptionTierBelongToUser(
         Number(subscriptionTierId),
+        req.params.artistId,
         user
       );
 
@@ -88,6 +95,7 @@ export default function () {
     try {
       const subscriptionTier = await doesSubscriptionTierBelongToUser(
         Number(subscriptionTierId),
+        req.params.artistId,
         user
       );
 
@@ -221,6 +229,7 @@ export default function () {
 
       const tier = await doesSubscriptionTierBelongToUser(
         Number(subscriptionTierId),
+        req.params.artistId,
         user
       );
 

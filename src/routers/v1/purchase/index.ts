@@ -40,6 +40,10 @@ import {
   initiateSubscription,
 } from "../../../utils/payments/subscription";
 import {
+  assertProfileHasCapability,
+  ProfileCapability,
+} from "../../../utils/profileCapabilities";
+import {
   calculateDiscountedPrice,
   determinePrice,
 } from "../../../utils/purchasing";
@@ -72,6 +76,38 @@ type PurchaseItem =
       price?: string;
       message?: string;
     };
+
+const PURCHASE_ITEM_CAPABILITIES: Record<
+  PurchaseItem["type"],
+  ProfileCapability
+> = {
+  trackGroup: "releases",
+  track: "releases",
+  catalogue: "releases",
+  merch: "merch",
+  tip: "tips",
+  subscription: "support",
+  fundraiserPledge: "fundraisers",
+};
+
+const assertProfileSellsItems = async (
+  profileId: number,
+  items: PurchaseItem[]
+) => {
+  const profile = await prisma.profile.findFirst({
+    where: { id: profileId },
+    select: { type: true },
+  });
+  if (!profile) {
+    return;
+  }
+  for (const item of items) {
+    const capability = PURCHASE_ITEM_CAPABILITIES[item.type];
+    if (capability) {
+      assertProfileHasCapability(profile.type, capability);
+    }
+  }
+};
 
 type PostBody = {
   readerId?: string;
@@ -375,6 +411,8 @@ export default function () {
           description: "artistId and items are required",
         });
       }
+
+      await assertProfileSellsItems(Number(profileId), items);
 
       if (pointOfSale) {
         if (!loggedInUser) {

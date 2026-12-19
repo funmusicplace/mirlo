@@ -1,7 +1,12 @@
 import prisma from "@mirlo/prisma";
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 
-import { userOrAppAuthenticated } from "../../../../../auth/passport";
+import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
+import {
+  assertPublishingAllowed,
+  PUBLISHING_RIGHTS_PROFILE_SELECT,
+  userOrAppAuthenticated,
+} from "../../../../../auth/passport";
 import logger from "../../../../../logger";
 import { sendPostNotificationQueue } from "../../../../../queues/send-post-notification-queue";
 import { serializePost } from "../../../../../serializers/post";
@@ -14,14 +19,19 @@ export default function () {
     PUT: [userOrAppAuthenticated, doesPostBelongToUser, PUT],
   };
 
-  async function PUT(req: Request, res: Response) {
+  async function PUT(req: Request, res: Response, next: NextFunction) {
     const log = req.logger ?? logger;
     const { postId } = req.params;
 
     try {
+      assertLoggedIn(req);
       const existingPost = await prisma.post.findFirst({
         where: { id: Number(postId) || undefined },
+        include: { profile: { select: PUBLISHING_RIGHTS_PROFILE_SELECT } },
       });
+      if (existingPost?.isDraft) {
+        await assertPublishingAllowed(req.user, existingPost.profile);
+      }
       const updatedPost = await prisma.post.update({
         where: { id: Number(postId) || undefined },
         data: { isDraft: !existingPost?.isDraft },
@@ -57,9 +67,7 @@ export default function () {
         result: serializePost(updatedPost, undefined, undefined, true),
       });
     } catch (error) {
-      res.json({
-        error: `Post with ID ${postId} does not exist in the database`,
-      });
+      next(error);
     }
   }
 

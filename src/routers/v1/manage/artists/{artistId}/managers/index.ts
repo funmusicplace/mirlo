@@ -6,6 +6,7 @@ import {
   profileBelongsToLoggedInUser,
   profileOwnedByLoggedInUser,
   userAuthenticated,
+  requireProfileCapability,
 } from "../../../../../../auth/passport";
 import { findProfileIdForURLSlug } from "../../../../../../utils/artist";
 import { AppError } from "../../../../../../utils/error";
@@ -17,7 +18,12 @@ import {
 export default function () {
   const operations = {
     GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
-    POST: [userAuthenticated, profileOwnedByLoggedInUser, POST],
+    POST: [
+      userAuthenticated,
+      profileOwnedByLoggedInUser,
+      requireProfileCapability("team"),
+      POST,
+    ],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {

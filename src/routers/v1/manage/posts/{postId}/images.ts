@@ -3,6 +3,7 @@ import busboy from "connect-busboy";
 import { NextFunction, Request, Response } from "express";
 
 import {
+  canUserEditPublishedPost,
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
@@ -21,6 +22,7 @@ export default function () {
     PUT: [
       userOrAppAuthenticated,
       doesPostBelongToUser,
+      canUserEditPublishedPost,
       busboy({
         highWaterMark: 2 * 1024 * 1024,
         limits: {

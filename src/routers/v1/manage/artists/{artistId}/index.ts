@@ -23,6 +23,7 @@ import { AppError } from "../../../../../utils/error";
 import generateSlug from "../../../../../utils/generateSlug";
 import { merchImagesInclude } from "../../../../../utils/merch";
 import { sanitizeProfileEmailMessages } from "../../../../../utils/postContent";
+import { assertProfileUpdateAllowed } from "../../../../../utils/profileCapabilities";
 import { canProfileImportSubscribers } from "../../../../../utils/trustLevel";
 
 type Params = {
@@ -110,6 +111,8 @@ export default function () {
             "Payouts can only be changed while signed in on the site",
         });
       }
+
+      assertProfileUpdateAllowed(existingProfile, req.body);
 
       if (
         urlSlug &&

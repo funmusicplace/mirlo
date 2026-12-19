@@ -7,6 +7,7 @@ import {
   profileBelongsToLoggedInUser,
   userAuthenticated,
   userOrAppAuthenticated,
+  requireProfileCapability,
 } from "../../../../../auth/passport";
 import logger from "../../../../../logger";
 import { serializeProfileUserSubscription } from "../../../../../serializers/profileUserSubscription";
@@ -113,7 +114,12 @@ const csvColumns = [
 export default function () {
   const operations = {
     GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
-    POST: [userOrAppAuthenticated, profileBelongsToLoggedInUser, POST],
+    POST: [
+      userOrAppAuthenticated,
+      profileBelongsToLoggedInUser,
+      requireProfileCapability("subscriberImport"),
+      POST,
+    ],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {

@@ -1,6 +1,8 @@
 import prisma from "@mirlo/prisma";
 import { TrustLevelChangeReason } from "@mirlo/prisma/client";
 
+import { profileTypeHasCapability } from "./profileCapabilities";
+
 export const TRUST_LEVELS = {
   NEW: 0,
   VERIFIED: 1,
@@ -138,12 +140,15 @@ export const canProfileImportSubscribers = async (
   profileId: number,
   user?: { isAdmin?: boolean | null }
 ) => {
+  const profile = await prisma.profile.findFirst({
+    where: { id: profileId },
+    select: { type: true, user: { select: { trustLevel: true } } },
+  });
+  if (!profile || !profileTypeHasCapability(profile.type, "subscriberImport")) {
+    return false;
+  }
   if (user?.isAdmin) {
     return true;
   }
-  const profile = await prisma.profile.findFirst({
-    where: { id: profileId },
-    select: { user: { select: { trustLevel: true } } },
-  });
-  return (profile?.user.trustLevel ?? 0) >= TRUST_LEVELS.VERIFIED;
+  return profile.user.trustLevel >= TRUST_LEVELS.VERIFIED;
 };

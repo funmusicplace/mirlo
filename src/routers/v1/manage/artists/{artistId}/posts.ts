@@ -4,7 +4,8 @@ import { NextFunction, Request, Response } from "express";
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
 import {
   profileBelongsToLoggedInUser,
-  canUserUseProfileCapability,
+  canUserPublish,
+  requireProfileCapability,
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
@@ -81,7 +82,8 @@ export default function () {
     POST: [
       userOrAppAuthenticated,
       profileBelongsToLoggedInUser,
-      canUserUseProfileCapability("posts"),
+      requireProfileCapability("posts"),
+      canUserPublish,
       POST,
     ],
   };

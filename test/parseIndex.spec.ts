@@ -579,6 +579,23 @@ describe("analyzePathAndGenerateHTML", () => {
       assert(ogDesc?.includes("Support My Artist"));
     });
 
+    it("renders the profile metadata on the support route of a listener profile", async () => {
+      const { user } = await createUser({ email: "listener@example.com" });
+      await createProfile(user.id, {
+        name: "My Listener",
+        urlSlug: "test-listener",
+        type: "LISTENER",
+      });
+
+      const $ = cheerio.load("<html></html>");
+      await analyzePathAndGenerateHTML("/test-listener/support", $);
+
+      const ogDesc = $('meta[property="og:description"]').attr("content");
+      assert(!ogDesc?.includes("Support My Listener"));
+      const ogTitle = $('meta[property="og:title"]').attr("content");
+      assert(ogTitle?.includes("My Listener"));
+    });
+
     it("should handle artist/support/{slug} route with tier name, description and image", async () => {
       const { user } = await createUser({ email: "artist@example.com" });
       const artist = await createProfile(user.id, {
