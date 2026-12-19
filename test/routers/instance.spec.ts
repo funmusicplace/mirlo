@@ -40,6 +40,7 @@ describe("instance", () => {
         languages: null,
         setupStage: "welcome",
         stripePublishableKey: null,
+        paypal: null,
         turnstileSiteKey: null,
         contactEmail: null,
         supportEmail: null,
@@ -111,6 +112,7 @@ describe("instance", () => {
         "logo",
         "mobileLogo",
         "name",
+        "paypal",
         "setupStage",
         "showCustomSplash",
         "showHeroOnHome",
@@ -131,6 +133,41 @@ describe("instance", () => {
       assert.equal(result.contactEmail, "hello@nightjar.test");
       assert.equal(result.supportEmail, "help@nightjar.test");
       assert.ok(!JSON.stringify(response.body).includes("secret"));
+    });
+
+    it("returns PayPal's public settings only once it's enabled and complete", async () => {
+      const paypal = {
+        enabled: true,
+        clientId: " client-id ",
+        partnerMerchantId: "PARTNER123",
+        attributionId: " MIRLO_BN ",
+      };
+      const row = await createSiteSettings({ paypal });
+
+      const incomplete = await requestApp
+        .get("instance")
+        .set("Accept", "application/json");
+      assert.equal(incomplete.body.result.paypal, null);
+
+      await prisma.settings.update({
+        where: { id: row.id },
+        data: {
+          settings: {
+            platformPercent: 7,
+            paypal: { ...paypal, clientSecret: "secret" },
+          },
+        },
+      });
+      const complete = await requestApp
+        .get("instance")
+        .set("Accept", "application/json");
+      assert.deepEqual(complete.body.result.paypal, {
+        clientId: "client-id",
+        attributionId: "MIRLO_BN",
+        sandbox: true,
+      });
+      assert.ok(!JSON.stringify(complete.body).includes("secret"));
+      assert.ok(!JSON.stringify(complete.body).includes("PARTNER123"));
     });
 
     it("falls back to the contact email when no support email is set", async () => {

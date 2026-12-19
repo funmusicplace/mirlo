@@ -35,6 +35,7 @@ const RESPONSE_ONLY_SETTINGS_PATHS = new Set([
   "stripe.keyConfigured",
   "stripe.keyMode",
   "stripe.webhookSecretConfigured",
+  "paypal.clientSecretConfigured",
   "cloudflareTurnstileSecretConfigured",
   "emailProvider.sendgrid.apiKeyConfigured",
   "emailProvider.mailgun.apiKeyConfigured",

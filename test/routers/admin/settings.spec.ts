@@ -247,6 +247,59 @@ describe("admin/settings", () => {
       );
     });
 
+    it("should mask the PayPal secret and say whether one is saved", async () => {
+      const { accessToken } = await createUser({
+        email: "admin@test.com",
+        isAdmin: true,
+      });
+      await createSiteSettings({
+        platformPercent: 7,
+        paypal: { clientId: "client-id", clientSecret: "paypal-secret" },
+      });
+
+      const response = await requestApp
+        .get("admin/settings")
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      const { paypal } = response.body.result.settings;
+      assert.equal(paypal.clientId, "client-id");
+      assert.equal(paypal.clientSecret, undefined);
+      assert.equal(paypal.clientSecretConfigured, true);
+      assert.ok(!JSON.stringify(response.body).includes("paypal-secret"));
+    });
+
+    it("should keep the saved PayPal secret when a blank one is submitted", async () => {
+      const { accessToken } = await createUser({
+        email: "admin@test.com",
+        isAdmin: true,
+      });
+      await createSiteSettings({
+        platformPercent: 7,
+        paypal: { clientId: "old-id", clientSecret: "paypal-secret" },
+      });
+
+      const response = await requestApp
+        .post("admin/settings")
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json")
+        .send({
+          settings: {
+            platformPercent: 7,
+            paypal: { enabled: true, clientId: "new-id", clientSecret: " " },
+          },
+        });
+
+      assert.equal(response.statusCode, 200);
+      const row = await prisma.settings.findFirst();
+      assert.deepEqual((row?.settings as Record<string, unknown>).paypal, {
+        enabled: true,
+        clientId: "new-id",
+        clientSecret: "paypal-secret",
+      });
+    });
+
     it("should keep the saved Turnstile secret when a blank one is submitted", async () => {
       const { accessToken } = await createUser({
         email: "admin@test.com",
