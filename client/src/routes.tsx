@@ -371,7 +371,7 @@ const routes: RouteObject[] = [
           return {
             Component: () => (
               <AuthWrapper>
-                <CanCreateArtists>
+                <CanCreateArtists allowListenerProfile>
                   <ManageContainer />
                 </CanCreateArtists>
               </AuthWrapper>
@@ -441,7 +441,11 @@ const routes: RouteObject[] = [
                 children: [
                   {
                     path: "",
-                    element: <Navigate to="releases" replace={true} />,
+                    async lazy() {
+                      const { default: Component } =
+                        await import("pages/manage/artists/{artistId}/Landing");
+                      return { Component };
+                    },
                   },
                   {
                     path: "customize",

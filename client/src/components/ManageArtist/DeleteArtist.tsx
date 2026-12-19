@@ -34,7 +34,7 @@ export const DeleteArtist: React.FC = () => {
       {
         onSuccess() {
           setIsConfirming(false);
-          navigate("/manage");
+          navigate(artist.type === "LISTENER" ? "/" : "/manage");
           snackbar(t("artistDeleted"), { type: "success" });
         },
         onError() {

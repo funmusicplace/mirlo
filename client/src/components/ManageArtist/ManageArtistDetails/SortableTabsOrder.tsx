@@ -14,7 +14,7 @@ import { produce } from "immer";
 import React, { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { TabId } from "utils/artistTabs";
+import { profileHasTab, TAB_IDS, TabId } from "utils/artistTabs";
 import useManagedArtistQuery from "utils/useManagedArtistQuery";
 
 import type { ArtistFormData } from "pages/manage/artists/{artistId}/customize/Index";
@@ -30,14 +30,6 @@ export const determineNewTabOrder = produce(
   }
 );
 
-const AVAILABLE_TABS: TabId[] = [
-  "roster",
-  "releases",
-  "posts",
-  "support",
-  "merch",
-];
-
 export const SortableTabsOrder: React.FC = () => {
   const { t } = useTranslation("translation", {
     keyPrefix: "artistForm",
@@ -45,11 +37,11 @@ export const SortableTabsOrder: React.FC = () => {
   const { data: artist } = useManagedArtistQuery();
   const methods = useFormContext<ArtistFormData>();
 
-  const currentOrder = artist?.properties?.tabOrder || AVAILABLE_TABS;
+  const currentOrder = artist?.properties?.tabOrder || TAB_IDS;
   const [tabOrder, setTabOrder] = useState<TabId[]>(currentOrder);
 
   React.useEffect(() => {
-    setTabOrder(artist?.properties?.tabOrder || AVAILABLE_TABS);
+    setTabOrder(artist?.properties?.tabOrder || TAB_IDS);
   }, [artist?.properties?.tabOrder]);
 
   const sensors = useSensors(
@@ -78,8 +70,7 @@ export const SortableTabsOrder: React.FC = () => {
   }
 
   const visibleTabs = tabOrder.filter(
-    (tabId) =>
-      (tabId !== "roster" || artist.type === "LABEL") && tabId !== undefined
+    (tabId) => tabId !== undefined && profileHasTab(artist, tabId)
   );
 
   return (

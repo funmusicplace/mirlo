@@ -6,3 +6,4 @@ export * from "./track";
 export * from "./merch";
 export * from "./admin";
 export * from "./artistManager";
+export * from "./capabilities";

@@ -662,6 +662,7 @@
     "reorderRoster": "Drag to reorder roster"
   },
   "artist": {
+    "firstPostPrompt": "No posts on your page yet. <link>Write a post</link>",
     "artistNavigation": "Artist",
     "labelNavigation": "Label",
     "scrollLinksLeft": "Show previous links",

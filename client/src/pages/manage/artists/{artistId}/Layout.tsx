@@ -12,6 +12,7 @@ import { Link, Outlet, useLocation, useParams } from "react-router-dom";
 import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
 import { getArtistUrl } from "utils/artist";
+import { profileCanSell } from "utils/profileCapabilities";
 import useArtistRelationship from "utils/useArtistRelationship";
 
 import { bp, pageScaleCascade } from "../../../../constants";
@@ -70,6 +71,11 @@ export const ArtistPageWrapper: React.FC<{
   );
 };
 
+const isPaymentProcessorMissing = (
+  artist: Artist,
+  accountStatus?: AccountStatus | null
+) => !!accountStatus && !accountStatus.chargesEnabled && profileCanSell(artist);
+
 const Layout: React.FC<{}> = () => {
   const { t } = useTranslation("translation", { keyPrefix: "manageArtist" });
   const { artistId } = useParams();
@@ -117,7 +123,7 @@ const Layout: React.FC<{}> = () => {
 
   const hasTopWarning = !!(
     (user && artist.userId !== user.id) ||
-    (user && stripeAccountStatus && !stripeAccountStatus?.chargesEnabled)
+    (user && isPaymentProcessorMissing(artist, stripeAccountStatus))
   );
 
   return (
@@ -159,8 +165,7 @@ const Layout: React.FC<{}> = () => {
                 <ArtistBox variant="info">{t("viewingAsManager")}</ArtistBox>
               )}
               {user &&
-                stripeAccountStatus &&
-                !stripeAccountStatus?.chargesEnabled && (
+                isPaymentProcessorMissing(artist, stripeAccountStatus) && (
                   <ArtistBox variant="warning">
                     {relationship === "owner" ? (
                       <p>

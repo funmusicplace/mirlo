@@ -31,6 +31,7 @@ import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useAuthContext } from "state/AuthContext";
 import { useSnackbar } from "state/SnackbarContext";
+import { profileHasCapability } from "utils/profileCapabilities";
 import useArtistRelationship from "utils/useArtistRelationship";
 import useManagedArtistQuery from "utils/useManagedArtistQuery";
 
@@ -252,12 +253,7 @@ export const Index: React.FC = () => {
             {section("profile", <ArtistIdentitySection artist={artist} />)}
             {section("appearance", <AppearanceSection artist={artist} />)}
             {section("sales", <SalesSection artistId={artist.id} />)}
-            {section(
-              "socialWeb",
-              <SocialWebSection
-                isListenerProfile={artist.type === "LISTENER"}
-              />
-            )}
+            {section("socialWeb", <SocialWebSection artist={artist} />)}
             {section("tabs", <CustomNamesForTabs />)}
             {section("layout", <LayoutSettings />)}
             {section(
@@ -285,11 +281,12 @@ export const Index: React.FC = () => {
         {section(
           "export",
           <>
-            {userId === artist.userId && artist.type !== "LABEL" && (
-              <ArtistFormSection>
-                <ProfileImportPanel artistId={artist.id} />
-              </ArtistFormSection>
-            )}
+            {userId === artist.userId &&
+              profileHasCapability(artist, "catalogImport") && (
+                <ArtistFormSection>
+                  <ProfileImportPanel artistId={artist.id} />
+                </ArtistFormSection>
+              )}
             <ArtistFormSection>
               <ExportPanel
                 artistId={artist.id}

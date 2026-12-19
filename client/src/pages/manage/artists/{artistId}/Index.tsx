@@ -15,7 +15,12 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaPen } from "react-icons/fa";
 import { NavLink, Outlet, useLocation, useParams } from "react-router-dom";
-import { TabConfig, TabId, sortTabsByOrder } from "utils/artistTabs";
+import {
+  MANAGE_TAB_PATHS,
+  TabConfig,
+  TabId,
+  manageTabIdsForProfile,
+} from "utils/artistTabs";
 import { transformFromLinks } from "utils/links";
 import { useScrollActiveTabIntoView } from "utils/useScrollActiveTabIntoView";
 
@@ -45,49 +50,20 @@ const Index: React.FC<{}> = () => {
     return null;
   }
 
-  const releasesTitle = artist.properties?.titles?.releases || t("releases");
-  const merchTitle = artist.properties?.titles?.merch || t("merch");
-  const postsTitle = artist.properties?.titles?.posts || t("updates");
-  const supportTitle = artist.properties?.titles?.support || t("support");
-  const rosterTitle = artist.properties?.titles?.roster || t("roster");
+  const tabTitles: Record<TabId, string> = {
+    roster: artist.properties?.titles?.roster || t("roster"),
+    releases: artist.properties?.titles?.releases || t("releases"),
+    posts: artist.properties?.titles?.posts || t("updates"),
+    support: artist.properties?.titles?.support || t("support"),
+    merch: artist.properties?.titles?.merch || t("merch"),
+  };
 
-  const allTabs: TabConfig[] = [
-    {
-      id: "roster",
-      label: rosterTitle,
-      visible: artist.type === "LABEL",
-      to: "roster",
-    },
-    {
-      id: "releases",
-      label: releasesTitle,
-      visible: true,
-      to: "releases",
-    },
-    {
-      id: "posts",
-      label: postsTitle,
-      visible: true,
-      to: "posts",
-    },
-    {
-      id: "support",
-      label: supportTitle,
-      visible: true,
-      to: "tiers",
-    },
-    {
-      id: "merch",
-      label: merchTitle,
-      visible: true,
-      to: "merch",
-    },
-  ];
-
-  const tabs = sortTabsByOrder(
-    allTabs,
-    artist.properties?.tabOrder as TabId[] | undefined
-  );
+  const tabs: TabConfig[] = manageTabIdsForProfile(artist).map((id) => ({
+    id,
+    label: tabTitles[id],
+    visible: true,
+    to: MANAGE_TAB_PATHS[id],
+  }));
 
   return (
     <>
