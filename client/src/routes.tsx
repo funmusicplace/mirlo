@@ -3,6 +3,7 @@ import { AuthWrapper } from "components/AuthWrapper";
 import CanCreateArtists from "components/CanCreateArtists";
 import {
   Navigate,
+  Outlet,
   useParams,
   type LoaderFunction,
   type RouteObject,
@@ -371,64 +372,78 @@ const routes: RouteObject[] = [
           return {
             Component: () => (
               <AuthWrapper>
-                <CanCreateArtists>
-                  <ManageContainer />
-                </CanCreateArtists>
+                <ManageContainer />
               </AuthWrapper>
             ),
           };
         },
         children: [
           {
-            path: "",
-            handle: { title: "manageArtists" },
-            async lazy() {
-              const { default: Component } = await import("pages/manage/Index");
-              return { Component };
-            },
-          },
-          {
-            path: "welcome",
-            handle: { title: "manageWelcome" },
-            async lazy() {
-              const { default: Component } =
-                await import("pages/manage/welcome/Index");
-              return { Component };
-            },
-          },
-          {
-            path: "import",
-            handle: { title: "manageImport" },
-            async lazy() {
-              const { default: Component } =
-                await import("pages/manage/import/Index");
-              return { Component };
-            },
-          },
-          {
-            path: "bulk-track-upload",
-            handle: { title: "bulkTrackUpload" },
-            async lazy() {
-              const { default: Component } =
-                await import("pages/manage/bulk-track-upload/Index");
-              return { Component };
-            },
-          },
-          {
-            path: "fundraiser/:fundraiserId/pledges",
-            handle: { title: "manageFundraiserPledges" },
-            async lazy() {
-              const { default: Component } =
-                await import("pages/manage/fundraiser/{fundraiserId}/pledges/Index");
-              return { Component };
-            },
+            element: (
+              <CanCreateArtists>
+                <Outlet />
+              </CanCreateArtists>
+            ),
+            children: [
+              {
+                path: "",
+                handle: { title: "manageArtists" },
+                async lazy() {
+                  const { default: Component } =
+                    await import("pages/manage/Index");
+                  return { Component };
+                },
+              },
+              {
+                path: "welcome",
+                handle: { title: "manageWelcome" },
+                async lazy() {
+                  const { default: Component } =
+                    await import("pages/manage/welcome/Index");
+                  return { Component };
+                },
+              },
+              {
+                path: "import",
+                handle: { title: "manageImport" },
+                async lazy() {
+                  const { default: Component } =
+                    await import("pages/manage/import/Index");
+                  return { Component };
+                },
+              },
+              {
+                path: "bulk-track-upload",
+                handle: { title: "bulkTrackUpload" },
+                async lazy() {
+                  const { default: Component } =
+                    await import("pages/manage/bulk-track-upload/Index");
+                  return { Component };
+                },
+              },
+              {
+                path: "fundraiser/:fundraiserId/pledges",
+                handle: { title: "manageFundraiserPledges" },
+                async lazy() {
+                  const { default: Component } =
+                    await import("pages/manage/fundraiser/{fundraiserId}/pledges/Index");
+                  return { Component };
+                },
+              },
+            ],
           },
           {
             path: "artists/:artistId",
             async lazy() {
               const { default: Component } =
                 await import("pages/manage/artists/{artistId}/Layout");
-              return { Component };
+              return {
+                Component: () => (
+                  <CanCreateArtists allowListenerProfile>
+                    <Component />
+                  </CanCreateArtists>
+                ),
+              };
             },
             children: [
               {
@@ -441,7 +456,11 @@ const routes: RouteObject[] = [
                 children: [
                   {
                     path: "",
-                    element: <Navigate to="releases" replace={true} />,
+                    async lazy() {
+                      const { default: Component } =
+                        await import("pages/manage/artists/{artistId}/Landing");
+                      return { Component };
+                    },
                   },
                   {
                     path: "customize",

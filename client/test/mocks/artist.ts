@@ -1,3 +1,5 @@
+import { ARTIST_CAPABILITIES } from "./capabilities";
+
 export const ARTIST_EXAMPLE: Artist = {
   id: 1,
   userId: 1,
@@ -13,4 +15,5 @@ export const ARTIST_EXAMPLE: Artist = {
   apActorUrl: "http://localhost:3000/v1/ap/profiles/1",
   federatedStreaming: false,
   type: "ARTIST",
+  capabilities: ARTIST_CAPABILITIES,
 };

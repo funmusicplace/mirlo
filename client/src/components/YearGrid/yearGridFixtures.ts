@@ -1,6 +1,7 @@
 import { pick, sumBy, uniq } from "lodash";
 import { layoutGrid } from "utils/layoutGrid";
 
+import { LISTENER_CAPABILITIES } from "../../../test/mocks";
 import { RELEASES, SHOWCASE_ARTIST } from "../../showcase/shared/fixtures";
 
 export const LISTENER: Artist = {
@@ -9,6 +10,7 @@ export const LISTENER: Artist = {
   name: "Robin Ashe",
   urlSlug: "robin",
   type: "LISTENER",
+  capabilities: LISTENER_CAPABILITIES,
 };
 
 const COVER_RELEASES = Object.values(RELEASES).filter((r) => r.cover);

@@ -15,6 +15,7 @@ import {
 } from "pages/manage/artists/{artistId}/customize/Index";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { profileHasCapability } from "utils/profileCapabilities";
 
 import { bp } from "../../../constants";
 
@@ -152,9 +153,7 @@ export const SalesSection: React.FC<{ artistId: number }> = ({ artistId }) => {
   );
 };
 
-export const SocialWebSection: React.FC<{ isListenerProfile?: boolean }> = ({
-  isListenerProfile,
-}) => {
+export const SocialWebSection: React.FC<{ artist: Artist }> = ({ artist }) => {
   const { t } = useTranslation("translation", { keyPrefix: "artistForm" });
   const activityPub = useFormContext<ArtistFormData>().watch("activityPub");
   return (
@@ -174,16 +173,14 @@ export const SocialWebSection: React.FC<{ isListenerProfile?: boolean }> = ({
           hintId="hint-allow-fediverse-mentions"
         />
       )}
-      {!isListenerProfile && (
-        <>
-          <FederatedStreamingToggle />
-          <FormToggle
-            name="allowDirectMessages"
-            label={t("allowDirectMessages")}
-            hint={t("allowDirectMessagesDescription")}
-            hintId="hint-allow-direct-messages"
-          />
-        </>
+      {profileHasCapability(artist, "releases") && <FederatedStreamingToggle />}
+      {profileHasCapability(artist, "directMessages") && (
+        <FormToggle
+          name="allowDirectMessages"
+          label={t("allowDirectMessages")}
+          hint={t("allowDirectMessagesDescription")}
+          hintId="hint-allow-direct-messages"
+        />
       )}
     </ArtistFormSection>
   );

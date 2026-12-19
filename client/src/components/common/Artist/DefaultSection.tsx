@@ -8,6 +8,8 @@ import React from "react";
 import { TabId } from "utils/artistTabs";
 import { transformFromLinks } from "utils/links";
 
+import ProfileFirstPostPrompt from "./ProfileFirstPostPrompt";
+
 const sectionComponents: Record<TabId, React.FC> = {
   roster: Roster,
   releases: Releases,
@@ -40,13 +42,15 @@ export default function DefaultSection({
   }
 
   const allLinks = transformFromLinks(artist).linkArray;
-  if (allLinks.length === 0) {
-    return null;
-  }
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2">
-      {renderArtistLinkButtons(allLinks)}
-    </div>
+    <>
+      <ProfileFirstPostPrompt artist={artist} />
+      {allLinks.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {renderArtistLinkButtons(allLinks)}
+        </div>
+      )}
+    </>
   );
 }

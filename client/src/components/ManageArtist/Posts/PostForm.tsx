@@ -13,6 +13,7 @@ import { Controller, FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { getArtistManageUrl } from "utils/artist";
+import { profileHasCapability } from "utils/profileCapabilities";
 import { useBodyDraft } from "utils/useBodyDraft";
 import { useFormPersist } from "utils/useFormPersist";
 import useGetUserObjectById from "utils/useGetUserObjectById";
@@ -247,7 +248,9 @@ const PostForm: React.FC<{
             onChange={bodyDraft.setContent}
             value={bodyDraft.content}
             postId={post.id}
-            artistId={artist.id}
+            artistId={
+              profileHasCapability(artist, "releases") ? artist.id : undefined
+            }
             reloadImages={reloadImages}
           />
           <ImagesInPostManager
