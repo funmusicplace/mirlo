@@ -26,18 +26,16 @@ const albumInclude = {
   cover: true,
 } satisfies Prisma.TrackGroupInclude;
 
-// Published, not disabled by an admin and not deleted, even when the artist
-// hid it from search or left out a cover
+// Published, past any pre-order, not disabled by an admin and not deleted,
+// even when the artist hid it from search or left out a cover
 export const whereForReleasedTrackGroup = (): Prisma.TrackGroupWhereInput => ({
   ...whereForVisibleTrackGroup(),
   publishedAt: { lte: new Date() },
+  isPreorder: false,
 });
 
-// A track that isn't deleted. Until a pre-order ends only its preview tracks
-// play, the rule downloads follow too (assertDownloadable)
 const whereForPlayableTrack = (): Prisma.TrackWhereInput => ({
   deletedAt: null,
-  OR: [{ isPreview: true }, { trackGroup: { isPreorder: false } }],
 });
 
 // Everything the user bought, grouped by release: a whole-release purchase
@@ -121,7 +119,7 @@ export const loadLibrary = async (
     );
   }
 
-  // An album with nothing to play stays out, like a pre-order without previews
+  // An album with nothing to play stays out
   return [...albums.values()]
     .filter((album) => album.tracks.length > 0)
     .map((album) => ({
