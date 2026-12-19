@@ -118,7 +118,7 @@ describe("manage artist links", () => {
 
     cy.findByRole("button", { name: "Edit link Hidden" }).click();
     cy.findByRole("checkbox", {
-      name: "Include this link in your artist header",
+      name: "Include this link in your page header",
     }).uncheck();
     cy.findByRole("button", { name: "Save link" }).click();
 

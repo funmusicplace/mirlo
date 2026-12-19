@@ -74,7 +74,7 @@ const Index: React.FC = () => {
               <DividerWithText text={t("orFollowWithEmail")} />
             </>
           ) : (
-            <h2>{t("followThisArtist")}</h2>
+            <h2>{t("followArtist", { artistName: artist.name })}</h2>
           )}
           <FollowArtistWithEmail artist={artist} />
           {artist.activityPub && (

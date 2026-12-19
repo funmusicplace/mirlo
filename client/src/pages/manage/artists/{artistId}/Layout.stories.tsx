@@ -66,7 +66,7 @@ export const AsManager: Story = {
   parameters: asManager,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await canvas.findByText(/You're helping manage this artist/);
+    await canvas.findByText(/You're helping manage this profile/);
     await expect(
       canvas.queryByText("You are viewing this user as their label")
     ).not.toBeInTheDocument();
@@ -85,7 +85,7 @@ export const AsManagerWithoutPayments: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText(
-      "The owner of this artist hasn't set up payments yet, so fans can't buy anything here."
+      "The owner of this profile hasn't set up payments yet, so nothing can be bought here."
     );
     await expect(
       canvas.queryByRole("link", { name: "by clicking here" })

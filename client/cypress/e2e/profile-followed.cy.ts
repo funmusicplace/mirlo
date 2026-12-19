@@ -71,7 +71,7 @@ describe("/profile/followed", () => {
     cy.login({ email: followerEmail, password });
     cy.visit("/profile/followed");
 
-    cy.findByRole("heading", { level: 1, name: "Followed artists" }).should(
+    cy.findByRole("heading", { level: 1, name: "Profiles you follow" }).should(
       "be.visible"
     );
     cy.findByText(followArtistName).should("be.visible");

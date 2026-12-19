@@ -73,7 +73,7 @@ function Index() {
     hasSession && purchaseType !== "tip" && purchaseType !== "follow";
   const headerMessage =
     purchaseType === "follow"
-      ? t("successfullyFollowedArtist")
+      ? t("successfullyFollowedArtist", { name: artist.name })
       : purchaseType === "tip"
         ? t("youveTippedArtist", { artistName: artist.name })
         : t("purchaseComplete");
@@ -165,7 +165,9 @@ function Index() {
           {showViewInCollection && (
             <Link to="/profile/collection">{t("viewInCollection")} →</Link>
           )}
-          <Link to={getArtistUrl(artist)}>{t("backToArtist")}</Link>
+          <Link to={getArtistUrl(artist)}>
+            {t("backToArtist", { name: artist.name })}
+          </Link>
         </div>
       </ItemTransactionCard>
 
