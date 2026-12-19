@@ -110,6 +110,29 @@ describe("admin/setup/status", () => {
       });
     });
 
+    it("should count payments as done when only PayPal is enabled", async () => {
+      const { accessToken } = await createUser({
+        email: "admin@test.com",
+        isAdmin: true,
+      });
+      await createSiteSettings({
+        paypal: {
+          enabled: true,
+          clientId: "client-id",
+          clientSecret: "secret",
+          partnerMerchantId: "PARTNER123",
+          attributionId: "MIRLO_BN",
+        },
+      });
+
+      const response = await requestApp
+        .get("admin/setup/status")
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.body.result.steps.payments, true);
+    });
+
     it("should not count spam protection as done without a site key", async () => {
       const { accessToken } = await createUser({
         email: "admin@test.com",

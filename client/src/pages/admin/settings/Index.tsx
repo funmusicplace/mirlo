@@ -5,6 +5,7 @@ import EmailProviderSection from "components/Admin/settings/EmailProviderSection
 import FontsSection from "components/Admin/settings/FontsSection";
 import GeneralSettingsSection from "components/Admin/settings/GeneralSettingsSection";
 import IdentitySettingsSection from "components/Admin/settings/IdentitySettingsSection";
+import PayPalSection from "components/Admin/settings/PayPalSection";
 import PlatformPolicySection from "components/Admin/settings/PlatformPolicySection";
 import PoliciesSection from "components/Admin/settings/PoliciesSection";
 import SecuritySection from "components/Admin/settings/SecuritySection";
@@ -128,6 +129,8 @@ const Index = () => {
               <StripeSection
                 saveKey={() => saveSettings(methods.getValues())}
               />
+
+              <PayPalSection />
 
               <EmailProviderSection />
 

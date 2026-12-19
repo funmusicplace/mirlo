@@ -1,4 +1,5 @@
 import { addSizesToStoredImage } from "../utils/artist";
+import { PublicPayPalSettings, publicPayPalSettings } from "../utils/paypal";
 import {
   SettingsType,
   SetupStage,
@@ -35,6 +36,7 @@ export type InstanceSettings = {
   languages: AvailableLanguage[] | null;
   setupStage: SetupStage;
   stripePublishableKey: string | null;
+  paypal: PublicPayPalSettings | null;
   turnstileSiteKey: string | null;
   contactEmail: string | null;
   supportEmail: string | null;
@@ -93,6 +95,7 @@ export const serializeInstanceSettings = (
     setupStage: resolveSetupStage(settings),
     stripePublishableKey:
       settings.settings?.stripe?.publishableKey?.trim() || null,
+    paypal: publicPayPalSettings(settings),
     turnstileSiteKey:
       settings.settings?.cloudflareTurnstileSiteKey?.trim() || null,
     contactEmail: resolveContactEmail(settings),

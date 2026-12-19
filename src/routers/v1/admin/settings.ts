@@ -225,6 +225,7 @@ export default function () {
             existingStripe?.webhookConnectSigningSecret,
           webhookEndpointId: existingStripe?.webhookEndpointId,
         },
+        paypal: mergePayPal(settings, storedSettings),
         cloudflareTurnstileSecret:
           incomingTurnstileSecret || storedSettings.cloudflareTurnstileSecret,
         emailProvider: mergeEmailProvider(
@@ -306,6 +307,28 @@ function withResolvedSender(settings: SettingsType): SettingsType {
   };
 }
 
+type PayPalJson = Record<string, unknown> & { clientSecret?: unknown };
+
+const mergePayPal = (
+  incomingSettings: { paypal?: PayPalJson } | undefined,
+  storedSettings: Record<string, unknown>
+) => {
+  const incoming = incomingSettings?.paypal;
+  const stored = storedSettings.paypal as PayPalJson | undefined;
+  if (!incoming) {
+    return stored;
+  }
+  const secret =
+    typeof incoming.clientSecret === "string"
+      ? incoming.clientSecret.trim()
+      : "";
+  return {
+    ...stored,
+    ...incoming,
+    clientSecret: secret || stored?.clientSecret,
+  };
+};
+
 type EmailProvider = Record<string, Record<string, unknown> | undefined>;
 
 const EMAIL_PROVIDER_SECRETS = [
@@ -363,9 +386,12 @@ function maskSecrets(settings: object) {
   const settingsJson = s.settings as Record<string, unknown> | null | undefined;
   const stripeJson = settingsJson?.stripe as
     Record<string, unknown> | null | undefined;
+  const paypalJson = settingsJson?.paypal as
+    Record<string, unknown> | null | undefined;
   const result = {
     ...s,
     stripe: undefined,
+    paypal: undefined,
     cloudflareTurnstileSecret: undefined,
     emailProvider: undefined,
     privateKey: undefined,
@@ -386,6 +412,13 @@ function maskSecrets(settings: object) {
             webhookConnectSigningSecret: undefined,
             webhookSecretConfigured: !!stripeJson?.webhookConnectSigningSecret,
           },
+          paypal: paypalJson
+            ? {
+                ...paypalJson,
+                clientSecret: undefined,
+                clientSecretConfigured: !!paypalJson.clientSecret,
+              }
+            : paypalJson,
           cloudflareTurnstileSecret: undefined,
           cloudflareTurnstileSecretConfigured:
             !!settingsJson.cloudflareTurnstileSecret,
