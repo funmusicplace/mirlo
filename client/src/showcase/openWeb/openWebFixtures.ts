@@ -1,5 +1,6 @@
 import { bypass, http, HttpResponse, passthrough } from "msw";
 
+import { LABEL_CAPABILITIES } from "../../../test/mocks";
 import {
   COVERS,
   RELEASES,
@@ -122,6 +123,7 @@ export const OPEN_WEB_LABEL: Label = {
     name: "Saltmarsh Records",
     urlSlug: "saltmarsh-records",
     type: "LABEL",
+    capabilities: LABEL_CAPABILITIES,
     avatar: { ...COVERS.moss, url: COVERS.moss.url[0] },
     properties: {
       colors: {

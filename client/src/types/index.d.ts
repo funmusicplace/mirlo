@@ -449,6 +449,23 @@ interface LocationTag {
 
 type ProfileType = "ARTIST" | "LABEL" | "LISTENER";
 
+type ProfileCapability =
+  | "releases"
+  | "catalogImport"
+  | "merch"
+  | "support"
+  | "tips"
+  | "fundraisers"
+  | "posts"
+  | "roster"
+  | "tourDates"
+  | "directMessages"
+  | "labelMembership"
+  | "team"
+  | "subscriberImport"
+  | "catalogExport"
+  | "yearGrid";
+
 interface Artist {
   name: string;
   canImportSubscribers?: boolean;
@@ -458,6 +475,7 @@ interface Artist {
   type: ProfileType;
   activityPub: boolean;
   apActorUrl?: string;
+  capabilities?: ProfileCapability[];
   federatedStreaming: boolean;
   allowDirectMessages?: boolean;
   notifyOnSubscriptionEnd?: boolean;

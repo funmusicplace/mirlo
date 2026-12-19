@@ -1,13 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { queryManagedArtists } from "queries";
+import { queryListenerProfile, queryManagedArtists } from "queries";
 import { useInstanceSettings } from "queries/instanceSettings";
 import React from "react";
+import { useParams } from "react-router-dom";
 import { useAuthContext } from "state/AuthContext";
 
 const CanCreateArtists: React.FC<{
   children: React.ReactNode;
-  adminOnly?: boolean;
-}> = ({ children, adminOnly }) => {
+  allowListenerProfile?: boolean;
+}> = ({ children, allowListenerProfile }) => {
   const { isClosedToPublicArtistSignup } = useInstanceSettings();
 
   const { user } = useAuthContext();
@@ -15,8 +16,14 @@ const CanCreateArtists: React.FC<{
   const { data: { results: artists } = {}, isFetched } = useQuery(
     queryManagedArtists()
   );
+  const { data: listenerProfile } = useQuery(queryListenerProfile());
+  const { artistId } = useParams();
+  const isOwnListenerProfilePage =
+    !!allowListenerProfile &&
+    !!listenerProfile &&
+    artistId === String(listenerProfile.id);
   const canSeeManageArtists = isClosedToPublicArtistSignup
-    ? user?.canCreateArtists || !!artists?.length
+    ? user?.canCreateArtists || !!artists?.length || isOwnListenerProfilePage
     : true;
 
   if (!isFetched) {

@@ -1,4 +1,4 @@
-import { MERCH_EXAMPLE } from "../../../test/mocks";
+import { LABEL_CAPABILITIES, MERCH_EXAMPLE } from "../../../test/mocks";
 import { RELEASES, SHOWCASE_ARTIST } from "../shared/fixtures";
 
 const merchImage = (file: string) => {
@@ -96,6 +96,7 @@ export const SHOWCASE_LABEL: ArtistLabel = {
         name: "Driftwood Records",
         urlSlug: "driftwood-records",
         type: "LABEL",
+        capabilities: LABEL_CAPABILITIES,
       },
     ],
   },

@@ -1,4 +1,5 @@
 import prisma from "@mirlo/prisma";
+import { ProfileType } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 import { TokenExpiredError } from "jsonwebtoken";
 import passport from "passport";
@@ -19,6 +20,10 @@ import {
   doesMerchPurchaseBelongToUser,
   doesTrackGroupBelongToUser,
 } from "../utils/ownership";
+import {
+  assertProfileHasCapability,
+  ProfileCapability,
+} from "../utils/profileCapabilities";
 import { getSiteSettings } from "../utils/settings";
 
 import { hasScope, rejectBearer, resolveBearer } from "./oauth";
@@ -241,21 +246,51 @@ type CreationRights = Pick<
   "canCreateArtists" | "isAdmin" | "isLabelAccount"
 >;
 
+const DEFCON_SIGNUP_CLOSED = "This server has temporarily closed sign-ups";
+const DEFCON_PUBLISHING_PAUSED =
+  "Publishing is temporarily paused on this server.";
+const ARTIST_SIGNUP_INVITE_ONLY =
+  "Your instance administrator needs to invite you to become an artist.";
+
+const hasCreationRights = (user: CreationRights) =>
+  !!(user.canCreateArtists || user.isAdmin || user.isLabelAccount);
+
+const needsArtistSignup = (profileType?: ProfileType) =>
+  profileType !== "LISTENER";
+
 export const creationBlockedReason = async (
   user: CreationRights
 ): Promise<string | null> => {
-  if (user.canCreateArtists || user.isAdmin || user.isLabelAccount) {
+  if (hasCreationRights(user)) {
     return null;
   }
 
   const settings = await getSiteSettings();
-
   if (settings.defconLevel === 2) {
-    return "This server has temporarily closed sign-ups";
+    return DEFCON_SIGNUP_CLOSED;
   }
 
   if (settings.isClosedToPublicArtistSignup) {
-    return "Your instance administrator needs to invite you to become an artist.";
+    return ARTIST_SIGNUP_INVITE_ONLY;
+  }
+  return null;
+};
+
+const publishingBlockedReason = async (
+  user: CreationRights,
+  profileType?: ProfileType
+): Promise<string | null> => {
+  if (hasCreationRights(user)) {
+    return null;
+  }
+
+  const settings = await getSiteSettings();
+  if (settings.defconLevel === 2) {
+    return DEFCON_PUBLISHING_PAUSED;
+  }
+
+  if (settings.isClosedToPublicArtistSignup && needsArtistSignup(profileType)) {
+    return ARTIST_SIGNUP_INVITE_ONLY;
   }
   return null;
 };
@@ -283,53 +318,58 @@ const profileIdParam = (req: Request) =>
   (req.params as { profileId?: string; artistId?: string }).profileId ??
   req.params.artistId;
 
-export const canUserCreateArtistContent = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
-  const loggedInUser = req.user;
-
-  if (!loggedInUser) {
-    res.status(401).json({ error: "Unauthorized" });
-    return;
+const findProfileForCapabilityCheck = async (slug?: string) => {
+  if (!slug) {
+    return null;
   }
-
-  const slug = profileIdParam(req);
-  const profileId = slug ? await findProfileIdForURLSlug(slug) : null;
-  const profile = profileId
-    ? await prisma.profile.findFirst({
-        where: { id: profileId },
+  const profileId = await findProfileIdForURLSlug(slug);
+  if (!profileId) {
+    return null;
+  }
+  return prisma.profile.findFirst({
+    where: { id: profileId },
+    select: {
+      type: true,
+      user: {
         select: {
-          type: true,
-          user: {
-            select: {
-              canCreateArtists: true,
-              isAdmin: true,
-              isLabelAccount: true,
-            },
-          },
+          canCreateArtists: true,
+          isAdmin: true,
+          isLabelAccount: true,
         },
-      })
-    : null;
-
-  if (profile?.type === "LISTENER") {
-    throw new AppError({
-      description: "Listener profiles can't have artist content",
-      httpCode: 400,
-    });
-  }
-
-  const blocked = await creationBlockedReason(loggedInUser);
-  if (!blocked) {
-    return next();
-  }
-
-  if (profile && !(await creationBlockedReason(profile.user))) {
-    return next();
-  }
-  return res.status(403).json({ error: blocked });
+      },
+    },
+  });
 };
+
+export const canUserUseProfileCapability =
+  (capability: ProfileCapability) =>
+  async (req: Request, res: Response, next: NextFunction) => {
+    const loggedInUser = req.user;
+
+    if (!loggedInUser) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
+    const profile = await findProfileForCapabilityCheck(profileIdParam(req));
+
+    if (profile) {
+      assertProfileHasCapability(profile.type, capability);
+    }
+
+    const blocked = await publishingBlockedReason(loggedInUser, profile?.type);
+    if (!blocked) {
+      return next();
+    }
+
+    if (
+      profile &&
+      !(await publishingBlockedReason(profile.user, profile.type))
+    ) {
+      return next();
+    }
+    throw new AppError({ httpCode: 403, description: blocked });
+  };
 
 export const profileEditableByUser = async (
   profileId: string | number,
