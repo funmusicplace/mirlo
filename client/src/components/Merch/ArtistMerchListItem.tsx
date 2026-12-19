@@ -6,12 +6,23 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { getMerchUrl } from "utils/artist";
 
+import WishlistMerch from "./WishlistMerch";
+
 const ArtistMerchListItem: React.FC<{
   merch: Merch & { artist?: Artist };
   as?: React.ElementType<any, keyof React.JSX.IntrinsicElements>;
-}> = ({ merch, as }) => {
+  headingLevel?: "h2" | "h3";
+  showWishlist?: boolean;
+}> = ({ merch, as, headingLevel, showWishlist }) => {
   const merchImageUrl = merch.images?.[0]?.sizes?.[600];
   const Root = as ?? "div";
+  const Heading = headingLevel;
+  const titleLink = (
+    <ArtistItemLink
+      item={merch}
+      className="no-underline! hover:underline! font-normal mb-[0.2rem]"
+    />
+  );
 
   return (
     <Root
@@ -39,15 +50,19 @@ const ArtistMerchListItem: React.FC<{
           )}
         >
           <div className="flex flex-col w-full">
-            <ArtistItemLink
-              item={merch}
-              className="no-underline! hover:underline! font-normal mb-[0.2rem]"
-            />
+            {Heading ? (
+              <Heading className="m-0! p-0! font-normal leading-[1.375]! [font-size:inherit]!">
+                {titleLink}
+              </Heading>
+            ) : (
+              titleLink
+            )}
             <ArtistLink
               artist={merch.artist}
               className="no-underline! hover:underline! text-[calc(var(--mi-font-size-xsmall)*var(--page-scale,1))] break-words"
             />
           </div>
+          {showWishlist && <WishlistMerch merch={merch} collapse />}
         </div>
       </div>
     </Root>

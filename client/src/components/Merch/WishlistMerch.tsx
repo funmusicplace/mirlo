@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 
 const WishlistMerch: React.FC<{
   merch: { id: string };
-}> = ({ merch }) => {
+  collapse?: boolean;
+}> = ({ merch, collapse }) => {
   const { t } = useTranslation("translation", { keyPrefix: "wishlist" });
 
   const isWishlisted = React.useCallback(
@@ -20,7 +21,8 @@ const WishlistMerch: React.FC<{
       isWishlisted={isWishlisted}
       addLabel={t("wishlistThisMerch")}
       removeLabel={t("removeMerchFromWishlist")}
-      variant="artist"
+      collapse={collapse}
+      variant={collapse ? "compact" : "artist"}
     />
   );
 };

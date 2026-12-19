@@ -112,6 +112,7 @@ describe("wishlist", () => {
     cy.contains("There's nothing in your wishlist yet", {
       timeout: 10000,
     }).should("exist");
+    cy.contains(albumTitle).should("not.exist");
   });
 
   it("adds a track from its page and removes it again", () => {
@@ -142,6 +143,7 @@ describe("wishlist", () => {
     cy.contains("There's nothing in your wishlist yet", {
       timeout: 10000,
     }).should("exist");
+    cy.contains(trackTitle).should("not.exist");
   });
 
   it("adds merch from its page and removes it again", () => {
@@ -177,6 +179,37 @@ describe("wishlist", () => {
     cy.contains("There's nothing in your wishlist yet", {
       timeout: 10000,
     }).should("exist");
+    cy.contains(merchTitle).should("not.exist");
+  });
+
+  it("removes merch from the wishlist page", () => {
+    cy.intercept("POST", "**/v1/merch/*/wishlist").as("toggle");
+
+    cy.visit(`/${artistSlug}/merch/${merchSlug}`);
+    cy.findByRole("button", {
+      name: "Add this item to your wishlist",
+      timeout: 10000,
+    }).click();
+    cy.wait("@toggle");
+
+    visitWishlist();
+    cy.findByRole("heading", {
+      level: 2,
+      name: new RegExp(merchTitle),
+      timeout: 10000,
+    });
+    cy.findByRole("button", {
+      name: "Remove this item from your wishlist",
+    }).click();
+    cy.wait("@toggle").its("request.body").should("deep.equal", {
+      wishlist: false,
+    });
+
+    visitWishlist();
+    cy.contains("There's nothing in your wishlist yet", {
+      timeout: 10000,
+    }).should("exist");
+    cy.contains(merchTitle).should("not.exist");
   });
 
   it("asks a logged-out visitor to log in before wishlisting merch", () => {

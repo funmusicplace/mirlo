@@ -113,4 +113,35 @@ describe("clean-up-trackgroups", () => {
 
     assert.equal(foundTracks, 0);
   });
+
+  it("should remove wishlist entries of purged trackGroups", async () => {
+    const today = new Date();
+    const sevenMonthsAgo = today.setMonth(today.getMonth() - 7);
+
+    const { user } = await createUser({
+      email: "test@test.com",
+    });
+
+    const artist = await createArtist(user.id);
+    const trackGroup = await prisma.trackGroup.create({
+      data: {
+        profileId: artist.id,
+        urlSlug: "test-album",
+        title: "Test album",
+        publishedAt: new Date(),
+        deletedAt: new Date(sevenMonthsAgo),
+      },
+    });
+
+    await prisma.userWishlistItem.create({
+      data: { userId: user.id, trackGroupId: trackGroup.id },
+    });
+
+    await cleanUpTrackGroups();
+
+    const wishlist = await prisma.userWishlistItem.findMany({
+      where: { trackGroupId: trackGroup.id },
+    });
+    assert.equal(wishlist.length, 0);
+  });
 });

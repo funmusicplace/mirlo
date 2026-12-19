@@ -4,6 +4,7 @@ import { Prisma } from "@mirlo/prisma/client";
 import logger from "../logger";
 
 import { generateUniqueSlug } from "./generateSlug";
+import { removeOwnedFromWishlist } from "./wishlistOwned";
 
 export const subscriptionTierOrderBy: Prisma.ProfileSubscriptionTierOrderByWithRelationInput[] =
   [{ order: { sort: "asc", nulls: "last" } }, { minAmount: "asc" }];
@@ -215,6 +216,12 @@ export const grantSubscriptionTierReleases = async (
     )
   );
 
+  await removeOwnedFromWishlist(
+    userId,
+    { trackGroupIds: releases.map((release) => release.trackGroupId) },
+    tx
+  );
+
   return releases.length;
 };
 
@@ -233,7 +240,7 @@ export const grantReleaseToExistingSubscribers = async (
     select: { userId: true },
   });
 
-  return tx.userTrackGroupPurchase.createManyAndReturn({
+  const granted = await tx.userTrackGroupPurchase.createManyAndReturn({
     data: subscriptions.map((subscription) => ({
       userId: subscription.userId,
       trackGroupId,
@@ -242,4 +249,12 @@ export const grantReleaseToExistingSubscribers = async (
     skipDuplicates: true,
     select: { userId: true },
   });
+
+  await removeOwnedFromWishlist(
+    granted.map((purchase) => purchase.userId),
+    { trackGroupIds: [trackGroupId] },
+    tx
+  );
+
+  return granted;
 };

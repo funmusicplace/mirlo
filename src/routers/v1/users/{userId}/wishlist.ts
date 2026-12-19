@@ -6,6 +6,7 @@ import { userAuthenticated } from "../../../../auth/passport";
 import { serializeWishlistItem } from "../../../../serializers/wishlist";
 import { AppError } from "../../../../utils/error";
 import {
+  isOfWishlistType,
   whereForWishlistItems,
   wishlistItemInclude,
   WishlistType,
@@ -38,9 +39,11 @@ export default function () {
       });
 
       res.json({
-        results: items.map((item) =>
-          serializeWishlistItem(item, { loggedInUserId: req.user?.id })
-        ),
+        results: items
+          .filter((item) => isOfWishlistType(item, type))
+          .map((item) =>
+            serializeWishlistItem(item, { loggedInUserId: req.user?.id })
+          ),
       });
     } catch (e) {
       next(e);
@@ -63,7 +66,8 @@ export default function () {
         required: false,
         type: "string",
         enum: wishlistTypes,
-        description: "Only return items of this type",
+        description:
+          "Only return items of this type. track also returns wishlisted releases that have a single track",
       },
     ],
     responses: {

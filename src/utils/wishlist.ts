@@ -4,7 +4,10 @@ import { Prisma } from "@mirlo/prisma/client";
 import { whereForVisibleProfile } from "./artist";
 import { merchImagesInclude } from "./merch";
 import { trackGroupArtistsInclude } from "./releaseArtists";
-import { subscriptionTierReleasesCount } from "./trackGroup";
+import {
+  subscriptionTierReleasesCount,
+  whereForVisibleTrackGroup,
+} from "./trackGroup";
 
 export type WishlistTarget =
   { trackGroupId: number } | { trackId: number } | { merchId: string };
@@ -28,8 +31,10 @@ export const setWishlisted = async (
 };
 
 const visibleWishlistItems = {
-  trackGroup: { trackGroup: { deletedAt: null } },
-  track: { track: { deletedAt: null, trackGroup: { deletedAt: null } } },
+  trackGroup: { trackGroup: whereForVisibleTrackGroup() },
+  track: {
+    track: { deletedAt: null, trackGroup: whereForVisibleTrackGroup() },
+  },
   merch: {
     merch: {
       isPublic: true,
@@ -39,19 +44,37 @@ const visibleWishlistItems = {
   },
 } satisfies Record<WishlistType, Prisma.UserWishlistItemWhereInput>;
 
+const rowTypesForType: Record<WishlistType, readonly WishlistType[]> = {
+  trackGroup: ["trackGroup"],
+  track: ["track", "trackGroup"],
+  merch: ["merch"],
+};
+
 export const whereForWishlistItems = (
   userId: number,
   type?: WishlistType
 ): Prisma.UserWishlistItemWhereInput => ({
   userId,
-  OR: type ? [visibleWishlistItems[type]] : Object.values(visibleWishlistItems),
+  OR: (type ? rowTypesForType[type] : wishlistTypes).map(
+    (t) => visibleWishlistItems[t]
+  ),
 });
+
+export const isOfWishlistType = (
+  item: WishlistItemWithTarget,
+  type?: WishlistType
+) => type !== "track" || !!item.track || item.trackGroup?.tracks.length === 1;
+
+const profileWithCurrencyInclude = {
+  include: { user: { select: { currency: true } } },
+} as const;
 
 export const wishlistItemInclude = {
   trackGroup: {
     include: {
       trackGroupArtists: trackGroupArtistsInclude,
-      profile: true,
+      profile: profileWithCurrencyInclude,
+      paymentToUser: { select: { currency: true } },
       cover: true,
       _count: subscriptionTierReleasesCount,
       tracks: {
@@ -66,7 +89,8 @@ export const wishlistItemInclude = {
       trackGroup: {
         include: {
           trackGroupArtists: trackGroupArtistsInclude,
-          profile: true,
+          profile: profileWithCurrencyInclude,
+          paymentToUser: { select: { currency: true } },
           cover: true,
         },
       },
@@ -74,7 +98,7 @@ export const wishlistItemInclude = {
   },
   merch: {
     include: {
-      profile: { include: { user: { select: { currency: true } } } },
+      profile: profileWithCurrencyInclude,
       images: merchImagesInclude,
     },
   },

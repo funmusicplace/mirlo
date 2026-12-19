@@ -410,21 +410,34 @@ export function queryUserCollection(userId?: number) {
   });
 }
 
+export type UserWishlistType = "trackGroup" | "track" | "merch";
+
 const fetchUserWishlist: QueryFunction<
   UserWishlistItem[],
-  ["fetchUserWishlist", { userId?: number }, ...unknown[]]
-> = ({ queryKey: [_, { userId }], signal }) => {
+  [
+    "fetchUserWishlist",
+    { userId?: number; type?: UserWishlistType },
+    ...unknown[],
+  ]
+> = ({ queryKey: [_, { userId, type }], signal }) => {
   return api
     .get<{
       results: UserWishlistItem[];
-    }>(`v1/users/${userId}/wishlist`, { signal })
+    }>(`v1/users/${userId}/wishlist${type ? `?type=${type}` : ""}`, {
+      signal,
+    })
     .then((r) => r.results);
 };
 
-export function queryUserWishlist(userId?: number, enabled = true) {
+export function queryUserWishlist(
+  userId?: number,
+  { enabled = true, type }: { enabled?: boolean; type?: UserWishlistType } = {}
+) {
   return queryOptions({
-    queryKey: ["fetchUserWishlist", { userId }, QUERY_KEY_AUTH],
+    queryKey: ["fetchUserWishlist", { userId, type }, QUERY_KEY_AUTH],
     queryFn: fetchUserWishlist,
     enabled: enabled && !!userId,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1].userId === userId ? previous : undefined,
   });
 }

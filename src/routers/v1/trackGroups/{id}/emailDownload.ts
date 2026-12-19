@@ -10,6 +10,7 @@ import { getClient } from "../../../../utils/getClient";
 import { trackGroupArtistsInclude } from "../../../../utils/releaseArtists";
 import { hasSubscriptionTiers } from "../../../../utils/subscriptionTier";
 import { whereForPurchasableTrackGroup } from "../../../../utils/trackGroup";
+import { removeOwnedFromWishlist } from "../../../../utils/wishlistOwned";
 
 export default function () {
   const operations = {
@@ -75,6 +76,10 @@ export default function () {
             trackGroupId: Number(trackGroupId),
             singleDownloadToken: randomUUID(),
           },
+        });
+
+        await removeOwnedFromWishlist(userId, {
+          trackGroupIds: [Number(trackGroupId)],
         });
 
         await sendMailQueue.add("send-mail", {

@@ -25,6 +25,10 @@ const cleanUpTrackGroups = async () => {
 
     logger.info(`Cleaning up ${ids.length} trackGroups: ${ids.join(", ")}`);
     if (ids.length) {
+      await prisma.userWishlistItem.deleteMany({
+        where: { trackGroupId: { in: ids } },
+      });
+
       const tracks = await prisma.track.findMany({
         where: {
           trackGroupId: { in: ids },

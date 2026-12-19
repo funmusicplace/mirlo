@@ -4,6 +4,7 @@ import { NextFunction, Request, Response } from "express";
 import { assertLoggedIn } from "../../../../auth/getLoggedInUser";
 import { userOrAppAuthenticated } from "../../../../auth/passport";
 import { AppError } from "../../../../utils/error";
+import { whereForTrackGroupVisibleTo } from "../../../../utils/trackGroup";
 import { setWishlisted } from "../../../../utils/wishlist";
 
 type Params = {
@@ -17,28 +18,24 @@ export default function () {
 
   async function POST(req: Request, res: Response, next: NextFunction) {
     const { id } = req.params as unknown as Params;
-    const { wishlist } = req.body as { wishlist?: boolean };
+    const { wishlist } = req.body as { wishlist: boolean };
     assertLoggedIn(req);
 
     try {
-      const trackGroup = await prisma.trackGroup.findFirst({
-        where: { id: Number(id) },
-      });
-
-      if (!trackGroup) {
-        throw new AppError({
-          httpCode: 404,
-          description: "Release does not exist",
+      const trackGroupId = Number(id);
+      if (wishlist) {
+        const trackGroup = await prisma.trackGroup.findFirst({
+          where: { id: trackGroupId, ...whereForTrackGroupVisibleTo(req.user) },
         });
+        if (!trackGroup) {
+          throw new AppError({
+            httpCode: 404,
+            description: "Release does not exist",
+          });
+        }
       }
 
-      if (wishlist !== undefined) {
-        await setWishlisted(
-          req.user.id,
-          { trackGroupId: trackGroup.id },
-          wishlist
-        );
-      }
+      await setWishlisted(req.user.id, { trackGroupId }, wishlist);
 
       res.status(200).json({ message: "Success" });
     } catch (e) {
@@ -60,7 +57,7 @@ export default function () {
         name: "wishlist",
         schema: {
           type: "object",
-          required: [],
+          required: ["wishlist"],
           properties: {
             wishlist: {
               type: "boolean",
@@ -71,7 +68,10 @@ export default function () {
     ],
     responses: {
       200: {
-        description: "purchased artist",
+        description: "Wishlist updated",
+      },
+      404: {
+        description: "Release does not exist",
       },
       default: {
         description: "An error occurred",

@@ -688,7 +688,7 @@ describe("trackGroups/{id}", () => {
 
       const response = await requestApp
         .post(`trackGroups/1/wishlist`)
-        .send({ wishlist: false })
+        .send({ wishlist: true })
         .set("Accept", "application/json")
         .set("Cookie", [`jwt=${accessToken}`]);
 
