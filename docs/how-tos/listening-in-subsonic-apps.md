@@ -25,7 +25,7 @@ Each value on the page has a copy button, so you don't have to type the password
 
 - Only music you've bought shows up.
 - Single tracks show up as their album, with just the tracks you own.
-- A pre-order shows only its preview tracks until it's released, and one without previews shows up once it's out.
+- A pre-order shows up once it's released.
 - Streams play the original files the artist uploaded.
 - Plays that the app reports (some apps call this scrobbling) count on Mirlo like plays on the site.
 - Playlists, favorites and lyrics aren't available yet.

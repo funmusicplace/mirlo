@@ -73,6 +73,8 @@ export const serializeAlbum = (album: LibraryAlbum) => {
     artist: trackGroup.profile.name,
     artistId: artistId(trackGroup.profileId),
     coverArt: trackGroup.cover ? albumId(trackGroup.id) : undefined,
+    // Borrowed from albumInfo: the public cover, so image URLs need no token
+    largeImageUrl: storedImageVariantUrl(trackGroup.cover, 600),
     songCount: album.tracks.length,
     duration: album.tracks.reduce(
       (total, track) => total + songDuration(track),

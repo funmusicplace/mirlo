@@ -641,7 +641,7 @@ describe("subsonic", () => {
       assert.deepStrictEqual(envelope(response).albumList2.album, []);
     });
 
-    it("holds a pre-order back to its previews until release", async () => {
+    it("holds a pre-order back until release", async () => {
       const { buyer, profile, credential } = await setup();
       const preorder = { isPreorder: true };
       const upcoming = await createAlbum(
@@ -685,21 +685,14 @@ describe("subsonic", () => {
       const plays = () =>
         prisma.trackPlay.findMany({ where: { userId: buyer.id } });
 
-      assert.deepStrictEqual(await albumIds(), [`al-${upcoming.id}`]);
-      const album = await call("getAlbum", credential, {
-        id: `al-${upcoming.id}`,
-      });
-      assert.deepStrictEqual(
-        envelope(album).album.song.map((song: { id: string }) => song.id),
-        [`tr-${u1.id}`]
-      );
-      for (const track of [u2, t1]) {
+      assert.deepStrictEqual(await albumIds(), []);
+      for (const track of [u1, u2, t1]) {
         const response = await stream(track);
         const message = `${track.title} before release`;
         assert.equal(response.status, 404, message);
         assert.equal(envelope(response).error.code, 70, message);
       }
-      assertServesAudio(await withAudioBody(stream(u1)), "U1 before release");
+      await scrobble(u1);
       await scrobble(u2);
       await scrobble(t1);
       assert.deepStrictEqual(await plays(), []);
@@ -731,6 +724,7 @@ describe("subsonic", () => {
     it("returns the songs of an owned album", async () => {
       const { buyer, profile, credential } = await setup();
       const album = await createAlbum(profile.id, "Alpha", ["A1", "A2"]);
+      await prisma.image.updateMany({ data: { url: ["cover-x600"] } });
       const tracks = await tracksOf(album.id);
       await prisma.trackAudio.update({
         where: { trackId: tracks[0].id },
@@ -749,6 +743,7 @@ describe("subsonic", () => {
       assert.equal(result.artist, "Test artist");
       assert.equal(result.artistId, `ar-${profile.id}`);
       assert.equal(result.coverArt, `al-${album.id}`);
+      assert(result.largeImageUrl.includes("cover-x600"));
       assert.equal(result.songCount, 2);
       assert.deepStrictEqual(
         result.song.map((song: { id: string }) => song.id),
