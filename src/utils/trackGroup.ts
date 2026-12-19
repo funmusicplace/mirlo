@@ -39,6 +39,7 @@ import {
 import { streamOriginalAudio } from "./storage";
 import { grantReleaseToExistingSubscribers } from "./subscriptionTier";
 import { deleteTrack } from "./tracks";
+import { removeOwnedFromWishlist } from "./wishlistOwned";
 
 export type AutomaticallyReceivedAlbumEmailType = {
   trackGroup: {
@@ -885,11 +886,8 @@ export const registerPurchase = async ({
   }
 
   if (purchase) {
-    await prisma.userWishlistItem.deleteMany({
-      where: {
-        userId,
-        OR: [{ trackGroupId }, { track: { trackGroupId } }],
-      },
+    await removeOwnedFromWishlist(Number(userId), {
+      trackGroupIds: [Number(trackGroupId)],
     });
   }
 
@@ -962,7 +960,7 @@ export const registerTrackPurchase = async ({
     },
   });
 
-  await prisma.userWishlistItem.deleteMany({ where: { userId, trackId } });
+  await removeOwnedFromWishlist(Number(userId), { trackId: Number(trackId) });
 
   const refreshedPurchase = await prisma.userTrackPurchase.findFirst({
     where: {

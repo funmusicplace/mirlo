@@ -6,8 +6,18 @@ import assert from "assert";
 import { describe, it } from "mocha";
 import prisma from "@mirlo/prisma";
 
-import { registerSubscription } from "../../src/utils/subscriptionTier";
-import { clearTables, createArtist, createUser } from "../utils";
+import {
+  grantReleaseToExistingSubscribers,
+  grantSubscriptionTierReleases,
+  registerSubscription,
+} from "../../src/utils/subscriptionTier";
+import {
+  clearTables,
+  createArtist,
+  createTier,
+  createTrackGroup,
+  createUser,
+} from "../utils";
 
 describe("registerSubscription", () => {
   beforeEach(async () => {
@@ -223,5 +233,60 @@ describe("registerSubscription", () => {
     });
     assert.equal(paidRows.length, 1);
     assert.equal(paidRows[0].stripeSubscriptionKey, "sub_paid_unrelated");
+  });
+});
+
+describe("granting tier releases", () => {
+  beforeEach(async () => {
+    await clearTables();
+  });
+
+  const setUp = async () => {
+    const { user: artistUser } = await createUser({
+      email: "artist@example.com",
+    });
+    const { user: fan } = await createUser({ email: "fan@example.com" });
+    const artist = await createArtist(artistUser.id);
+    const tier = await createTier(artist.id, { name: "Paid", minAmount: 4 });
+    const trackGroup = await createTrackGroup(artist.id);
+    await prisma.userWishlistItem.create({
+      data: { userId: fan.id, trackGroupId: trackGroup.id },
+    });
+    return { fan, tier, trackGroup };
+  };
+
+  it("removes granted releases from a new subscriber's wishlist", async () => {
+    const { fan, tier, trackGroup } = await setUp();
+    await prisma.subscriptionTierRelease.create({
+      data: { tierId: tier.id, trackGroupId: trackGroup.id },
+    });
+
+    await grantSubscriptionTierReleases({ userId: fan.id, tierId: tier.id });
+
+    assert.equal(
+      await prisma.userWishlistItem.count({ where: { userId: fan.id } }),
+      0
+    );
+  });
+
+  it("removes a newly added release from existing subscribers' wishlists", async () => {
+    const { fan, tier, trackGroup } = await setUp();
+    await prisma.profileUserSubscription.create({
+      data: {
+        userId: fan.id,
+        profileSubscriptionTierId: tier.id,
+        amount: 400,
+      },
+    });
+
+    await grantReleaseToExistingSubscribers({
+      tierId: tier.id,
+      trackGroupId: trackGroup.id,
+    });
+
+    assert.equal(
+      await prisma.userWishlistItem.count({ where: { userId: fan.id } }),
+      0
+    );
   });
 });

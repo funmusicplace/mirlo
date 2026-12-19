@@ -4,6 +4,7 @@ import { NextFunction, Request, Response } from "express";
 import { assertLoggedIn } from "../../../../auth/getLoggedInUser";
 import { userOrAppAuthenticated } from "../../../../auth/passport";
 import { AppError } from "../../../../utils/error";
+import { whereForTrackGroupVisibleTo } from "../../../../utils/trackGroup";
 import { setWishlisted } from "../../../../utils/wishlist";
 
 type Params = {
@@ -17,24 +18,27 @@ export default function () {
 
   async function POST(req: Request, res: Response, next: NextFunction) {
     const { id } = req.params as unknown as Params;
-    const { favorite } = req.body as { favorite?: boolean };
+    const { favorite } = req.body as { favorite: boolean };
     assertLoggedIn(req);
 
     try {
-      const track = await prisma.track.findFirst({
-        where: { id: Number(id) },
-      });
-
-      if (!track) {
-        throw new AppError({
-          httpCode: 404,
-          description: "Track does not exist",
+      const trackId = Number(id);
+      if (favorite) {
+        const track = await prisma.track.findFirst({
+          where: {
+            id: trackId,
+            trackGroup: whereForTrackGroupVisibleTo(req.user),
+          },
         });
+        if (!track) {
+          throw new AppError({
+            httpCode: 404,
+            description: "Track does not exist",
+          });
+        }
       }
 
-      if (favorite !== undefined) {
-        await setWishlisted(req.user.id, { trackId: track.id }, favorite);
-      }
+      await setWishlisted(req.user.id, { trackId }, favorite);
 
       res.status(200).json({ message: "Success" });
     } catch (e) {
@@ -56,7 +60,7 @@ export default function () {
         name: "favorite",
         schema: {
           type: "object",
-          required: [],
+          required: ["favorite"],
           properties: {
             favorite: {
               type: "boolean",
@@ -67,7 +71,10 @@ export default function () {
     ],
     responses: {
       200: {
-        description: "purchased artist",
+        description: "Wishlist updated",
+      },
+      404: {
+        description: "Track does not exist",
       },
       default: {
         description: "An error occurred",

@@ -8,12 +8,19 @@ import WidthContainer from "components/common/WidthContainer";
 import ArtistMerchListItem from "components/Merch/ArtistMerchListItem";
 import FilterGroup from "components/Profile/UserNotificationFeed/FilterGroup";
 import { queryUserWishlist } from "queries";
+import { UserWishlistType } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useAuthContext } from "state/AuthContext";
-import { isSingleTrackRelease } from "utils/tracks";
 
 type Filter = "all" | "albums" | "tracks" | "merch";
+
+const filterTypes: Record<Filter, UserWishlistType | undefined> = {
+  all: undefined,
+  albums: "trackGroup",
+  tracks: "track",
+  merch: "merch",
+};
 
 type WishlistItem =
   | {
@@ -39,7 +46,9 @@ function Index() {
   const { t } = useTranslation("translation", { keyPrefix: "profile" });
 
   const [filter, setFilter] = React.useState<Filter>("all");
-  const { data: wishlist } = useQuery(queryUserWishlist(userId));
+  const { data: wishlist } = useQuery(
+    queryUserWishlist(userId, { type: filterTypes[filter] })
+  );
 
   const items = React.useMemo<WishlistItem[]>(
     () =>
@@ -73,19 +82,6 @@ function Index() {
     [wishlist]
   );
 
-  const filtered = React.useMemo(() => {
-    if (filter === "albums") return items.filter((i) => i.kind === "album");
-    if (filter === "tracks") {
-      return items.filter(
-        (i) =>
-          i.kind === "track" ||
-          (i.kind === "album" && isSingleTrackRelease(i.trackGroup))
-      );
-    }
-    if (filter === "merch") return items.filter((i) => i.kind === "merch");
-    return items;
-  }, [items, filter]);
-
   if (!user) {
     return null;
   }
@@ -118,9 +114,9 @@ function Index() {
             flex-wrap: wrap;
           `}
         >
-          {filtered.length === 0 && <Box>{t("wishlistEmpty")}</Box>}
+          {wishlist && items.length === 0 && <Box>{t("wishlistEmpty")}</Box>}
           <TrackgroupGrid gridNumber="6">
-            {filtered.map((item) => {
+            {items.map((item) => {
               if (item.kind === "album") {
                 return (
                   <ReleaseCard
@@ -133,7 +129,12 @@ function Index() {
               }
               if (item.kind === "merch") {
                 return (
-                  <ArtistMerchListItem key={item.key} merch={item.merch} />
+                  <ArtistMerchListItem
+                    key={item.key}
+                    merch={item.merch}
+                    headingLevel="h2"
+                    showWishlist
+                  />
                 );
               }
               return (

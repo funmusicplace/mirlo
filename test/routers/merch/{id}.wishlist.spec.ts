@@ -78,6 +78,37 @@ describe("POST /v1/merch/{id}/wishlist", () => {
     assert.equal(response.statusCode, 404);
   });
 
+  it("removes merch that has since been made private", async () => {
+    const { merch, user, accessToken } = await setUp();
+    await prisma.userWishlistItem.create({
+      data: { userId: user.id, merchId: merch.id },
+    });
+    await prisma.merch.update({
+      where: { id: merch.id },
+      data: { isPublic: false },
+    });
+
+    const response = await requestApp
+      .post(`merch/${merch.id}/wishlist`)
+      .set("Cookie", [`jwt=${accessToken}`])
+      .send({ wishlist: false });
+    assert.equal(response.statusCode, 200);
+    assert.equal(
+      await prisma.userWishlistItem.count({ where: { userId: user.id } }),
+      0
+    );
+  });
+
+  it("returns 404 for an id that isn't a uuid", async () => {
+    const { accessToken } = await setUp();
+
+    const response = await requestApp
+      .post(`merch/not-a-uuid/wishlist`)
+      .set("Cookie", [`jwt=${accessToken}`])
+      .send({ wishlist: true });
+    assert.equal(response.statusCode, 404);
+  });
+
   it("requires a logged-in user", async () => {
     const { merch } = await setUp();
 

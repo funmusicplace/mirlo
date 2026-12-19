@@ -11,6 +11,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { IoIosHeart, IoIosHeartEmpty } from "react-icons/io";
 import api from "services/api";
+import useErrorHandler from "services/useErrorHandler";
 import { useAuthContext } from "state/AuthContext";
 import { useGlobalStateContext } from "state/GlobalState";
 
@@ -85,32 +86,48 @@ const WishlistTargetMenu: React.FC<{
   trackGroup: NonNullable<Track["trackGroup"]>;
 }> = ({ track, trackGroup }) => {
   const { user, refreshLoggedInUser } = useAuthContext();
+  const errorHandler = useErrorHandler();
   const { t } = useTranslation("translation", { keyPrefix: "wishlist" });
 
-  const [albumInWishlist, setAlbumInWishlist] = React.useState(
-    !!user?.wishlist?.find((w) => w.trackGroupId === trackGroup.id)
-  );
-  const [trackInWishlist, setTrackInWishlist] = React.useState(
-    !!user?.wishlist?.find((w) => w.trackId === track.id)
-  );
+  const [albumInWishlist, setAlbumInWishlist] = React.useState(false);
+  const [trackInWishlist, setTrackInWishlist] = React.useState(false);
+
+  React.useEffect(() => {
+    setAlbumInWishlist(
+      !!user?.wishlist?.find((w) => w.trackGroupId === trackGroup.id)
+    );
+    setTrackInWishlist(!!user?.wishlist?.find((w) => w.trackId === track.id));
+  }, [user, trackGroup.id, track.id]);
 
   if (!user) {
     return null;
   }
 
-  const toggleAlbum = async () => {
-    const next = !albumInWishlist;
-    await api.post(`trackGroups/${trackGroup.id}/wishlist`, { wishlist: next });
-    setAlbumInWishlist(next);
-    refreshLoggedInUser();
+  const toggle = async (
+    endpoint: string,
+    body: Record<string, boolean>,
+    onDone: () => void
+  ) => {
+    try {
+      await api.post(endpoint, body);
+      onDone();
+      refreshLoggedInUser();
+    } catch (error) {
+      errorHandler(error);
+    }
   };
 
-  const toggleTrack = async () => {
-    const next = !trackInWishlist;
-    await api.post(`tracks/${track.id}/favorite`, { favorite: next });
-    setTrackInWishlist(next);
-    refreshLoggedInUser();
-  };
+  const toggleAlbum = () =>
+    toggle(
+      `trackGroups/${trackGroup.id}/wishlist`,
+      { wishlist: !albumInWishlist },
+      () => setAlbumInWishlist(!albumInWishlist)
+    );
+
+  const toggleTrack = () =>
+    toggle(`tracks/${track.id}/favorite`, { favorite: !trackInWishlist }, () =>
+      setTrackInWishlist(!trackInWishlist)
+    );
 
   const anyInWishlist = albumInWishlist || trackInWishlist;
   const triggerLabel = anyInWishlist

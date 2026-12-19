@@ -65,7 +65,7 @@ const HeaderSearch: React.FC = () => {
     ...queryUserCollection(user?.id),
     enabled: open && !!user?.id,
   });
-  const wishlistQ = useQuery(queryUserWishlist(user?.id, open));
+  const wishlistQ = useQuery(queryUserWishlist(user?.id, { enabled: open }));
 
   const tracksQ = useQuery({
     ...queryTracks({ q: trimmed, take: 10 }),

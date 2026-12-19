@@ -27,6 +27,7 @@ import { trackGroupArtistsInclude } from "./releaseArtists";
 import { numberSale } from "./saleNumber";
 import { hasSubscriptionTiers } from "./subscriptionTier";
 import { registerPurchase, registerTrackPurchase } from "./trackGroup";
+import { removeOwnedFromWishlist } from "./wishlistOwned";
 
 export const recordCompletedTransaction = (
   userId: number | null,
@@ -600,12 +601,6 @@ const attachMerch = async (
     },
   });
 
-  if (userId) {
-    await prisma.userWishlistItem.deleteMany({
-      where: { userId, merchId: merch.id },
-    });
-  }
-
   if (merch.includePurchaseTrackGroupId && userId) {
     try {
       await prisma.userTrackGroupPurchase.create({
@@ -630,6 +625,15 @@ const attachMerch = async (
   }
 
   await decrementMerchStock(merch.id, item.optionIds ?? [], quantity);
+
+  if (userId) {
+    await removeOwnedFromWishlist(userId, {
+      merchId: merch.id,
+      trackGroupIds: merch.includePurchaseTrackGroupId
+        ? [merch.includePurchaseTrackGroupId]
+        : [],
+    });
+  }
 
   logger.info(
     `completePurchase: created purchase for merch ${merch.id}, userId ${userId}`
@@ -1061,6 +1065,10 @@ export const handleFundraiserPledgePaymentSuccess = async (
       })
     )
   );
+
+  await removeOwnedFromWishlist(pledge.userId, {
+    trackGroupIds: fundraiser.trackGroups.map((tg) => tg.id),
+  });
 
   await sendMailQueue.add("send-mail", {
     template: "fundraiser-success",

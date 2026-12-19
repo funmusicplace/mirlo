@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "@storybook/test";
+import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { http, HttpResponse } from "msw";
 
 import {
@@ -83,7 +83,11 @@ const wishlistHandlers = (items: UserWishlistItem[]) => ({
     http.get("*/v1/users/:userId/wishlist", ({ request }) => {
       const type = new URL(request.url).searchParams.get("type");
       const results = type
-        ? items.filter((w) => w[`${type}Id` as keyof UserWishlistItem])
+        ? items.filter(
+            (w) =>
+              w[`${type}Id` as keyof UserWishlistItem] ||
+              (type === "track" && w.trackGroup?.tracks?.length === 1)
+          )
         : items;
       return HttpResponse.json({ results });
     }),
@@ -121,8 +125,10 @@ export const MerchOnly: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText(toteBag.title);
     await userEvent.click(canvas.getByRole("radio", { name: "Merch" }));
+    await waitFor(() =>
+      expect(canvas.queryByText("Moss Choir")).not.toBeInTheDocument()
+    );
     await expect(canvas.getByText(vinyl.title)).toBeInTheDocument();
-    await expect(canvas.queryByText("Moss Choir")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Harbour Lights")).not.toBeInTheDocument();
   },
 };
@@ -133,8 +139,10 @@ export const TracksOnly: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText(toteBag.title);
     await userEvent.click(canvas.getByRole("radio", { name: "Tracks" }));
+    await waitFor(() =>
+      expect(canvas.queryByText(toteBag.title)).not.toBeInTheDocument()
+    );
     await expect(canvas.getByText("Harbour Lights")).toBeInTheDocument();
-    await expect(canvas.queryByText(toteBag.title)).not.toBeInTheDocument();
   },
 };
 

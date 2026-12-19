@@ -93,7 +93,7 @@ const WishlistToggle: React.FC<{
     onClick,
     "aria-label": buttonLabel,
     title: buttonLabel,
-    disabled: user === undefined || isSubmitting,
+    disabled: user === undefined,
   };
   const buttonProps = {
     ...commonProps,

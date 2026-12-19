@@ -173,6 +173,32 @@ describe("completePurchase", () => {
     );
   });
 
+  it("removes the album that comes with bought merch from the wishlist", async () => {
+    sinon.stub(sendMailQueue, "add").resolves();
+    const { user: artistUser } = await createUser({ email: "artist@test.com" });
+    const { user: buyer } = await createUser({ email: "buyer@test.com" });
+    const artist = await createArtist(artistUser.id);
+    const tg = await createTrackGroup(artist.id);
+    const merch = await createMerch(artist.id, {
+      quantityRemaining: 5,
+      includePurchaseTrackGroupId: tg.id,
+    });
+    await prisma.userWishlistItem.create({
+      data: { userId: buyer.id, trackGroupId: tg.id },
+    });
+
+    await completePurchase(
+      buyer.id,
+      [{ type: "merch", id: merch.id, quantity: 1, amount: 800 }],
+      fakePayment({ amount: 800 })
+    );
+
+    const wishlisted = await prisma.userWishlistItem.findMany({
+      where: { userId: buyer.id },
+    });
+    assert.equal(wishlisted.length, 0);
+  });
+
   it("uses each item's own message", async () => {
     sinon.stub(sendMailQueue, "add").resolves();
     const { user: artistUser } = await createUser({ email: "artist@test.com" });
