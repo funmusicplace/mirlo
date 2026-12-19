@@ -10,6 +10,7 @@ export interface FormSettings {
   contentPolicy?: string;
   instanceCustomization?: SettingsFromAPI["settings"]["instanceCustomization"];
   stripe?: SettingsFromAPI["settings"]["stripe"];
+  paypal?: SettingsFromAPI["settings"]["paypal"];
   isClosedToPublicArtistSignup?: boolean;
   showQueueDashboard?: boolean;
   emailProvider?: SettingsFromAPI["settings"]["emailProvider"];
@@ -83,11 +84,27 @@ export const SETTINGS_SECTIONS = [
   { id: "settings-platform-policy", labelKey: "sectionPlatformPolicy" },
   { id: "settings-featured-artists", labelKey: "sectionFeaturedArtists" },
   { id: "settings-stripe", labelKey: "sectionStripe" },
+  { id: "settings-paypal", labelKey: "sectionPayPal" },
   { id: "settings-email", labelKey: "sectionEmail" },
   { id: "settings-policies", labelKey: "sectionPolicies" },
   { id: "settings-trust-levels", labelKey: "sectionTrustLevels" },
   { id: "settings-security", labelKey: "sectionSecurity" },
 ] as const;
+
+const paypalToForm = (
+  settings: Partial<SettingsFromAPI>
+): FormSettings["paypal"] => {
+  const paypal = settings.settings?.paypal;
+  return {
+    ...paypal,
+    enabled: paypal?.enabled ?? false,
+    sandbox: paypal?.sandbox ?? true,
+    clientId: paypal?.clientId ?? "",
+    clientSecret: "",
+    partnerMerchantId: paypal?.partnerMerchantId ?? "",
+    attributionId: paypal?.attributionId ?? "",
+  };
+};
 
 export const settingsToForm = (
   settings: Partial<SettingsFromAPI>,
@@ -117,6 +134,7 @@ export const settingsToForm = (
     publishableKey: settings.settings?.stripe?.publishableKey ?? "",
     webhookConnectSigningSecret: "",
   },
+  paypal: paypalToForm(settings),
   emailProvider: {
     ...settings.settings?.emailProvider,
     fromEmail: settings.settings?.emailProvider?.fromEmail ?? "",
@@ -157,6 +175,7 @@ export const formToSettingsPayload = (
       "keyMode",
       "webhookSecretConfigured",
     ]),
+    paypal: omit(data.paypal ?? {}, ["clientSecretConfigured"]),
     emailProvider: {
       ...data.emailProvider,
     },

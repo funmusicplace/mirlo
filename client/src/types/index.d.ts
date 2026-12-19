@@ -47,6 +47,11 @@ interface InstanceSettings {
   languages: { short: string; name: string }[] | null;
   setupStage: "welcome" | "guide" | "done";
   stripePublishableKey?: string | null;
+  paypal?: {
+    clientId: string;
+    attributionId: string;
+    sandbox: boolean;
+  } | null;
   turnstileSiteKey?: string | null;
   contactEmail?: string | null;
   supportEmail?: string | null;
@@ -104,6 +109,15 @@ interface SettingsFromAPI {
       webhookConnectSigningSecret?: string;
       webhookSecretConfigured?: boolean;
       webhookEndpointId?: string;
+    };
+    paypal?: {
+      enabled?: boolean;
+      sandbox?: boolean;
+      clientId?: string;
+      clientSecret?: string;
+      clientSecretConfigured?: boolean;
+      partnerMerchantId?: string;
+      attributionId?: string;
     };
     emailProvider?: {
       provider?: "sendgrid" | "mailgun" | "postmark" | "smtp";

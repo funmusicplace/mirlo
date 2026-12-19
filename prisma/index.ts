@@ -17,6 +17,14 @@ declare global {
         webhookConnectSigningSecret?: string;
         webhookEndpointId?: string;
       };
+      paypal?: {
+        enabled?: boolean;
+        sandbox?: boolean;
+        clientId?: string;
+        clientSecret?: string;
+        partnerMerchantId?: string;
+        attributionId?: string;
+      };
       emailProvider?: {
         provider?: "sendgrid" | "mailgun" | "postmark" | "smtp";
         fromEmail?: string;
