@@ -5,7 +5,11 @@ import NotificationSettingsFields from "components/Account/NotificationSettingsF
 import OwnSecondFactors from "components/Admin/Security/OwnSecondFactors";
 import Button from "components/common/Button";
 import SettingsSection from "components/common/SettingsSection";
-import { SideNavLayout } from "components/common/SideNav";
+import {
+  SideNavLayout,
+  SideNavStickyHead,
+  useIsSideNavCollapsed,
+} from "components/common/SideNav";
 import StickyActionsBar from "components/common/StickyActionsBar";
 import CurrencySelect from "components/ManageArtist/CountrySelectForm";
 import ConnectedApps from "components/Profile/ConnectedApps";
@@ -25,6 +29,7 @@ const ACCOUNT_FORM_ID = "account-details-form";
 const Index: React.FC = () => {
   const { t, i18n } = useTranslation("translation", { keyPrefix: "profile" });
   const { user } = useAuthContext();
+  const isSideNavCollapsed = useIsSideNavCollapsed();
   const [isSaving, setIsSaving] = React.useState(false);
   const errorHandler = useErrorHandler();
   const methods = useForm<AccountFormData>({
@@ -77,21 +82,23 @@ const Index: React.FC = () => {
 
   return (
     <>
-      <h1>{t("account")}</h1>
-      <SideNavLayout navWidth="12rem">
-        <AccountSectionNav userId={user.id} />
+      <SideNavStickyHead className="max-md:-mx-2">
+        <StickyActionsBar title={t("account")} className="max-md:px-2">
+          <Button
+            type="submit"
+            form={ACCOUNT_FORM_ID}
+            disabled={isSaving}
+            isLoading={isSaving}
+          >
+            {t("updateAccountButton")}
+          </Button>
+        </StickyActionsBar>
+        {isSideNavCollapsed && <AccountSectionNav userId={user.id} />}
+      </SideNavStickyHead>
+      <SideNavLayout navWidth="12rem" className="mt-6">
+        {!isSideNavCollapsed && <AccountSectionNav userId={user.id} />}
         <div className="min-w-0 max-w-2xl">
           <FormProvider {...methods}>
-            <StickyActionsBar className="mb-6 justify-end">
-              <Button
-                type="submit"
-                form={ACCOUNT_FORM_ID}
-                disabled={isSaving}
-                isLoading={isSaving}
-              >
-                {t("updateAccountButton")}
-              </Button>
-            </StickyActionsBar>
             <SettingsSection id="account-details" title={t("accountDetails")}>
               <form
                 id={ACCOUNT_FORM_ID}

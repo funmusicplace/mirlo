@@ -1,7 +1,11 @@
 import styled from "@emotion/styled";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
-import { SideNavLayout } from "components/common/SideNav";
+import {
+  SideNavLayout,
+  SideNavStickyHead,
+  useIsSideNavCollapsed,
+} from "components/common/SideNav";
 import StickyActionsBar from "components/common/StickyActionsBar";
 import DeleteArtist from "components/ManageArtist/DeleteArtist";
 import ArtistIdentitySection from "components/ManageArtist/ManageArtistDetails/ArtistIdentitySection";
@@ -60,6 +64,8 @@ export const ArtistFormSection = styled.div`
     margin-top: 0;
   }
 `;
+
+const CUSTOMIZE_FORM_ID = "customize-profile-form";
 
 export type ArtistFormData = {
   name: string;
@@ -134,6 +140,7 @@ export const Index: React.FC = () => {
   const userId = user?.id;
   const { data: artist, refetch: refetchArtist } = useManagedArtistQuery();
   const { hasOwnerRights } = useArtistRelationship(artist);
+  const isSideNavCollapsed = useIsSideNavCollapsed();
 
   const methods = useForm<ArtistFormData>({
     defaultValues: generateDefaults(artist),
@@ -236,68 +243,74 @@ export const Index: React.FC = () => {
     );
 
   return (
-    <SideNavLayout navWidth="12rem">
-      <CustomizeSectionNav sections={sections} />
-      <div className="min-w-0">
-        <FormProvider {...methods}>
-          <form onSubmit={handleSubmit(onValidSubmit)}>
-            <StickyActionsBar className="justify-end">
-              <ArtistButton
-                type="submit"
-                disabled={isPending}
-                isLoading={isPending}
-              >
-                {t("saveArtist")}
-              </ArtistButton>
-            </StickyActionsBar>
-            {section("profile", <ArtistIdentitySection artist={artist} />)}
-            {section("appearance", <AppearanceSection artist={artist} />)}
-            {section("sales", <SalesSection artistId={artist.id} />)}
-            {section("socialWeb", <SocialWebSection artist={artist} />)}
-            {section("tabs", <CustomNamesForTabs />)}
-            {section("layout", <LayoutSettings />)}
-            {section(
-              "messages",
-              <MessagesSection
-                artist={artist}
-                onArtistUpdated={refetchArtist}
-              />
-            )}
-          </form>
-        </FormProvider>
-        {section(
-          "team",
-          <ArtistFormSection>
-            <ArtistManagers artist={artist} />
-          </ArtistFormSection>
-        )}
-        {section(
-          "labels",
-          <>
-            <LabelConfirmation />
-            <ArtistPaymentReceiver artist={artist} />
-          </>
-        )}
-        {section(
-          "export",
-          <>
-            {userId === artist.userId &&
-              profileHasCapability(artist, "catalogImport") && (
-                <ArtistFormSection>
-                  <ProfileImportPanel artistId={artist.id} />
-                </ArtistFormSection>
+    <>
+      <SideNavStickyHead>
+        {isSideNavCollapsed && <CustomizeSectionNav sections={sections} />}
+        <StickyActionsBar className="justify-end max-md:px-2">
+          <ArtistButton
+            type="submit"
+            form={CUSTOMIZE_FORM_ID}
+            disabled={isPending}
+            isLoading={isPending}
+          >
+            {t("saveArtist")}
+          </ArtistButton>
+        </StickyActionsBar>
+      </SideNavStickyHead>
+      <SideNavLayout navWidth="12rem">
+        {!isSideNavCollapsed && <CustomizeSectionNav sections={sections} />}
+        <div className="min-w-0">
+          <FormProvider {...methods}>
+            <form id={CUSTOMIZE_FORM_ID} onSubmit={handleSubmit(onValidSubmit)}>
+              {section("profile", <ArtistIdentitySection artist={artist} />)}
+              {section("appearance", <AppearanceSection artist={artist} />)}
+              {section("sales", <SalesSection artistId={artist.id} />)}
+              {section("socialWeb", <SocialWebSection artist={artist} />)}
+              {section("tabs", <CustomNamesForTabs />)}
+              {section("layout", <LayoutSettings />)}
+              {section(
+                "messages",
+                <MessagesSection
+                  artist={artist}
+                  onArtistUpdated={refetchArtist}
+                />
               )}
+            </form>
+          </FormProvider>
+          {section(
+            "team",
             <ArtistFormSection>
-              <ExportPanel
-                artistId={artist.id}
-                isLabelProfile={artist.type === "LABEL"}
-              />
+              <ArtistManagers artist={artist} />
             </ArtistFormSection>
-          </>
-        )}
-        {section("danger", <DeleteArtist />)}
-      </div>
-    </SideNavLayout>
+          )}
+          {section(
+            "labels",
+            <>
+              <LabelConfirmation />
+              <ArtistPaymentReceiver artist={artist} />
+            </>
+          )}
+          {section(
+            "export",
+            <>
+              {userId === artist.userId &&
+                profileHasCapability(artist, "catalogImport") && (
+                  <ArtistFormSection>
+                    <ProfileImportPanel artistId={artist.id} />
+                  </ArtistFormSection>
+                )}
+              <ArtistFormSection>
+                <ExportPanel
+                  artistId={artist.id}
+                  isLabelProfile={artist.type === "LABEL"}
+                />
+              </ArtistFormSection>
+            </>
+          )}
+          {section("danger", <DeleteArtist />)}
+        </div>
+      </SideNavLayout>
+    </>
   );
 };
 

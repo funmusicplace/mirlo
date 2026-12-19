@@ -3,6 +3,7 @@ import styled from "@emotion/styled";
 import { useQuery } from "@tanstack/react-query";
 import PageBackground from "components/common/ArtistBackground";
 import Button, { ButtonLink } from "components/common/Button";
+import { SIDE_NAV_HEAD_STUCK_ATTRIBUTE } from "components/common/SideNav";
 import Menu from "components/Header/Menu";
 import { queryInstanceArtist } from "queries/settings";
 import { useRef } from "react";
@@ -19,6 +20,12 @@ import { bp } from "../../constants";
 
 import HeaderLogo from "./HeaderLogo";
 import HeaderSearch from "./HeaderSearch";
+
+const opaqueHeaderStyles = (stripTint?: string) => `
+  background-color: var(--mi-background-color);
+  background-image: linear-gradient(${stripTint}, ${stripTint});
+  box-shadow: 0px 1px 5px rgba(0, 0, 0, 0.1);
+`;
 
 const HeaderWrapper = styled.header<{
   hasBackground?: boolean;
@@ -49,9 +56,13 @@ const HeaderWrapper = styled.header<{
     props.transparent && !props.trackGroupId && !props.postId
       ? `background: transparent;
          box-shadow: 0px 1px 10px rgba(0, 0, 0, 0);`
-      : `background-color: var(--mi-background-color);
-         background-image: linear-gradient(${props.stripTint}, ${props.stripTint});
-         box-shadow: 0px 1px 5px rgba(0, 0, 0, 0.1);`}
+      : opaqueHeaderStyles(props.stripTint)}
+
+  @media screen and (min-width: ${Number(bp.medium) + 1}px) {
+    html:has([${SIDE_NAV_HEAD_STUCK_ATTRIBUTE}]) & {
+      ${(props) => opaqueHeaderStyles(props.stripTint)}
+    }
+  }
 
   @media screen and (max-width: ${bp.medium}px) {
     position: sticky;

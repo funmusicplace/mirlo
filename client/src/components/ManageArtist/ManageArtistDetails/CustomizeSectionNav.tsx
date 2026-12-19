@@ -1,3 +1,4 @@
+import { css } from "@emotion/css";
 import SideNav from "components/common/SideNav";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +7,8 @@ import {
   SELLING_CAPABILITIES,
 } from "utils/profileCapabilities";
 import { useActiveSection } from "utils/useActiveSection";
+
+import { bp } from "../../../constants";
 
 const SECTIONS = [
   { key: "profile", labelKey: "sectionProfile" },
@@ -43,6 +46,14 @@ const SECTIONS = [
   ownerOnly?: boolean;
 }[];
 
+const firstItemOffset = css`
+  @media screen and (min-width: ${Number(bp.medium) + 1}px) {
+    li:first-child {
+      margin-top: 1.5rem;
+    }
+  }
+`;
+
 export type CustomizeSectionKey = (typeof SECTIONS)[number]["key"];
 
 export const customizeSectionId = (key: CustomizeSectionKey) =>
@@ -70,6 +81,7 @@ const CustomizeSectionNav: React.FC<{
     <SideNav
       ariaLabel={t("sectionsNav")}
       topOffset="5rem"
+      className={firstItemOffset}
       items={sections.map((section) => ({
         key: section.key,
         label: t(section.labelKey),
