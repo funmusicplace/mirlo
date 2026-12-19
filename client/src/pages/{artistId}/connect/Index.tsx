@@ -11,6 +11,8 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { useAuthContext } from "state/AuthContext";
+import { TAB_CAPABILITIES } from "utils/artistTabs";
+import { profileLacksAllCapabilities } from "utils/profileCapabilities";
 
 import { bp } from "../../../constants";
 
@@ -36,7 +38,9 @@ const Index: React.FC = () => {
     return null;
   }
 
-  const canReceivePayments = !!stripeAccountStatus?.chargesEnabled;
+  const canReceivePayments =
+    !!stripeAccountStatus?.chargesEnabled &&
+    !profileLacksAllCapabilities(artist, TAB_CAPABILITIES.support);
 
   return (
     <WidthContainer variant="medium">

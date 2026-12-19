@@ -320,7 +320,7 @@ const OtherArtistsTable: React.FC = () => {
 
   const filteredArtists = React.useMemo(() => {
     return managedArtists?.filter((artist) => {
-      if (artist.type === "LABEL") {
+      if (artist.type === "LABEL" || artist.type === "LISTENER") {
         return false;
       }
       const isInRelationships = relationships?.some(

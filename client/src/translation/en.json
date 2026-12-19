@@ -1,4 +1,7 @@
 {
+  "apiErrors": {
+    "profileCapabilityMissing": "This isn't available for this profile."
+  },
   "app": {
     "skipToMainContent": "Skip to main content",
     "skipToAudioPlayer": "Skip to audio player"
@@ -978,6 +981,7 @@
     "noPostFound": "No post found",
     "returnToArtist": ", return to <link>{{artistName}}</link>",
     "edit": "Edit",
+    "notAvailableFollowersOnly": "This post is for followers only. <follow>Follow <name></name></follow> to read it.",
     "notAvailable": "This post is for subscribers only. <support>Support this artist</support> to get access.",
     "publishedAt": "Published {{ date }}",
     "likedThisPost": "Liked this post?",
@@ -1712,6 +1716,7 @@
     "deleteArtistConsequenceMusic": "All music on this page is deleted immediately. Fans who bought it will no longer be able to download it.",
     "deleteArtistConsequenceContent": "All posts, merch and subscription tiers are deleted.",
     "deleteArtistConsequenceSubscribers": "Everyone subscribed to this page has their subscription cancelled.",
+    "deleteProfileConsequencePosts": "All posts are deleted.",
     "deleteArtistConsequenceUrl": "The page's web address is released and someone else can claim it.",
     "problemDeletingArtist": "Problem deleting profile page",
     "sectionsNav": "Profile settings sections",

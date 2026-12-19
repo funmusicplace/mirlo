@@ -5,6 +5,7 @@ import { queryArtist, queryUserStripeStatus } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaDonate } from "react-icons/fa";
+import { canReceiveTips } from "utils/artist";
 import { useAuthContext } from "state/AuthContext";
 import useGetArtistSubscriptionTiers from "utils/useGetArtistSubscriptionTiers";
 
@@ -41,7 +42,7 @@ const SupportArtist: React.FC<{
     setIsTipPopUpOpen(true);
   }, []);
 
-  if (!artist || !stripeAccountStatus?.chargesEnabled) {
+  if (!artist || !canReceiveTips(artist, stripeAccountStatus)) {
     return null;
   }
 
