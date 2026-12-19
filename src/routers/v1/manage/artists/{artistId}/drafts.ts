@@ -3,7 +3,7 @@ import { NextFunction, Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
 import {
-  canUserCreateArtistContent,
+  canUserUseProfileCapability,
   profileBelongsToLoggedInUser,
   userAuthenticated,
 } from "../../../../../auth/passport";
@@ -20,7 +20,7 @@ export default function () {
     GET: [
       userAuthenticated,
       profileBelongsToLoggedInUser,
-      canUserCreateArtistContent,
+      canUserUseProfileCapability("releases"),
       GET,
     ],
   };

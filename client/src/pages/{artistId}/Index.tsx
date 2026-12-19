@@ -29,8 +29,14 @@ import {
 import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
 import { getPaidTierCount, isTipOnlyArtist } from "utils/artist";
-import { TabConfig, TabId, sortTabsByOrder } from "utils/artistTabs";
+import {
+  TabConfig,
+  TabId,
+  sortTabsByOrder,
+  tabsForProfile,
+} from "utils/artistTabs";
 import { transformFromLinks } from "utils/links";
+import { profileCanSell } from "utils/profileCapabilities";
 import { useScrollActiveTabIntoView } from "utils/useScrollActiveTabIntoView";
 
 import { bp } from "../../constants";
@@ -108,8 +114,7 @@ function Index() {
     {
       id: "roster",
       label: rosterTitle,
-      visible:
-        artist.type === "LABEL" && (artist.user?.artistLabels?.length ?? 0) > 0,
+      visible: (artist.user?.artistLabels?.length ?? 0) > 0,
       to: "roster",
     },
     {
@@ -144,7 +149,7 @@ function Index() {
   ];
 
   const tabs = sortTabsByOrder(
-    allTabs,
+    tabsForProfile(allTabs, artist),
     artist.properties?.tabOrder as TabId[] | undefined
   );
 
@@ -206,16 +211,19 @@ function Index() {
                     )}
                   </li>
                 ))}
-              {user && artist.userId === user.id && !canReceivePayments && (
-                <li>
-                  <a
-                    href={api.paymentProcessor.stripeConnect(user.id)}
-                    className="!flex items-center [&_svg]:ml-1"
-                  >
-                    {t("configurePayment")} <FaChevronRight />
-                  </a>
-                </li>
-              )}
+              {user &&
+                artist.userId === user.id &&
+                !canReceivePayments &&
+                profileCanSell(artist) && (
+                  <li>
+                    <a
+                      href={api.paymentProcessor.stripeConnect(user.id)}
+                      className="!flex items-center [&_svg]:ml-1"
+                    >
+                      {t("configurePayment")} <FaChevronRight />
+                    </a>
+                  </li>
+                )}
             </ArtistTabs>
             <ScrollFadeOverlay
               scrollElementId={scrollId}

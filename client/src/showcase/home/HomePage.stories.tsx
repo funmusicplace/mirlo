@@ -3,7 +3,6 @@ import { http, HttpResponse } from "msw";
 import HomePage from "pages/home/Index";
 import { DEFAULT_INSTANCE_SETTINGS } from "utils/instanceSettings";
 
-import { POSTS } from "../artistPage/artistPageData";
 import { AppFrame, appRouting } from "../shared/AppFrame";
 import { RELEASES, SHOWCASE_ARTIST_WITH_RELEASES } from "../shared/fixtures";
 import { authAs, recordingViewport } from "../shared/helpers";
@@ -39,7 +38,6 @@ const homeHandlers = (settings: Partial<InstanceSettings>) => ({
       HttpResponse.json({ results: Object.values(RELEASES) })
     ),
     http.get("*/v1/tags", () => HttpResponse.json({ results: TAGS })),
-    http.get("*/v1/posts", () => HttpResponse.json({ results: POSTS })),
     http.get("*/v1/settings/featuredArtists", () =>
       HttpResponse.json({ result: [SHOWCASE_ARTIST_WITH_RELEASES] })
     ),

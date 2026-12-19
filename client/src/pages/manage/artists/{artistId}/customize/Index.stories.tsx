@@ -10,6 +10,7 @@ import {
   ARTIST_EXAMPLE,
   ARTIST_MANAGER_EXAMPLE,
   CURRENT_USER_AS_MANAGER_EXAMPLE,
+  LISTENER_CAPABILITIES,
   SHARED_ARTIST_EXAMPLE,
 } from "../../../../../../test/mocks";
 
@@ -159,7 +160,11 @@ export const AsManager: Story = {
 
 export const AsListenerProfile: Story = {
   beforeEach: () => {
-    serverArtist = { ...ARTIST, type: "LISTENER" };
+    serverArtist = {
+      ...ARTIST,
+      type: "LISTENER",
+      capabilities: LISTENER_CAPABILITIES,
+    };
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

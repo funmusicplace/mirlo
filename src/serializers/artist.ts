@@ -15,6 +15,10 @@ import { storedImageVariantUrl } from "../utils/images";
 import { resolvePayee } from "../utils/payments/payee";
 import { ContentImage } from "../utils/postContent";
 import {
+  capabilitiesForProfileType,
+  ProfileCapability,
+} from "../utils/profileCapabilities";
+import {
   joinArtistNames,
   ReleaseArtistRow,
   resolveReleaseArtists,
@@ -68,14 +72,22 @@ export interface LocalProfile extends Profile {
   } | null;
 }
 
+type SerializedProfileExtras<T> = Serialized<T> & {
+  apActorUrl?: string;
+  capabilities?: ProfileCapability[];
+};
+
 export const serializeProfile = <T extends LocalProfile>(
   profile: T,
   userId?: number,
   canSeeSupporterContent?: boolean
-): Serialized<T> & { apActorUrl?: string } => {
+): SerializedProfileExtras<T> => {
   return {
     ...omitPrivateProfileFields(profile),
     ...("apIdentifier" in profile ? { apActorUrl: apActorUrl(profile) } : {}),
+    ...("type" in profile
+      ? { capabilities: capabilitiesForProfileType(profile.type) }
+      : {}),
     artistLabels: profile.artistLabels?.map((al) =>
       serializeArtistLabel(
         al as LocalArtistLabel,
@@ -144,7 +156,7 @@ export const serializeProfile = <T extends LocalProfile>(
           }),
         }
       : profile.user,
-  } as Serialized<T> & { apActorUrl?: string };
+  } as SerializedProfileExtras<T>;
 };
 
 export const canimusArtistUrl = (artist: { urlSlug: string }) =>

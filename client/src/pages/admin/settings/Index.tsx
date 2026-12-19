@@ -16,7 +16,11 @@ import StripeSection from "components/Admin/settings/StripeSection";
 import TrustLevelsSection from "components/Admin/settings/TrustLevelsSection";
 import useAdminSettingsForm from "components/Admin/settings/useAdminSettingsForm";
 import Box from "components/common/Box";
-import { SideNavLayout } from "components/common/SideNav";
+import {
+  SideNavLayout,
+  SideNavStickyHead,
+  useIsSideNavCollapsed,
+} from "components/common/SideNav";
 import { useInstanceSettings } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider } from "react-hook-form";
@@ -30,6 +34,7 @@ const SETTINGS_FORM_ID = "admin-settings";
 const Index = () => {
   const { t } = useTranslation("translation", { keyPrefix: "admin" });
   const snackbar = useSnackbar();
+  const isSideNavCollapsed = useIsSideNavCollapsed();
   const { setupStage } = useInstanceSettings();
   const [isSaving, setIsSaving] = React.useState(false);
   const {
@@ -85,13 +90,16 @@ const Index = () => {
   return (
     <AdminPageContainer noTopPadding>
       <FormProvider {...methods}>
-        <SettingsActionsBar
-          formId={SETTINGS_FORM_ID}
-          isSaving={isSaving}
-          isDisabled={!isLoaded}
-        />
+        <SideNavStickyHead className="max-md:-mx-3">
+          <SettingsActionsBar
+            formId={SETTINGS_FORM_ID}
+            isSaving={isSaving}
+            isDisabled={!isLoaded}
+          />
+          {isSideNavCollapsed && <SettingsSectionNav />}
+        </SideNavStickyHead>
         {setupStage !== "done" && (
-          <Box variant="info" className="mb-6">
+          <Box variant="info" className="mt-6">
             <Trans
               t={t}
               i18nKey="setupGuideUnfinished"
@@ -99,8 +107,8 @@ const Index = () => {
             />
           </Box>
         )}
-        <SideNavLayout navWidth="12rem">
-          <SettingsSectionNav />
+        <SideNavLayout navWidth="12rem" className="mt-6">
+          {!isSideNavCollapsed && <SettingsSectionNav />}
           <div className="max-w-2xl">
             <form id={SETTINGS_FORM_ID} onSubmit={handleSubmit(updateSettings)}>
               <IdentitySettingsSection />

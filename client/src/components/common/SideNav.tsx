@@ -1,5 +1,6 @@
 import styled from "@emotion/styled";
 import React from "react";
+import { useMatchMedia } from "utils/useMatchMedia";
 import { useScrollActiveTabIntoView } from "utils/useScrollActiveTabIntoView";
 import useShow from "utils/useShow";
 
@@ -20,15 +21,82 @@ export const SideNavLayout = styled.div<{ navWidth: string }>`
   gap: 2.5rem;
 
   @media screen and (max-width: ${bp.medium}px) {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
     gap: 1.5rem;
   }
 `;
 
-const Nav = styled.nav<{ topOffset: string }>`
+const StickyHead = styled.div<{ isHeaderHidden: boolean }>`
   position: sticky;
-  top: calc(var(--header-cover-sticky-height) + ${(props) => props.topOffset});
+  top: ${(props) =>
+    props.isHeaderHidden ? "0" : "var(--header-cover-sticky-height)"};
+  z-index: 1001;
+  background: var(--mi-background-color);
+  transition: top 300ms;
+`;
+
+export const SIDE_NAV_HEAD_STUCK_ATTRIBUTE = "data-side-nav-head-stuck";
+
+export const SideNavStickyHead: React.FC<{
+  className?: string;
+  children: React.ReactNode;
+}> = ({ className, children }) => {
+  const headerShow = useShow();
+  const isHeaderHidden = headerShow === "down";
+  const sentinelRef = React.useRef<HTMLDivElement>(null);
+  const [isStuck, setIsStuck] = React.useState(false);
+
+  React.useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) {
+      return;
+    }
+    let stickyTop = 0;
+    if (!isHeaderHidden) {
+      stickyTop = parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--header-cover-sticky-height"
+        )
+      );
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        setIsStuck(
+          entry.boundingClientRect.top < (entry.rootBounds?.top ?? stickyTop)
+        ),
+      { rootMargin: `-${stickyTop}px 0px 0px 0px` }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [isHeaderHidden]);
+
+  return (
+    <>
+      <div ref={sentinelRef} />
+      <StickyHead
+        isHeaderHidden={isHeaderHidden}
+        className={className}
+        {...{ [SIDE_NAV_HEAD_STUCK_ATTRIBUTE]: isStuck || undefined }}
+      >
+        {children}
+      </StickyHead>
+    </>
+  );
+};
+
+export const useIsSideNavCollapsed = () =>
+  useMatchMedia(`screen and (max-width: ${bp.medium}px)`);
+
+const Nav = styled.nav<{ topOffset: string; isHeaderHidden: boolean }>`
+  position: sticky;
+  top: calc(
+    ${(props) =>
+        props.isHeaderHidden ? "0px" : "var(--header-cover-sticky-height)"} +
+      ${(props) => props.topOffset}
+  );
   align-self: start;
+  transition: top 300ms;
 
   h2 {
     margin: 0 0 0.6rem 0.625rem;
@@ -83,6 +151,7 @@ const Nav = styled.nav<{ topOffset: string }>`
 
   @media screen and (max-width: ${bp.medium}px) {
     position: static;
+    align-self: stretch;
 
     h2,
     .extra {
@@ -246,6 +315,7 @@ const SideNav: React.FC<{
   ariaCurrentValue?: "location" | "step";
   heading?: string;
   topOffset?: string;
+  className?: string;
   children?: React.ReactNode;
 }> = ({
   ariaLabel,
@@ -253,13 +323,33 @@ const SideNav: React.FC<{
   ariaCurrentValue = "location",
   heading,
   topOffset = "1rem",
+  className,
   children,
-}) => (
-  <Nav aria-label={ariaLabel} topOffset={topOffset}>
-    {heading && <h2>{heading}</h2>}
-    <SideNavItems items={items} ariaCurrentValue={ariaCurrentValue} />
-    {children && <div className="extra">{children}</div>}
-  </Nav>
-);
+}) => {
+  const scrollId = `side-nav-${React.useId().replace(/:/g, "")}`;
+  const headerShow = useShow();
+  useScrollActiveTabIntoView(
+    scrollId,
+    items.find((item) => item.isActive)?.key,
+    "[aria-current]"
+  );
+
+  return (
+    <Nav
+      aria-label={ariaLabel}
+      topOffset={topOffset}
+      isHeaderHidden={headerShow === "down"}
+      className={className}
+    >
+      {heading && <h2>{heading}</h2>}
+      <SideNavItems
+        id={scrollId}
+        items={items}
+        ariaCurrentValue={ariaCurrentValue}
+      />
+      {children && <div className="extra">{children}</div>}
+    </Nav>
+  );
+};
 
 export default SideNav;
