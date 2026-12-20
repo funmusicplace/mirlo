@@ -1,6 +1,7 @@
 import { css } from "@emotion/css";
 import { AuthWrapper } from "components/AuthWrapper";
 import CanCreateArtists from "components/CanCreateArtists";
+import { withProfileCapability } from "components/RequireProfileCapability";
 import {
   Navigate,
   Outlet,
@@ -8,6 +9,12 @@ import {
   type LoaderFunction,
   type RouteObject,
 } from "react-router-dom";
+import { TAB_CAPABILITIES } from "utils/artistTabs";
+import {
+  FUNDRAISER_CAPABILITIES,
+  PRICING_CAPABILITIES,
+  SELLING_CAPABILITIES,
+} from "utils/profileCapabilities";
 
 import App from "./App";
 import ErrorPage from "./components/ErrorPage";
@@ -477,7 +484,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/manage/artists/{artistId}/roster/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "manage",
+                          TAB_CAPABILITIES.roster,
+                          Component
+                        ),
+                      };
                     },
                   },
                   {
@@ -486,7 +499,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/manage/artists/{artistId}/releases/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "manage",
+                          TAB_CAPABILITIES.releases,
+                          Component
+                        ),
+                      };
                     },
                   },
                   {
@@ -495,7 +514,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/manage/artists/{artistId}/tiers/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "manage",
+                          TAB_CAPABILITIES.support,
+                          Component
+                        ),
+                      };
                     },
                   },
                   {
@@ -504,7 +529,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/manage/artists/{artistId}/tiers/supporters/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "manage",
+                          TAB_CAPABILITIES.support,
+                          Component
+                        ),
+                      };
                     },
                   },
                   {
@@ -513,7 +544,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/manage/artists/{artistId}/pos/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "manage",
+                          SELLING_CAPABILITIES,
+                          Component
+                        ),
+                      };
                     },
                   },
                   {
@@ -534,7 +571,13 @@ const routes: RouteObject[] = [
                         async lazy() {
                           const { default: Component } =
                             await import("pages/manage/artists/{artistId}/merch/Index");
-                          return { Component };
+                          return {
+                            Component: withProfileCapability(
+                              "manage",
+                              TAB_CAPABILITIES.merch,
+                              Component
+                            ),
+                          };
                         },
                       },
                     ],
@@ -546,7 +589,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/manage/artists/{artistId}/releases/promo-codes/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "manage",
+                          TAB_CAPABILITIES.releases,
+                          Component
+                        ),
+                      };
                     },
                   },
                   {
@@ -555,7 +604,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/manage/artists/{artistId}/pricing/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "manage",
+                          PRICING_CAPABILITIES,
+                          Component
+                        ),
+                      };
                     },
                   },
                 ],
@@ -575,7 +630,13 @@ const routes: RouteObject[] = [
                 async lazy() {
                   const { default: Component } =
                     await import("pages/manage/artists/{artistId}/release/{trackGroupId}/Index");
-                  return { Component };
+                  return {
+                    Component: withProfileCapability(
+                      "manage",
+                      TAB_CAPABILITIES.releases,
+                      Component
+                    ),
+                  };
                 },
               },
               {
@@ -584,7 +645,13 @@ const routes: RouteObject[] = [
                 async lazy() {
                   const { default: Component } =
                     await import("pages/manage/artists/{artistId}/merch/{merchId}/Index");
-                  return { Component };
+                  return {
+                    Component: withProfileCapability(
+                      "manage",
+                      TAB_CAPABILITIES.merch,
+                      Component
+                    ),
+                  };
                 },
               },
               {
@@ -593,7 +660,13 @@ const routes: RouteObject[] = [
                 async lazy() {
                   const { default: Component } =
                     await import("pages/manage/artists/{artistId}/tiers/{tierId}/Index");
-                  return { Component };
+                  return {
+                    Component: withProfileCapability(
+                      "manage",
+                      TAB_CAPABILITIES.support,
+                      Component
+                    ),
+                  };
                 },
               },
               {
@@ -602,7 +675,13 @@ const routes: RouteObject[] = [
                 async lazy() {
                   const { default: Component } =
                     await import("pages/manage/artists/{artistId}/fundraisers/{fundraiserId}/Index");
-                  return { Component };
+                  return {
+                    Component: withProfileCapability(
+                      "manage",
+                      FUNDRAISER_CAPABILITIES,
+                      Component
+                    ),
+                  };
                 },
               },
               {
@@ -1051,7 +1130,13 @@ const routes: RouteObject[] = [
                 async lazy() {
                   const { default: Component } =
                     await import("pages/{artistId}/fundraiser/{fundraiserId}/Index");
-                  return { Component };
+                  return {
+                    Component: withProfileCapability(
+                      "public",
+                      FUNDRAISER_CAPABILITIES,
+                      Component
+                    ),
+                  };
                 },
               },
               {
@@ -1064,7 +1149,11 @@ const routes: RouteObject[] = [
                       const { default: Component } =
                         await import("pages/{artistId}/merch/{merchId}/Index");
                       return {
-                        Component: () => <Component />,
+                        Component: withProfileCapability(
+                          "public",
+                          TAB_CAPABILITIES.merch,
+                          Component
+                        ),
                       };
                     },
                   },
@@ -1075,7 +1164,11 @@ const routes: RouteObject[] = [
                       const { default: Component } =
                         await import("pages/{artistId}/merch/Index");
                       return {
-                        Component: () => <Component />,
+                        Component: withProfileCapability(
+                          "public",
+                          TAB_CAPABILITIES.merch,
+                          Component
+                        ),
                       };
                     },
                   },
@@ -1109,7 +1202,13 @@ const routes: RouteObject[] = [
                 async lazy() {
                   const { default: Component } =
                     await import("pages/{artistId}/roster/Index");
-                  return { Component };
+                  return {
+                    Component: withProfileCapability(
+                      "public",
+                      TAB_CAPABILITIES.roster,
+                      Component
+                    ),
+                  };
                 },
               },
               {
@@ -1118,7 +1217,13 @@ const routes: RouteObject[] = [
                 async lazy() {
                   const { default: Component } =
                     await import("pages/{artistId}/releases/Index");
-                  return { Component };
+                  return {
+                    Component: withProfileCapability(
+                      "public",
+                      TAB_CAPABILITIES.releases,
+                      Component
+                    ),
+                  };
                 },
               },
               {
@@ -1130,7 +1235,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/{artistId}/support/{tierId}/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "public",
+                          TAB_CAPABILITIES.support,
+                          Component
+                        ),
+                      };
                     },
                   },
                   {
@@ -1139,7 +1250,13 @@ const routes: RouteObject[] = [
                     async lazy() {
                       const { default: Component } =
                         await import("pages/{artistId}/support/Index");
-                      return { Component };
+                      return {
+                        Component: withProfileCapability(
+                          "public",
+                          TAB_CAPABILITIES.support,
+                          Component
+                        ),
+                      };
                     },
                   },
                 ],

@@ -7,6 +7,7 @@ import React from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import api from "services/api";
+import useErrorHandler from "services/useErrorHandler";
 import { useSnackbar } from "state/SnackbarContext";
 import { useConfirm } from "utils/useConfirm";
 import useGetUserObjectById from "utils/useGetUserObjectById";
@@ -32,6 +33,29 @@ export const shouldConfirmPublishDate = (
   return chosen < startOfToday;
 };
 
+const savePost = (postId: number, fields: Partial<Post>) =>
+  api.put<Partial<Post>, { result: { id: number } }>(
+    `manage/posts/${postId}`,
+    fields
+  );
+
+const togglePublished = (postId: number) =>
+  api.put(`manage/posts/${postId}/publish`, {});
+
+const saveAndTogglePublished = async (
+  postId: number,
+  fields: Partial<Post>,
+  isDraft: boolean
+) => {
+  if (isDraft) {
+    await savePost(postId, fields);
+    await togglePublished(postId);
+    return;
+  }
+  await togglePublished(postId);
+  await savePost(postId, fields);
+};
+
 const PublishPostButton: React.FC<{
   post: Post;
   reload: (postId?: number) => void;
@@ -40,6 +64,7 @@ const PublishPostButton: React.FC<{
 }> = ({ post, reload, onSaveSuccess, getBodyContent }) => {
   const { t, i18n } = useTranslation("translation", { keyPrefix: "postForm" });
   const snackbar = useSnackbar();
+  const errorHandler = useErrorHandler();
   const [isPublishing, setIsPublishing] = React.useState(false);
   const { ask } = useConfirm();
   const { watch, handleSubmit, setValue } = useFormContext<PostFormData>();
@@ -95,22 +120,19 @@ const PublishPostButton: React.FC<{
                 .filter((id) => Number.isFinite(id) && id !== 0)
             : undefined,
         };
-        await api.put<Partial<Post>, { result: { id: number } }>(
-          `manage/posts/${existingId}`,
-          picked
-        );
-        await api.put(`manage/posts/${existingId}/publish`, {});
+        await saveAndTogglePublished(existingId, picked, post.isDraft);
         onSaveSuccess?.();
         reload(existingId);
         reloadImages();
         snackbar(t("publishedPost"), { type: "success" });
       } catch (e) {
-        console.error(e);
+        errorHandler(e);
       } finally {
         setIsPublishing(false);
       }
     },
     [
+      errorHandler,
       existingId,
       title,
       isDraft,

@@ -18,7 +18,10 @@ const BackToArtistLink: React.FC<{
   }
 
   return (
-    <Tooltip hoverText={t("backToArtist")} underline={false}>
+    <Tooltip
+      hoverText={t("backToArtist", { name: artist.name })}
+      underline={false}
+    >
       <ArtistButtonLink
         className={css`
           display: flex;

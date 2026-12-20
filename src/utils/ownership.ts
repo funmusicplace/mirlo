@@ -1,17 +1,27 @@
 import prisma from "@mirlo/prisma";
 import { ProfileSubscriptionTier, User } from "@mirlo/prisma/client";
 
-import { canUserEditProfile, whereForAllProfilesUserCanEdit } from "./artist";
+import {
+  canUserEditProfile,
+  findProfileIdForURLSlug,
+  whereForAllProfilesUserCanEdit,
+} from "./artist";
 import { AppError } from "./error";
 
 export const doesSubscriptionTierBelongToUser = async (
   subscriptionId: number,
+  profileIdOrSlug: string | number,
   user: User
 ): Promise<ProfileSubscriptionTier | null> => {
+  const profileId = await findProfileIdForURLSlug(profileIdOrSlug);
+  if (!profileId) {
+    return null;
+  }
   if (user.isAdmin) {
     return prisma.profileSubscriptionTier.findFirst({
       where: {
         id: subscriptionId,
+        profileId,
       },
       include: {
         images: {
@@ -30,6 +40,7 @@ export const doesSubscriptionTierBelongToUser = async (
     where: {
       profile: whereForAllProfilesUserCanEdit(user.id),
       id: subscriptionId,
+      profileId,
     },
     include: {
       images: {

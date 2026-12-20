@@ -10,6 +10,7 @@ import { AiOutlineWarning } from "react-icons/ai";
 import { FaTrash } from "react-icons/fa";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSnackbar } from "state/SnackbarContext";
+import { profileHasCapability } from "utils/profileCapabilities";
 
 import { bp } from "../../constants";
 
@@ -94,8 +95,12 @@ export const DeleteArtist: React.FC = () => {
           onConfirm={onDelete}
           title={t("deleteArtistModalTitle", { artist: artist.name })}
           consequences={[
-            t("deleteArtistConsequenceMusic"),
-            t("deleteArtistConsequenceContent"),
+            ...(profileHasCapability(artist, "releases")
+              ? [t("deleteArtistConsequenceMusic")]
+              : []),
+            profileHasCapability(artist, "merch")
+              ? t("deleteArtistConsequenceContent")
+              : t("deleteProfileConsequencePosts"),
             t("deleteArtistConsequenceSubscribers"),
             t("deleteArtistConsequenceUrl"),
           ]}

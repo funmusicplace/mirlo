@@ -150,9 +150,7 @@ const Layout: React.FC<{}> = () => {
           {hasTopWarning && (
             <div className="pt-4 max-md:px-2 max-md:text-sm">
               {relationship === "admin" && (
-                <ArtistBox variant="warning">
-                  You are viewing this artist as an admin
-                </ArtistBox>
+                <ArtistBox variant="warning">{t("viewingAsAdmin")}</ArtistBox>
               )}
 
               {relationship === "label" && (

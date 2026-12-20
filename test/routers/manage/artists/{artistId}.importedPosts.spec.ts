@@ -6,6 +6,7 @@ dotenv.config();
 import { beforeEach, describe, it } from "mocha";
 import request from "supertest";
 
+import { getSiteSettings } from "../../../../src/utils/settings";
 import {
   clearTables,
   createPost,
@@ -177,6 +178,25 @@ describe("manage/artists/{artistId}/importedPosts", () => {
 
     assert.equal(again.status, 404);
     assert.equal((await stored(created.body.result.id)).isDraft, true);
+  });
+
+  it("doesn't publish an imported post under defcon without rights", async () => {
+    const { importedPost, complete, stored } = await setup();
+    await prisma.user.update({
+      where: { email: "artist@artist.com" },
+      data: { canCreateArtists: false },
+    });
+    const post = await importedPost({ isDraft: true });
+    const siteSettings = await getSiteSettings();
+    await prisma.settings.update({
+      where: { id: siteSettings.id },
+      data: { defconLevel: 2 },
+    });
+
+    const response = await complete(post.id, { publish: true });
+
+    assert.equal(response.status, 403);
+    assert.equal((await stored(post.id)).isDraft, true);
   });
 
   it("gives an imported post a free address", async () => {

@@ -2,7 +2,10 @@ import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
-import { userOrAppAuthenticated } from "../../../../../auth/passport";
+import {
+  canUserEditPublishedPost,
+  userOrAppAuthenticated,
+} from "../../../../../auth/passport";
 import { whereForAllProfilesUserCanEdit } from "../../../../../utils/artist";
 import { AppError } from "../../../../../utils/error";
 import { doesPostBelongToUser } from "../../../../../utils/post";
@@ -13,7 +16,12 @@ type Params = {
 
 export default function () {
   const operations = {
-    PUT: [userOrAppAuthenticated, doesPostBelongToUser, PUT],
+    PUT: [
+      userOrAppAuthenticated,
+      doesPostBelongToUser,
+      canUserEditPublishedPost,
+      PUT,
+    ],
   };
 
   async function PUT(req: Request, res: Response, next: NextFunction) {

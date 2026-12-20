@@ -1,5 +1,7 @@
 import { CLIENT_ROOT } from "../constants";
 
+import { profileLacksCapability } from "./profileCapabilities";
+
 export const canUserEditArtist = (
   user:
     | Pick<LoggedInUser, "id" | "isAdmin" | "editableArtistIds">
@@ -29,6 +31,13 @@ export const canSupportArtist = (
   stripeAccountStatus?: { chargesEnabled?: boolean }
 ) => !!stripeAccountStatus?.chargesEnabled && getPaidTierCount(artist) > 0;
 
+export const canReceiveTips = (
+  artist: { capabilities?: ProfileCapability[] },
+  stripeAccountStatus?: { chargesEnabled?: boolean }
+) =>
+  !!stripeAccountStatus?.chargesEnabled &&
+  !profileLacksCapability(artist, "tips");
+
 export const isReleaseArtist = (
   trackArtist: { artistId?: number; artistName?: string },
   artist?: { id: number; name: string }
@@ -48,8 +57,11 @@ export const isReleaseArtist = (
 export const isTipOnlyArtist = (artist: {
   subscriptionTiers: { isDefaultTier: boolean }[];
   properties?: { showTipOnSupportPage?: boolean };
+  capabilities?: ProfileCapability[];
 }) =>
-  getPaidTierCount(artist) === 0 && !!artist.properties?.showTipOnSupportPage;
+  getPaidTierCount(artist) === 0 &&
+  !!artist.properties?.showTipOnSupportPage &&
+  !profileLacksCapability(artist, "tips");
 
 export const getArtistUrlReference = (artist: {
   urlSlug?: string;

@@ -5,11 +5,13 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaChevronRight } from "react-icons/fa";
 import api from "services/api";
+import useErrorHandler from "services/useErrorHandler";
 import { useAuthContext } from "state/AuthContext";
 
 const AddArtistToRoster: React.FC<{ refresh: () => void }> = ({ refresh }) => {
   const { user } = useAuthContext();
   const { t } = useTranslation("translation", { keyPrefix: "label" });
+  const errorHandler = useErrorHandler();
 
   const setLabel = React.useCallback(
     async (val: unknown) => {
@@ -26,10 +28,11 @@ const AddArtistToRoster: React.FC<{ refresh: () => void }> = ({ refresh }) => {
           refresh();
         }
       } catch (e) {
+        errorHandler(e);
         refresh();
       }
     },
-    [user?.id, refresh]
+    [user?.id, refresh, errorHandler]
   );
 
   const searchArtists = React.useCallback(async (search: string) => {

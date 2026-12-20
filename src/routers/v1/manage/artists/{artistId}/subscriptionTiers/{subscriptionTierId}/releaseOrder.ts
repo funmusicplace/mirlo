@@ -5,6 +5,7 @@ import { assertLoggedIn } from "../../../../../../../auth/getLoggedInUser";
 import {
   profileBelongsToLoggedInUser,
   userOrAppAuthenticated,
+  requireProfileCapability,
 } from "../../../../../../../auth/passport";
 import { processSingleTrackGroup } from "../../../../../../../serializers/trackGroup";
 import { AppError } from "../../../../../../../utils/error";
@@ -18,7 +19,12 @@ type Params = {
 
 export default function () {
   const operations = {
-    PUT: [userOrAppAuthenticated, profileBelongsToLoggedInUser, PUT],
+    PUT: [
+      userOrAppAuthenticated,
+      profileBelongsToLoggedInUser,
+      requireProfileCapability("support"),
+      PUT,
+    ],
   };
 
   async function PUT(req: Request, res: Response, next: NextFunction) {
@@ -29,6 +35,7 @@ export default function () {
     try {
       const subscriptionTier = await doesSubscriptionTierBelongToUser(
         Number(subscriptionTierId),
+        req.params.artistId,
         req.user
       );
 

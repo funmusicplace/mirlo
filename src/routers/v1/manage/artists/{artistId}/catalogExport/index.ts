@@ -3,6 +3,7 @@ import { NextFunction, Request, Response } from "express";
 import {
   profileBelongsToLoggedInUser,
   userAuthenticated,
+  requireProfileCapability,
 } from "../../../../../../auth/passport";
 import {
   assertCatalogExportFormat,
@@ -18,7 +19,12 @@ import { AppError } from "../../../../../../utils/error";
 export default function () {
   const operations = {
     GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
-    POST: [userAuthenticated, profileBelongsToLoggedInUser, POST],
+    POST: [
+      userAuthenticated,
+      profileBelongsToLoggedInUser,
+      requireProfileCapability("catalogExport"),
+      POST,
+    ],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {

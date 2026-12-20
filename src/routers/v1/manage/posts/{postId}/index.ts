@@ -4,6 +4,7 @@ import { uniq } from "lodash";
 
 import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
 import {
+  canUserEditPublishedPost,
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
@@ -115,7 +116,12 @@ async function syncPostTracks(postId: number, content: string) {
 
 export default function () {
   const operations = {
-    PUT: [userOrAppAuthenticated, doesPostBelongToUser, PUT],
+    PUT: [
+      userOrAppAuthenticated,
+      doesPostBelongToUser,
+      canUserEditPublishedPost,
+      PUT,
+    ],
     DELETE: [userOrAppAuthenticated, doesPostBelongToUser, DELETE],
     GET: [userAuthenticated, doesPostBelongToUser, GET],
   };

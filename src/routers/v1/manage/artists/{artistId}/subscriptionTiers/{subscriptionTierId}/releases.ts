@@ -6,6 +6,7 @@ import {
   profileBelongsToLoggedInUser,
   userAuthenticated,
   userOrAppAuthenticated,
+  requireProfileCapability,
 } from "../../../../../../../auth/passport";
 import { processSingleTrackGroup } from "../../../../../../../serializers/trackGroup";
 import { whereForAllProfilesUserCanAddReleasesFor } from "../../../../../../../utils/artist";
@@ -27,8 +28,18 @@ type QueryParams = {
 export default function () {
   const operations = {
     GET: [userAuthenticated, profileBelongsToLoggedInUser, GET],
-    POST: [userOrAppAuthenticated, profileBelongsToLoggedInUser, POST],
-    DELETE: [userOrAppAuthenticated, profileBelongsToLoggedInUser, DELETE],
+    POST: [
+      userOrAppAuthenticated,
+      profileBelongsToLoggedInUser,
+      requireProfileCapability("support"),
+      POST,
+    ],
+    DELETE: [
+      userOrAppAuthenticated,
+      profileBelongsToLoggedInUser,
+      requireProfileCapability("support"),
+      DELETE,
+    ],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {
@@ -39,6 +50,7 @@ export default function () {
     try {
       const subscriptionTier = await doesSubscriptionTierBelongToUser(
         Number(subscriptionTierId),
+        req.params.artistId,
         user
       );
 
@@ -121,6 +133,7 @@ export default function () {
     try {
       const subscriptionTier = await doesSubscriptionTierBelongToUser(
         Number(subscriptionTierId),
+        req.params.artistId,
         user
       );
 
@@ -263,6 +276,7 @@ export default function () {
     try {
       const subscriptionTier = await doesSubscriptionTierBelongToUser(
         Number(subscriptionTierId),
+        req.params.artistId,
         user
       );
 

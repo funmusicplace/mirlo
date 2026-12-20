@@ -27,7 +27,9 @@ const UnsubscribeButton: React.FC<{
     try {
       setIsRemovingSubscription(true);
       await api.delete(`artists/${artist.id}/subscribe`);
-      snackbar(t("unsubscribedFromArtist"), { type: "success" });
+      snackbar(t("unsubscribedFromArtist", { name: artist.name }), {
+        type: "success",
+      });
     } catch (e) {
       errorHandler(e);
     } finally {

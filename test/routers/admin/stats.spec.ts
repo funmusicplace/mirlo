@@ -8,6 +8,7 @@ import request from "supertest";
 import {
   clearTables,
   createArtist,
+  createProfile,
   createSiteSettings,
   createTier,
   createUser,
@@ -85,6 +86,49 @@ describe("admin/stats", () => {
     assert.equal(typeof result.avgMonthlyPlays, "number");
     assert.equal(typeof result.avgMonthlyActiveUsers, "number");
     assert.equal(typeof result.avgMonthlyAlbumDownloads, "number");
+  });
+
+  it("leaves listener profiles out of artist signups", async () => {
+    const { user, accessToken } = await createUser({
+      email: "admin@admin.com",
+      isAdmin: true,
+    });
+    await createProfile(user.id, { urlSlug: "artist" });
+    await createProfile(user.id, { urlSlug: "listener", type: "LISTENER" });
+
+    const response = await requestApp
+      .get("admin/stats")
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 200);
+    const total = response.body.result.artistSignups.reduce(
+      (sum: number, row: { count: number }) => sum + row.count,
+      0
+    );
+    assert.equal(total, 1);
+  });
+
+  it("lists no listener profile among admin artists", async () => {
+    const { user, accessToken } = await createUser({
+      email: "admin@admin.com",
+      isAdmin: true,
+    });
+    await createProfile(user.id, { urlSlug: "artist" });
+    await createProfile(user.id, { urlSlug: "listener", type: "LISTENER" });
+
+    const response = await requestApp
+      .get("admin/artists")
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(
+      response.body.results.map(
+        (profile: { urlSlug: string }) => profile.urlSlug
+      ),
+      ["artist"]
+    );
   });
 
   it("should split revenue into purchases/subscriptions, USD/converted", async () => {

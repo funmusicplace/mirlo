@@ -63,7 +63,8 @@ const bucketDate = Prisma.sql`TO_CHAR(buckets.bucket_start, 'YYYY-MM-DD') AS "da
 const countPerBucket = (
   table: CountableTable,
   granularity: Granularity,
-  days: number
+  days: number,
+  rowFilter: Prisma.Sql = Prisma.empty
 ) =>
   prisma.$queryRaw<CountRow[]>`
     WITH ${bucketSeries(granularity, days)}
@@ -73,6 +74,7 @@ const countPerBucket = (
     FROM buckets
     LEFT JOIN ${Prisma.raw(`"${table}"`)} t
       ON DATE_TRUNC(${granularity}, t."createdAt") = buckets.bucket_start
+      ${rowFilter}
     GROUP BY buckets.bucket_start
     ORDER BY buckets.bucket_start ASC
   `;
@@ -235,7 +237,12 @@ export default function () {
         avgMonthlyAlbumDownloads,
       ] = await Promise.all([
         countPerBucket("User", granularity, days),
-        countPerBucket("Profile", granularity, days),
+        countPerBucket(
+          "Profile",
+          granularity,
+          days,
+          Prisma.sql`AND t."type" <> 'LISTENER'`
+        ),
         revenuePerBucket(granularity, days, instanceProfileId, currency),
         transactionCountsPerBucket(granularity, days),
         avgPerMonth(Prisma.sql`"TrackPlay"`, Prisma.sql`COUNT(*)`),

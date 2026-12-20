@@ -26,6 +26,12 @@ import { useScrollActiveTabIntoView } from "utils/useScrollActiveTabIntoView";
 
 import { bp } from "../../../../constants";
 
+const MANAGE_PROFILE_NAVIGATION_KEYS: Record<ProfileType, string> = {
+  ARTIST: "manageArtistNavigation",
+  LABEL: "manageLabelNavigation",
+  LISTENER: "manageProfileNavigation",
+};
+
 const Index: React.FC<{}> = () => {
   const { t } = useTranslation("translation", { keyPrefix: "manageArtist" });
   const transparent = useTransparentContainer();
@@ -81,13 +87,7 @@ const Index: React.FC<{}> = () => {
       )}
 
       {!isCustomizePage && (
-        <nav
-          aria-label={
-            artist.type === "LABEL"
-              ? t("manageLabelNavigation")
-              : t("manageArtistNavigation")
-          }
-        >
+        <nav aria-label={t(MANAGE_PROFILE_NAVIGATION_KEYS[artist.type])}>
           <div
             className={css`
               display: contents;

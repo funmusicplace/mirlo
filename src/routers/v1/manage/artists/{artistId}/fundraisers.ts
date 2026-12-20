@@ -3,7 +3,8 @@ import { NextFunction, Request, Response } from "express";
 
 import {
   profileBelongsToLoggedInUser,
-  canUserUseProfileCapability,
+  canUserPublish,
+  requireProfileCapability,
   userAuthenticated,
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
@@ -20,7 +21,8 @@ export default function () {
     POST: [
       userOrAppAuthenticated,
       profileBelongsToLoggedInUser,
-      canUserUseProfileCapability("fundraisers"),
+      requireProfileCapability("fundraisers"),
+      canUserPublish,
       POST,
     ],
   };

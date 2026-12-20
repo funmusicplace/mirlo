@@ -63,6 +63,10 @@ import {
   loadPurchasesForPostTracks,
 } from "./utils/postAccess";
 import {
+  ProfileCapability,
+  profileTypeHasCapability,
+} from "./utils/profileCapabilities";
+import {
   joinArtistNames,
   resolveReleaseArtists,
   resolveTrackArtists,
@@ -991,6 +995,34 @@ const handleTrackGroupWidget: RouteHandler<TrackGroupWidgetParams> = async ({
   }
 };
 
+const withProfilePageFallback =
+  <T extends ProfileParams>(
+    capabilities: ProfileCapability[],
+    handler: RouteHandler<T>
+  ): RouteHandler<T> =>
+  async (context) => {
+    const profileId = await findProfileIdForURLSlug(context.params.profileSlug);
+    if (!profileId) {
+      return handler(context);
+    }
+    const profile = await prisma.profile.findFirst({
+      where: { id: profileId },
+      select: { type: true },
+    });
+    if (
+      profile &&
+      !capabilities.some((capability) =>
+        profileTypeHasCapability(profile.type, capability)
+      )
+    ) {
+      return handleProfile({
+        ...context,
+        params: { profileSlug: context.params.profileSlug },
+      });
+    }
+    return handler(context);
+  };
+
 const routeHandlers: {
   [K in MatchedRoute["type"]]: RouteHandler<Extract<MatchedRoute, { type: K }>>;
 } = {
@@ -1000,11 +1032,14 @@ const routeHandlers: {
   album: handleAlbum,
   post: handlePost,
   "posts-index": handlePost,
-  merch: handleMerch,
-  "merch-index": handleMerch,
+  merch: withProfilePageFallback(["merch"], handleMerch),
+  "merch-index": withProfilePageFallback(["merch"], handleMerch),
   fundraiser: handleFundraiser,
-  support: handleSupport,
-  "profile-releases": handleProfileReleases,
+  support: withProfilePageFallback(["support", "tips"], handleSupport),
+  "profile-releases": withProfilePageFallback(
+    ["releases"],
+    handleProfileReleases
+  ),
   "year-grid": handleYearGrid,
   profile: handleProfile,
   "widget-track": handleTrackWidget,

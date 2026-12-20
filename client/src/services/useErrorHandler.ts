@@ -1,4 +1,6 @@
+import { MirloFetchError } from "queries/fetch/MirloFetchError";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { useSnackbar } from "state/SnackbarContext";
 
 import { APIResponseError } from "./APIInstance";
@@ -21,6 +23,18 @@ export type ErrorMessageOverride = {
   message: string;
 };
 
+const PROFILE_CAPABILITY_MISSING_CODE = "profile_capability_missing";
+
+const errorCodeOf = (e: unknown) => {
+  if (e instanceof MirloFetchError) {
+    return e.code;
+  }
+  if (e instanceof APIResponseError) {
+    return (e.body as { code?: string } | undefined)?.code;
+  }
+  return undefined;
+};
+
 type ErrorHandlerOptions = {
   skipSnackbar?: boolean;
   overrides?: ErrorMessageOverride[];
@@ -28,6 +42,7 @@ type ErrorHandlerOptions = {
 
 const useErrorHandler = () => {
   const snackbar = useSnackbar();
+  const { t } = useTranslation("translation", { keyPrefix: "apiErrors" });
   return React.useCallback(
     (e: unknown, options?: boolean | ErrorHandlerOptions) => {
       console.error(e);
@@ -38,6 +53,11 @@ const useErrorHandler = () => {
           : (options ?? {});
 
       if (skipSnackbar) {
+        return;
+      }
+
+      if (errorCodeOf(e) === PROFILE_CAPABILITY_MISSING_CODE) {
+        snackbar(t("profileCapabilityMissing"), { type: "warning" });
         return;
       }
 
@@ -60,7 +80,7 @@ const useErrorHandler = () => {
         snackbar("There was a problem with the API", { type: "warning" });
       }
     },
-    [snackbar]
+    [snackbar, t]
   );
 };
 

@@ -5,6 +5,7 @@ import { queryArtist, queryUserStripeStatus } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaDonate } from "react-icons/fa";
+import { canReceiveTips } from "utils/artist";
 
 import TipArtistModal from "./TipArtistModal";
 
@@ -49,7 +50,7 @@ const TipArtist: React.FC<{
     setIsTipPopUpOpen(true);
   }, []);
 
-  if (!artist || !stripeAccountStatus?.chargesEnabled) {
+  if (!artist || !canReceiveTips(artist, stripeAccountStatus)) {
     return null;
   }
 

@@ -12,6 +12,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaPlus } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
+import useErrorHandler from "services/useErrorHandler";
 import useManagedArtistQuery from "utils/useManagedArtistQuery";
 import usePagination from "utils/usePagination";
 
@@ -109,6 +110,7 @@ const Index: React.FC<{}> = () => {
     keyPrefix: "manageArtist",
   });
   const navigate = useNavigate();
+  const errorHandler = useErrorHandler();
   const { data: artist } = useManagedArtistQuery();
 
   const artistId = artist?.id;
@@ -154,10 +156,11 @@ const Index: React.FC<{}> = () => {
           onSuccess: (response) => {
             navigate(`/manage/artists/${artistId}/post/${response.result.id}/`);
           },
+          onError: (error) => errorHandler(error),
         }
       );
     }
-  }, [artistId, createPost, navigate]);
+  }, [artistId, createPost, errorHandler, navigate]);
 
   if (!artist) {
     return null;

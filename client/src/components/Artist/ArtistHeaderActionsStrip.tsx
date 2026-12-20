@@ -3,6 +3,7 @@ import { UpdateArtistBody } from "queries";
 import { useTranslation } from "react-i18next";
 import { FaRss } from "react-icons/fa";
 import { transformFromLinks } from "utils/links";
+import { profileLacksCapability } from "utils/profileCapabilities";
 import { useMatchMedia } from "utils/useMatchMedia";
 
 import { API_ROOT, between, bp } from "../../constants";
@@ -28,12 +29,14 @@ const ArtistHeaderActionsStrip: React.FC<{
 
   return (
     <div className="flex flex-row items-end gap-2 max-md:p-(--mi-side-paddings-xsmall)">
-      <ArtistTourDates
-        isManage={isManage}
-        artist={artist}
-        onSubmit={onSubmit}
-        size={buttonSize}
-      />
+      {!profileLacksCapability(artist, "tourDates") && (
+        <ArtistTourDates
+          isManage={isManage}
+          artist={artist}
+          onSubmit={onSubmit}
+          size={buttonSize}
+        />
+      )}
       <ArtistHeaderDescription
         isManage={isManage}
         artist={artist}
@@ -53,7 +56,7 @@ const ArtistHeaderActionsStrip: React.FC<{
           {t("links")}
         </ArtistButtonLink>
       )}
-      {!isManage && (
+      {!isManage && !profileLacksCapability(artist, "directMessages") && (
         <ContactArtist
           artist={artist}
           onlyIcon

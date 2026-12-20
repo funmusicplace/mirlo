@@ -18,6 +18,7 @@ export default function () {
     try {
       let where: Prisma.ProfileWhereInput = {
         deletedAt: null,
+        type: { not: "LISTENER" },
       };
 
       if (name && typeof name === "string") {

@@ -56,6 +56,12 @@ export const ArtistSection: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   </div>
 );
 
+const PROFILE_NAVIGATION_KEYS: Record<ProfileType, string> = {
+  ARTIST: "artistNavigation",
+  LABEL: "labelNavigation",
+  LISTENER: "profileNavigation",
+};
+
 function Index() {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
   const { user } = useAuthContext();
@@ -167,9 +173,7 @@ function Index() {
     <>
       <nav
         className="max-md:-mt-2"
-        aria-label={
-          artist.type === "LABEL" ? t("labelNavigation") : t("artistNavigation")
-        }
+        aria-label={t(PROFILE_NAVIGATION_KEYS[artist.type])}
       >
         <div
           className={css`

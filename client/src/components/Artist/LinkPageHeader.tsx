@@ -57,7 +57,7 @@ const LinkPageHeader: React.FC<{
             margin-top: 0.25rem;
           `}
         >
-          {t(artist.type === "LABEL" ? "backToLabel" : "backToArtist")}
+          {t("backToArtist", { name: artist.name })}
         </ArtistButtonLink>
       </div>
     </div>

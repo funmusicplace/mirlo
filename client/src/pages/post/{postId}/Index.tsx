@@ -5,6 +5,7 @@ import { MetaCard } from "components/common/MetaCard";
 import { PageMarkdownWrapper } from "components/common/PageMarkdownWrapper";
 import RichTextContent from "components/common/RichTextContent";
 import SupportArtistPopUp from "components/common/SupportArtistPopUp";
+import PostContentHiddenNotice from "components/Post/PostContentHiddenNotice";
 import PostHeader from "components/Post/PostHeader";
 import PostTracksDock from "components/Post/PostTracksDock";
 import { queryPost } from "queries";
@@ -73,15 +74,7 @@ const Index: React.FC = () => {
         <PageMarkdownWrapper>
           {post.isContentHidden && (
             <div className="py-8">
-              <Trans
-                t={t}
-                i18nKey="notAvailable"
-                components={{
-                  support: (
-                    <Link to={`/${post.artist?.urlSlug}/support`}></Link>
-                  ),
-                }}
-              />
+              <PostContentHiddenNotice post={post} />
             </div>
           )}
           {!post.isContentHidden && <RichTextContent html={post.content} />}
