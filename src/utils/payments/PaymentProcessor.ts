@@ -61,11 +61,34 @@ export type UpdateSubscriptionTierArgs = {
   currency: string;
 };
 
+export type PaymentProcessorName = "stripe";
+
 export interface PaymentProcessor {
+  readonly name: PaymentProcessorName;
+
   createOnlinePayment(
     args: CreatePaymentArgs
   ): Promise<{ id: string; clientSecret: string | null }>;
 
+  getStatus(args: {
+    id: string;
+    accountId: string;
+  }): Promise<PaymentStatusResult>;
+
+  cancel(args: {
+    id: string;
+    accountId: string;
+    readerId?: string;
+  }): Promise<{ id: string; status: string }>;
+
+  refresh(): Promise<void>;
+
+  isConfigured(settings: SettingsType): boolean;
+
+  listAccountStatuses(): AsyncIterable<PaymentAccountStatus>;
+}
+
+export interface RecurringProcessor extends PaymentProcessor {
   createTerminalPayment(
     args: CreatePaymentArgs & { readerId: string }
   ): Promise<{ id: string }>;
@@ -95,30 +118,13 @@ export interface PaymentProcessor {
     accountId: string;
   }): Promise<{ setupIntentId: string; clientSecret: string | null }>;
 
-  getStatus(args: {
-    id: string;
-    accountId: string;
-  }): Promise<PaymentStatusResult>;
-
   cancelSubscription(args: {
     subscriptionKey: string;
     accountId: string;
     atPeriodEnd: boolean;
   }): Promise<void>;
 
-  cancel(args: {
-    id: string;
-    accountId: string;
-    readerId?: string;
-  }): Promise<{ id: string; status: string }>;
-
   listReaders(args: { accountId: string }): Promise<TerminalReader[]>;
-
-  refresh(): Promise<void>;
-
-  isConfigured(settings: SettingsType): boolean;
-
-  listAccountStatuses(): AsyncIterable<PaymentAccountStatus>;
 }
 
 export type TerminalReader = {
@@ -144,7 +150,15 @@ import { StripePaymentProcessor } from "./stripeProcessor";
 
 const stripeProcessor = new StripePaymentProcessor();
 
-/**
- * Returns the configured payment processor. Currently Stripe.
- */
-export const getPaymentProcessor = (): PaymentProcessor => stripeProcessor;
+const processors: Record<PaymentProcessorName, PaymentProcessor> = {
+  stripe: stripeProcessor,
+};
+
+export const getPaymentProcessor = (
+  name: PaymentProcessorName
+): PaymentProcessor => processors[name];
+
+export const getPaymentProcessors = (): PaymentProcessor[] =>
+  Object.values(processors);
+
+export const getRecurringProcessor = (): RecurringProcessor => stripeProcessor;

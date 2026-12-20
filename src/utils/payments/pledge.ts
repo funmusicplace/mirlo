@@ -5,7 +5,7 @@ import { determinePrice } from "../purchasing";
 import { minimumPledge } from "../stripe/currency";
 import { whereForPublishedTrackGroups } from "../trackGroup";
 
-import { getPaymentProcessor, type DeferredQuote } from "./PaymentProcessor";
+import { getRecurringProcessor, type DeferredQuote } from "./PaymentProcessor";
 import { resolveProfilePaymentContext } from "./purchase";
 
 export const initiateFundraiserPledge = async ({
@@ -92,7 +92,7 @@ export const initiateFundraiserPledge = async ({
   }
 
   const { setupIntentId, clientSecret } =
-    await getPaymentProcessor().createOnlinePledgeSetup({
+    await getRecurringProcessor().createOnlinePledgeSetup({
       fundraiserId,
       profileId,
       accountId: stripeAccountId,

@@ -21,7 +21,9 @@ const findManagedIntent = async (req: Request) => {
     });
   }
 
-  const { profileId, status, error } = await getPaymentProcessor().getStatus({
+  const { profileId, status, error } = await getPaymentProcessor(
+    "stripe"
+  ).getStatus({
     id,
     accountId: stripeAccountId,
   });
@@ -128,7 +130,7 @@ export default function () {
         return res.status(200).json({ result: { id, status } });
       }
 
-      const result = await getPaymentProcessor().cancel({
+      const result = await getPaymentProcessor("stripe").cancel({
         id,
         accountId: stripeAccountId,
         readerId,

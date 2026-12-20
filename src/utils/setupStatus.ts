@@ -11,7 +11,7 @@ import {
 import { sendMailQueue } from "../queues/send-mail-queue";
 
 import { isSpamProtectionConfigured } from "./cloudflare";
-import { getPaymentProcessor } from "./payments/PaymentProcessor";
+import { getPaymentProcessors } from "./payments/PaymentProcessor";
 import { hasInstanceName, SettingsType } from "./settings";
 import { bucketExists, currentBuckets, S3_ENDPOINT } from "./storage";
 
@@ -216,7 +216,9 @@ export const stepsFromSettings = (
   platformPolicy: Boolean(
     settings.terms?.trim() || settings.contentPolicy?.trim()
   ),
-  payments: getPaymentProcessor().isConfigured(settings),
+  payments: getPaymentProcessors().some((processor) =>
+    processor.isConfigured(settings)
+  ),
   spamProtection: isSpamProtectionConfigured(settings),
 });
 

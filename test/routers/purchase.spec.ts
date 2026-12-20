@@ -5351,7 +5351,7 @@ describe("purchase", () => {
           status: "canceled",
         } as unknown as Stripe.Response<Stripe.PaymentIntent>);
 
-      const result = await getPaymentProcessor().cancel({
+      const result = await getPaymentProcessor("stripe").cancel({
         id: "pi_cancel_me",
         accountId: "acct_test",
         readerId: "tmr_test",
@@ -5372,7 +5372,7 @@ describe("purchase", () => {
           status: "canceled",
         } as unknown as Stripe.Response<Stripe.SetupIntent>);
 
-      const result = await getPaymentProcessor().cancel({
+      const result = await getPaymentProcessor("stripe").cancel({
         id: "seti_cancel_me",
         accountId: "acct_test",
       });

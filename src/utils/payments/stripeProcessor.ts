@@ -23,7 +23,7 @@ import {
 } from "../stripe/terminal";
 
 import {
-  PaymentProcessor,
+  RecurringProcessor,
   CreatePaymentArgs,
   CreatePledgeSetupArgs,
   CreateSubscriptionSetupArgs,
@@ -41,7 +41,9 @@ const subscriptionNeedsCheckout = () =>
       "This subscription needs new payment details, so the tier has to be chosen through checkout",
   });
 
-export class StripePaymentProcessor implements PaymentProcessor {
+export class StripePaymentProcessor implements RecurringProcessor {
+  readonly name = "stripe" as const;
+
   async createOnlinePayment({
     amount,
     currency,
