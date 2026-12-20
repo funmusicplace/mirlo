@@ -1,6 +1,7 @@
 import { css } from "@emotion/css";
 import { useQuery } from "@tanstack/react-query";
 import { ButtonLink } from "components/common/Button";
+import ProfileAvatar from "components/common/ProfileAvatar";
 import StripeStatus from "components/common/stripe/StripeStatusAndButton";
 import WidthContainer from "components/common/WidthContainer";
 import ArtistInvites from "components/ManageArtist/ArtistInvites";
@@ -11,6 +12,13 @@ import { FaPlus } from "react-icons/fa";
 import { useAuthContext } from "state/AuthContext";
 
 import { bp } from "../../constants";
+
+const avatarIcon = (profile: Pick<Artist, "avatar">) => {
+  if (!profile.avatar) {
+    return undefined;
+  }
+  return <ProfileAvatar profile={profile} className="size-6" />;
+};
 
 export const Index: React.FC = () => {
   const { user } = useAuthContext();
@@ -80,6 +88,7 @@ export const Index: React.FC = () => {
                   key={a.id}
                   to={`artists/${a.id}`}
                   variant="outlined"
+                  startIcon={avatarIcon(a)}
                 >
                   {a.name}
                 </ButtonLink>
@@ -108,6 +117,7 @@ export const Index: React.FC = () => {
                     key={a.id}
                     to={`artists/${a.id}`}
                     variant="outlined"
+                    startIcon={avatarIcon(a)}
                   >
                     {a.name}
                   </ButtonLink>

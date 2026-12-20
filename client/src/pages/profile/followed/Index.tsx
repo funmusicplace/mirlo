@@ -19,7 +19,9 @@ function Index() {
     return null;
   }
 
-  const subs = user.artistUserSubscriptions ?? [];
+  const subs = (user.artistUserSubscriptions ?? []).filter(
+    (s) => s.artistSubscriptionTier.artist.type !== "LISTENER"
+  );
   const items = subs.filter((s) => {
     if (filter === "all") return true;
     if (filter === "follows") return s.artistSubscriptionTier.isDefaultTier;
