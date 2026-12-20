@@ -5,6 +5,7 @@ import LoadingBlocks from "components/Artist/LoadingBlocks";
 import CanCreateArtists from "components/CanCreateArtists";
 import Button from "components/common/Button";
 import FeatureFlag from "components/common/FeatureFlag";
+import ProfileAvatar from "components/common/ProfileAvatar";
 import MenuLink from "components/Header/MenuLink";
 import {
   queryListenerProfile,
@@ -194,8 +195,14 @@ const Menu = forwardRef<
                               to={getArtistManageUrl(a.id)}
                             >
                               <span className="flex items-center justify-between gap-2">
-                                <span className="min-w-0 truncate">
-                                  {a.name}
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <ProfileAvatar
+                                    profile={a}
+                                    className="size-6"
+                                  />
+                                  <span className="min-w-0 truncate">
+                                    {a.name}
+                                  </span>
                                 </span>
                                 {a.relationship === "manager" && (
                                   <span className="shrink-0 text-xs opacity-75">
