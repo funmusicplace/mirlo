@@ -94,6 +94,11 @@ export const Footer = () => {
         <div
           className={`text-sm ${css`
             padding: 2rem;
+
+            @media screen and (max-width: ${bp.medium}px) {
+              padding: var(--mi-side-paddings-xsmall);
+              padding-block: 2rem;
+            }
           `}`}
         >
           <div className="grid grid-cols-2 md:grid-cols-[1fr_1fr_auto] gap-8 mbe-8">
