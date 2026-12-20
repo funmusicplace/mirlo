@@ -58,7 +58,7 @@ const ProfileYearGrid: React.FC = () => {
   };
 
   return (
-    <div className="flex w-full flex-col items-center gap-4 px-4 py-8">
+    <div className="flex w-full flex-col items-center gap-4 bg-(--mi-tint-x-color) px-4 py-8">
       <YearGridCard
         grid={grid}
         profile={profile}
