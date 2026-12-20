@@ -31,6 +31,8 @@ export const serveClientFile =
     // Other dist files (images, etc.) get 1 week with stale-while-revalidate
     if (req.path.startsWith("/assets/")) {
       res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    } else if (req.path === "/sw.js") {
+      res.setHeader("Cache-Control", "no-cache");
     } else {
       res.setHeader(
         "Cache-Control",
