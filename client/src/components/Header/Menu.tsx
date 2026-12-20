@@ -124,7 +124,7 @@ const Menu = forwardRef<
               )}
               <li
                 aria-hidden
-                className="border-t border-(--mi-tint-x-color) my-2"
+                className="-mx-4 my-2 border-t border-(--mi-tint-x-color)"
               />
               <CanCreateArtists>
                 {isLabelAccount && (
@@ -168,8 +168,8 @@ const Menu = forwardRef<
                 <li>
                   <ul
                     className={css`
-                      margin: 0;
-                      padding: 0;
+                      margin: 0 -1rem;
+                      padding: 0 1rem;
                       max-height: 190px;
                       overflow-y: auto;
                       border-top: 1px solid var(--mi-tint-x-color);
@@ -257,7 +257,7 @@ const Menu = forwardRef<
               )}
               <li
                 aria-hidden
-                className="border-t border-(--mi-tint-x-color) my-2"
+                className="-mx-4 my-2 border-t border-(--mi-tint-x-color)"
               />
               <li>
                 <MenuLink onClick={onClose} to="https://docs.mirlo.space">
