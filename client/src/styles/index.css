@@ -67,6 +67,8 @@ html[data-widget] {
 
 html:has([open]:modal) {
   overflow: hidden;
+  scrollbar-gutter: auto;
+  padding-inline-end: var(--mi-scrollbar-width, 0px);
 }
 
 body {

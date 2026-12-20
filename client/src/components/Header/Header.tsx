@@ -27,6 +27,8 @@ const opaqueHeaderStyles = (stripTint?: string) => `
   box-shadow: 0px 1px 5px rgba(0, 0, 0, 0.1);
 `;
 
+const SCROLLBAR_WIDTH_VARIABLE = "--mi-scrollbar-width";
+
 const HeaderWrapper = styled.header<{
   hasBackground?: boolean;
   transparent?: boolean;
@@ -170,6 +172,11 @@ const Header = () => {
 
   const openMenu = () => {
     if (menuRef.current) {
+      const root = document.documentElement;
+      root.style.setProperty(
+        SCROLLBAR_WIDTH_VARIABLE,
+        `${window.innerWidth - root.clientWidth}px`
+      );
       menuRef.current.showModal();
     }
   };
