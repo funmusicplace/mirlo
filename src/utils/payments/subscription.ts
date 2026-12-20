@@ -21,7 +21,7 @@ import {
 
 import { resolvePayee } from "./payee";
 import {
-  getPaymentProcessor,
+  getRecurringProcessor,
   type DeferredQuote,
   type ShippingAddress,
 } from "./PaymentProcessor";
@@ -130,7 +130,7 @@ export const initiateSubscription = async ({
     await resolveProfilePaymentContext(profileId);
 
   const { setupIntentId } =
-    await getPaymentProcessor().createTerminalSubscriptionSetup({
+    await getRecurringProcessor().createTerminalSubscriptionSetup({
       readerId,
       tierId,
       profileId,
@@ -220,7 +220,7 @@ export const initiateOnlineSubscription = async ({
   }
 
   const { setupIntentId, clientSecret } =
-    await getPaymentProcessor().createOnlineSubscriptionSetup({
+    await getRecurringProcessor().createOnlineSubscriptionSetup({
       tierId,
       profileId,
       accountId: stripeAccountId,
@@ -283,7 +283,7 @@ export const switchSubscriptionTier = async (
   );
 
   const { nextBillingDate } =
-    await getPaymentProcessor().updateSubscriptionTier({
+    await getRecurringProcessor().updateSubscriptionTier({
       subscriptionKey: subscription.stripeSubscriptionKey,
       accountId: stripeAccountId,
       tier,
@@ -337,7 +337,7 @@ export const initiateSubscriptionPaymentMethodUpdate = async (
   );
 
   const { clientSecret } =
-    await getPaymentProcessor().createSubscriptionPaymentMethodSetup({
+    await getRecurringProcessor().createSubscriptionPaymentMethodSetup({
       subscriptionKey: subscription.stripeSubscriptionKey,
       accountId: stripeAccountId,
     });
@@ -370,7 +370,7 @@ export const cancelUserSubscription = async (
 
   if (subscription.stripeSubscriptionKey) {
     if (stripeAccountId) {
-      await getPaymentProcessor().cancelSubscription({
+      await getRecurringProcessor().cancelSubscription({
         subscriptionKey: subscription.stripeSubscriptionKey,
         accountId: stripeAccountId,
         atPeriodEnd: true,

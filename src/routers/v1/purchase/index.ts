@@ -340,7 +340,7 @@ export const cancelPreviousAttempt = async (checkout: {
   if (!checkout.stripeId || !checkout.stripeAccountId) {
     return { alreadyPaid: false };
   }
-  const processor = getPaymentProcessor();
+  const processor = getPaymentProcessor("stripe");
   const intent = { id: checkout.stripeId, accountId: checkout.stripeAccountId };
 
   const { status } = await processor.getStatus(intent);

@@ -7,7 +7,7 @@ import { getCurrency } from "../stripe/currency";
 
 import { saveResolvedItems } from "./checkout";
 import { resolvePayee } from "./payee";
-import { getPaymentProcessor } from "./PaymentProcessor";
+import { getPaymentProcessor, getRecurringProcessor } from "./PaymentProcessor";
 
 export type ResolvedItem = {
   type: "trackGroup" | "track" | "merch" | "tip" | "catalogue";
@@ -117,10 +117,8 @@ export const initiatePayment = async ({
 
   await saveResolvedItems(checkoutId, items);
 
-  const processor = getPaymentProcessor();
-
   if (readerId) {
-    const { id } = await processor.createTerminalPayment({
+    const { id } = await getRecurringProcessor().createTerminalPayment({
       amount: totalAmount,
       currency,
       accountId: stripeAccountId,
@@ -131,7 +129,9 @@ export const initiatePayment = async ({
     return { paymentIntentId: id, stripeAccountId };
   }
 
-  const { id, clientSecret } = await processor.createOnlinePayment({
+  const { id, clientSecret } = await getPaymentProcessor(
+    "stripe"
+  ).createOnlinePayment({
     amount: totalAmount,
     currency,
     accountId: stripeAccountId,

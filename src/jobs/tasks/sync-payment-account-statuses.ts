@@ -23,7 +23,7 @@ const syncPaymentAccountStatuses = async () => {
   } = { users: users.length, matched: 0, updated: 0 };
 
   try {
-    const processor = getPaymentProcessor();
+    const processor = getPaymentProcessor("stripe");
     await processor.refresh();
     for await (const status of processor.listAccountStatuses()) {
       const userId = userIdByAccountId.get(status.accountId);

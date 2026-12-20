@@ -1,6 +1,6 @@
 import prisma from "@mirlo/prisma";
 
-import { getPaymentProcessor, TerminalReader } from "./PaymentProcessor";
+import { getRecurringProcessor, TerminalReader } from "./PaymentProcessor";
 
 /**
  * Terminal readers registered on the artist's connected payment-processor
@@ -27,5 +27,5 @@ export const listArtistReaders = async (
     return [];
   }
 
-  return getPaymentProcessor().listReaders({ accountId });
+  return getRecurringProcessor().listReaders({ accountId });
 };

@@ -6,7 +6,7 @@ dotenv.config();
 import { describe, it } from "mocha";
 import sinon from "sinon";
 
-import { getPaymentProcessor } from "../../../src/utils/payments/PaymentProcessor";
+import { getRecurringProcessor } from "../../../src/utils/payments/PaymentProcessor";
 import { stripe } from "../../../src/utils/stripe";
 import { clearTables, createProfile, createUser } from "../../utils";
 import { requestApp } from "../utils";
@@ -251,7 +251,7 @@ describe("artists/{id}/subscribe", () => {
         .stub(stripe.subscriptions, "update")
         .resolves({} as any);
 
-      await getPaymentProcessor().cancelSubscription({
+      await getRecurringProcessor().cancelSubscription({
         subscriptionKey: "sub_paid_456",
         accountId: "23",
         atPeriodEnd: true,
