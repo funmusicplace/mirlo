@@ -2,17 +2,17 @@ import prisma from "@mirlo/prisma";
 import bcrypt from "bcryptjs";
 import { NextFunction, Request, Response } from "express";
 
-import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
-import { userAuthenticated } from "../../../../../auth/passport";
-import logger from "../../../../../logger";
-import { AppError, HttpCode } from "../../../../../utils/error";
+import { assertLoggedIn } from "../../../../../../auth/getLoggedInUser";
+import { userAuthenticated } from "../../../../../../auth/passport";
+import logger from "../../../../../../logger";
+import { AppError, HttpCode } from "../../../../../../utils/error";
 
 type Params = {
   userId: string;
 };
 
 /**
- * POST /v1/users/{userId}/stripe/reset
+ * POST /v1/manage/users/{userId}/stripe/reset
  *
  * Clears the user's stored stripeAccountId so they can re-run the Connect
  * onboarding flow. Needed when the user has deleted/disconnected their Stripe
@@ -24,7 +24,7 @@ type Params = {
  *   - logged-in user matches the {userId} in the path
  *   - the user's current password
  *   - a 6-digit verification code that was just emailed to the user via
- *     POST /users/{userId}/stripe/resetCode
+ *     POST /manage/users/{userId}/stripe/resetCode
  *
  * The code is the 2FA element — it proves the requester still controls the
  * inbox associated with the account, not just the password (which could leak

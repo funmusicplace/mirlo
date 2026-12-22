@@ -3,11 +3,11 @@ import { randomInt } from "crypto";
 import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
-import { assertLoggedIn } from "../../../../../auth/getLoggedInUser";
-import { userAuthenticated } from "../../../../../auth/passport";
-import logger from "../../../../../logger";
-import { sendMailQueue } from "../../../../../queues/send-mail-queue";
-import { AppError, HttpCode } from "../../../../../utils/error";
+import { assertLoggedIn } from "../../../../../../auth/getLoggedInUser";
+import { userAuthenticated } from "../../../../../../auth/passport";
+import logger from "../../../../../../logger";
+import { sendMailQueue } from "../../../../../../queues/send-mail-queue";
+import { AppError, HttpCode } from "../../../../../../utils/error";
 
 type Params = {
   userId: string;
@@ -18,11 +18,11 @@ const CODE_EXPIRATION_MS = 15 * 60 * 1000; // 15 minutes
 const generateCode = () => randomInt(0, 1_000_000).toString().padStart(6, "0");
 
 /**
- * POST /v1/users/{userId}/stripe/resetCode
+ * POST /v1/manage/users/{userId}/stripe/resetCode
  *
  * Sends a 6-digit verification code to the user's email so they can prove
  * they control the inbox before clearing their stripeAccountId. The receiving
- * endpoint POST /users/{userId}/stripe/reset requires this code along with
+ * endpoint POST /manage/users/{userId}/stripe/reset requires this code along with
  * the user's password. See #2085 (PR feedback).
  */
 export default function () {
