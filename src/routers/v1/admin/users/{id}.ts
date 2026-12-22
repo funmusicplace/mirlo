@@ -1,3 +1,4 @@
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
@@ -9,8 +10,8 @@ import {
 import { serializeUser } from "../../../../serializers/user";
 import { AppError } from "../../../../utils/error";
 import {
-  setStripeAccountId,
-  stripeAccountSelect,
+  paymentAccountsSelect,
+  setPaymentAccount,
   withStripeAccountId,
 } from "../../../../utils/payments/paymentAccount";
 import { sendSecurityAlert } from "../../../../utils/securityAlerts";
@@ -25,7 +26,11 @@ const applyPaymentAndAccessChanges = async (
   }: { stripeAccountId?: string | null; disabled?: boolean }
 ) => {
   if (stripeAccountId !== undefined) {
-    await setStripeAccountId(userId, stripeAccountId?.trim() || null);
+    await setPaymentAccount(
+      userId,
+      PaymentProcessorName.STRIPE,
+      stripeAccountId?.trim() || null
+    );
   }
   if (disabled) {
     await revokeAllConnectedApps(userId);
@@ -134,7 +139,7 @@ export default function () {
           isLabelAccount: true,
           isAdmin: true,
           featureFlags: true,
-          ...stripeAccountSelect,
+          ...paymentAccountsSelect,
           trustLevelChanges: {
             orderBy: { createdAt: "desc" },
             select: {

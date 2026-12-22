@@ -1,9 +1,10 @@
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
 import { userLoggedInWithoutRedirect } from "../../../../../auth/passport";
 import { AppError, HttpCode } from "../../../../../utils/error";
-import { findStripeAccountId } from "../../../../../utils/payments/paymentAccount";
+import { findAccountId } from "../../../../../utils/payments/paymentAccount";
 import stripe from "../../../../../utils/stripe";
 
 type Params = {
@@ -25,7 +26,10 @@ export default function () {
         select: { id: true },
       });
       if (user) {
-        const accountId = await findStripeAccountId(user.id);
+        const accountId = await findAccountId(
+          user.id,
+          PaymentProcessorName.STRIPE
+        );
         if (!accountId) {
           res.status(200).json({
             result: {

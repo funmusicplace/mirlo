@@ -25,11 +25,7 @@ import {
   findCheckoutMessages,
   findResolvedItems,
 } from "../payments/checkout";
-import { resolvePayee } from "../payments/payee";
-import {
-  stripeAccountIdOf,
-  stripeAccountSelect,
-} from "../payments/paymentAccount";
+import { payeeAccount, payeeInclude } from "../payments/paymentAccount";
 import {
   calculateAppFee,
   calculatePlatformPercent,
@@ -514,12 +510,11 @@ const findPayeeAccount = async ({
     where: fundraiserId
       ? { fundraisers: { some: { id: Number(fundraiserId) } } }
       : { subscriptionTiers: { some: { id: Number(tierId) } } },
-    select: {
-      user: { select: stripeAccountSelect },
-      paymentToUser: { select: stripeAccountSelect },
-    },
+    include: payeeInclude,
   });
-  return profile ? stripeAccountIdOf(resolvePayee({ profile })) : undefined;
+  return profile
+    ? payeeAccount({ profile }, "recurring")?.accountId
+    : undefined;
 };
 
 export const handleSetupIntentSucceeded = async (
@@ -903,10 +898,7 @@ export const pledgeChargeInclude = {
   fundraiser: {
     include: {
       profile: {
-        include: {
-          user: { select: stripeAccountSelect },
-          paymentToUser: { select: stripeAccountSelect },
-        },
+        include: payeeInclude,
       },
       trackGroups: {
         // Nested includes aren't covered by the soft-delete extension
@@ -915,6 +907,10 @@ export const pledgeChargeInclude = {
     },
   },
 } satisfies Prisma.FundraiserPledgeInclude;
+
+const pledgeAccountId = (pledge: Parameters<typeof chargePledgePayments>[0]) =>
+  pledge.stripeAccountId ??
+  payeeAccount({ profile: pledge.fundraiser.profile }, "recurring")?.accountId;
 
 export const chargePledgePayments = async (
   pledge: Prisma.FundraiserPledgeGetPayload<{
@@ -925,8 +921,7 @@ export const chargePledgePayments = async (
   const { profile } = pledge.fundraiser;
   const trackGroup = pledge.fundraiser.trackGroups[0];
 
-  const stripeAccountId =
-    pledge.stripeAccountId ?? stripeAccountIdOf(resolvePayee({ profile }));
+  const stripeAccountId = pledgeAccountId(pledge);
 
   if (!stripeAccountId) {
     throw new AppError({

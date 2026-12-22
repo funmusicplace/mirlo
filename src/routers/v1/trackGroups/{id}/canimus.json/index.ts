@@ -4,11 +4,11 @@ import { NextFunction, Request, Response } from "express";
 import { serializeSingleArtistTrackGroupIntoCanimus } from "../../../../../serializers/artist";
 import {
   listedTrackGroupInclude,
-  profilePayeeInclude,
   whereForListedProfile,
   whereForListedTrackGroups,
 } from "../../../../../utils/canimus";
 import { AppError } from "../../../../../utils/error";
+import { payeeInclude } from "../../../../../utils/payments/paymentAccount";
 import { getInstanceName } from "../../../../../utils/settings";
 import { findTrackGroupIdForSlug } from "../../../../../utils/trackGroup";
 
@@ -41,7 +41,7 @@ export default function () {
             },
             include: {
               ...listedTrackGroupInclude,
-              profile: { include: profilePayeeInclude },
+              profile: { include: payeeInclude },
             },
           })
         : null;

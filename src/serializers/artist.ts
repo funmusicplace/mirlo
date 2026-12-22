@@ -12,8 +12,10 @@ import {
 import { apActorUrl } from "../activityPub/utils";
 import { addSizesToStoredImage } from "../utils/artist";
 import { storedImageVariantUrl } from "../utils/images";
-import { stripeAccountIdOf } from "../utils/payments/paymentAccount";
-import { resolvePayee } from "../utils/payments/payee";
+import {
+  payeeAccount,
+  WithPaymentAccounts,
+} from "../utils/payments/paymentAccount";
 import { ContentImage } from "../utils/postContent";
 import {
   capabilitiesForProfileType,
@@ -52,26 +54,24 @@ export interface LocalProfile extends Profile {
     images?: { image: Image }[];
     releases?: { trackGroup: { cover?: Image | null } }[];
   })[];
-  paymentToUser?: {
-    paymentAccounts?: { accountId: string }[];
-    [key: string]: unknown;
-  } | null;
-  user?: {
-    paymentAccounts?: { accountId: string }[];
-    currency?: string | null;
-    artistLabels?: {
-      artist: Profile & {
-        avatar?: Image | null;
-        background?: Image | null;
-        trackGroups?: (TrackGroup & {
-          trackGroupArtists: ReleaseArtistRow[];
-          cover?: Image | null;
-          tracks?: Track[];
-        })[];
-      };
-    }[];
-    [key: string]: unknown;
-  } | null;
+  paymentToUser?: WithPaymentAccounts;
+  user?:
+    | (NonNullable<WithPaymentAccounts> & {
+        currency?: string | null;
+        artistLabels?: {
+          artist: Profile & {
+            avatar?: Image | null;
+            background?: Image | null;
+            trackGroups?: (TrackGroup & {
+              trackGroupArtists: ReleaseArtistRow[];
+              cover?: Image | null;
+              tracks?: Track[];
+            })[];
+          };
+        }[];
+        [key: string]: unknown;
+      })
+    | null;
 }
 
 type SerializedProfileExtras<T> = Serialized<T> & {
@@ -166,10 +166,9 @@ export const canimusArtistUrl = (artist: { urlSlug: string }) =>
 
 const canimusSupportsPayment = (artist: LocalProfile) =>
   Boolean(
-    stripeAccountIdOf(
-      resolvePayee({
-        profile: { user: artist.user, paymentToUser: artist.paymentToUser },
-      })
+    payeeAccount(
+      { profile: { user: artist.user, paymentToUser: artist.paymentToUser } },
+      "oneOff"
     )
   );
 

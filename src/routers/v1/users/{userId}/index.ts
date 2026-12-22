@@ -20,7 +20,7 @@ import {
 import { AppError } from "../../../../utils/error";
 import { getClient } from "../../../../utils/getClient";
 import {
-  stripeAccountSelect,
+  paymentAccountsSelect,
   withStripeAccountId,
 } from "../../../../utils/payments/paymentAccount";
 import { deleteUser, updateCurrencies } from "../../../../utils/user";
@@ -41,7 +41,7 @@ export default function () {
           profiles: true,
           email: true,
           name: true,
-          ...stripeAccountSelect,
+          ...paymentAccountsSelect,
           currency: true,
           isAdmin: true,
         },

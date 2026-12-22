@@ -1,3 +1,5 @@
+import { PaymentProcessorName } from "@mirlo/prisma/client";
+
 import assert from "node:assert";
 
 import * as dotenv from "dotenv";
@@ -5,7 +7,7 @@ dotenv.config();
 import { describe, it } from "mocha";
 import prisma from "@mirlo/prisma";
 
-import { setStripeAccountId } from "../../../src/utils/payments/paymentAccount";
+import { setPaymentAccount } from "../../../src/utils/payments/paymentAccount";
 import {
   clearTables,
   createArtist,
@@ -211,7 +213,11 @@ describe("fundraisers/{id}", () => {
 
   it("doesn't expose the artist's payment account", async () => {
     const { artist, fundraiser } = await setUp();
-    await setStripeAccountId(artist.userId, "acct_secret");
+    await setPaymentAccount(
+      artist.userId,
+      PaymentProcessorName.STRIPE,
+      "acct_secret"
+    );
 
     const response = await requestApp
       .get(`fundraisers/${fundraiser.id}`)

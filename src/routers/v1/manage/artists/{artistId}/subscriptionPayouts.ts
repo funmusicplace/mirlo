@@ -5,10 +5,9 @@ import {
   profileBelongsToLoggedInUser,
   userAuthenticated,
 } from "../../../../../auth/passport";
-import { resolvePayee } from "../../../../../utils/payments/payee";
 import {
-  stripeAccountIdOf,
-  stripeAccountSelect,
+  payeeAccount,
+  payeeInclude,
 } from "../../../../../utils/payments/paymentAccount";
 
 export default function () {
@@ -22,10 +21,7 @@ export default function () {
       const [profile, subscriptions] = await Promise.all([
         prisma.profile.findFirstOrThrow({
           where: { id: profileId },
-          select: {
-            user: { select: stripeAccountSelect },
-            paymentToUser: { select: stripeAccountSelect },
-          },
+          select: payeeInclude,
         }),
         prisma.profileUserSubscription.findMany({
           where: {
@@ -36,7 +32,7 @@ export default function () {
           select: { stripeAccountId: true },
         }),
       ]);
-      const payeeAccountId = stripeAccountIdOf(resolvePayee({ profile }));
+      const payeeAccountId = payeeAccount({ profile }, "recurring")?.accountId;
 
       res.json({
         result: {

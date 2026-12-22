@@ -1,4 +1,5 @@
 import prisma from "@mirlo/prisma";
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { Request, Response, NextFunction } from "express";
 import Stripe from "stripe";
 
@@ -7,8 +8,8 @@ import { siteUserAuthenticated } from "../../../../../../auth/passport";
 import logger from "../../../../../../logger";
 import { AppError, HttpCode } from "../../../../../../utils/error";
 import {
-  findStripeAccountId,
-  setStripeAccountId,
+  findAccountId,
+  setPaymentAccount,
 } from "../../../../../../utils/payments/paymentAccount";
 import stripe from "../../../../../../utils/stripe";
 const { API_DOMAIN } = process.env;
@@ -69,7 +70,7 @@ export default function () {
         });
       }
 
-      let accountId = await findStripeAccountId(user.id);
+      let accountId = await findAccountId(user.id, PaymentProcessorName.STRIPE);
       const alreadyExisted = !!accountId;
 
       log.info(
@@ -82,7 +83,11 @@ export default function () {
           email: user.email,
           business_profile: { name: user.name ?? "" },
         });
-        await setStripeAccountId(user.id, account.id);
+        await setPaymentAccount(
+          user.id,
+          PaymentProcessorName.STRIPE,
+          account.id
+        );
         accountId = account.id;
         log.info(`Created new stripe account ${account.id}`);
       }
