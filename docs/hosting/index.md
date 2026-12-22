@@ -137,14 +137,14 @@ To enable this on a fresh Stripe account:
 1. In the [Stripe Dashboard](https://dashboard.stripe.com), go to
    **Connect → Settings** and enable Connect for your platform account (if
    it isn't already). Choose **Standard accounts** — that's the type Mirlo
-   creates (`src/routers/v1/users/{userId}/stripe/connect.ts`); it lets each
+   creates (`src/routers/v1/manage/users/{userId}/stripe/connect.ts`); it lets each
    artist manage their own Stripe account directly, including their own tax
    forms and payout schedule.
 2. Get your platform's **secret key** from **Developers → API keys** and set in Admin Settings.
 3. That's it for the host side — there's no manual per-artist setup. Once
    Stripe is configured, each artist connects their own account from their
    Mirlo dashboard, which redirects them through Stripe's own hosted
-   onboarding (`GET /v1/users/:userId/stripe/connect` →
+   onboarding (`GET /v1/manage/users/:userId/stripe/connect` →
    `stripe.accountLinks.create`) and back again when done.
 
 Next, register the webhook endpoint that keeps Mirlo in sync with events on

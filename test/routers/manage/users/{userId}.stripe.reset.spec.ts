@@ -1,12 +1,12 @@
 import assert from "node:assert";
 
+import prisma from "@mirlo/prisma";
 import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it } from "mocha";
-import prisma from "@mirlo/prisma";
 
-import { clearTables, createUser } from "../../utils";
-import { requestApp } from "../utils";
+import { clearTables, createUser } from "../../../utils";
+import { requestApp } from "../../utils";
 
 const seedCode = async (userId: number, code: string, offsetMs = 0) => {
   await prisma.user.update({
@@ -18,7 +18,7 @@ const seedCode = async (userId: number, code: string, offsetMs = 0) => {
   });
 };
 
-describe("users/{userId}/stripe/resetCode", () => {
+describe("manage/users/{userId}/stripe/resetCode", () => {
   beforeEach(async () => {
     try {
       await clearTables();
@@ -34,7 +34,7 @@ describe("users/{userId}/stripe/resetCode", () => {
     });
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/resetCode`)
+      .post(`manage/users/${user.id}/stripe/resetCode`)
       .send({})
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -67,7 +67,7 @@ describe("users/{userId}/stripe/resetCode", () => {
     });
 
     const response = await requestApp
-      .post(`users/${victim.id}/stripe/resetCode`)
+      .post(`manage/users/${victim.id}/stripe/resetCode`)
       .send({})
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -81,7 +81,7 @@ describe("users/{userId}/stripe/resetCode", () => {
   });
 });
 
-describe("users/{userId}/stripe/reset", () => {
+describe("manage/users/{userId}/stripe/reset", () => {
   beforeEach(async () => {
     try {
       await clearTables();
@@ -104,7 +104,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -136,7 +136,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/stripe/reset`)
       .send({ password, code: "42 42 42" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -158,7 +158,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "111111", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/stripe/reset`)
       .send({ password, code: "999999" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -187,7 +187,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", -60 * 1000); // expired one minute ago
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -212,7 +212,7 @@ describe("users/{userId}/stripe/reset", () => {
     });
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -230,7 +230,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/stripe/reset`)
       .send({ password })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -251,7 +251,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/stripe/reset`)
       .send({ password: "wrong-pw", code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -283,7 +283,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(victim.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${victim.id}/stripe/reset`)
+      .post(`manage/users/${victim.id}/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -306,7 +306,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");

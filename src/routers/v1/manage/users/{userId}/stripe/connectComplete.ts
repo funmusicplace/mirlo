@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 
-import { getClient } from "../../../../../utils/getClient";
+import logger from "../../../../../../logger";
+import { getClient } from "../../../../../../utils/getClient";
 
 export default function () {
   const operations = {
@@ -13,7 +14,7 @@ export default function () {
 
       res.redirect(`${client?.applicationUrl}/manage?stripeConnect=done`);
     } catch (e) {
-      console.error(e);
+      logger.error(e);
       res.json({
         error: `Stripe Connect encountered a problem`,
       });
