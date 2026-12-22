@@ -1,4 +1,5 @@
 import prisma from "@mirlo/prisma";
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 import { uniq } from "lodash";
 
@@ -24,6 +25,11 @@ import {
 } from "../../../utils/merch";
 import { createCheckout, findCheckout } from "../../../utils/payments/checkout";
 import { resolvePayee } from "../../../utils/payments/payee";
+import {
+  stripeAccountIdOf,
+  stripeAccountSelect,
+  WithStripeAccount,
+} from "../../../utils/payments/paymentAccount";
 import {
   getPaymentProcessor,
   type DeferredQuote,
@@ -156,7 +162,7 @@ export const resolveDigitalPurchaseItem = async <
   minPrice: number | null;
   platformPercent?: number | null;
   profile: DigitalReleaseProfile;
-  paymentToUser?: { stripeAccountId: string | null } | null;
+  paymentToUser?: WithStripeAccount;
   releaseUrlSlug: string | null;
   releaseId: number;
   quoteOnly?: boolean;
@@ -165,13 +171,13 @@ export const resolveDigitalPurchaseItem = async <
   | { kind: "free"; redirectUrl: string }
   | { kind: "paid"; stripeAccountId?: string; item: ResolvedItem }
 > => {
-  const payee = resolvePayee({
-    profile,
-    releasePaymentToUser: paymentToUser,
-  }) as {
-    stripeAccountId: string | null;
-  };
-  const stripeAccountId = payee.stripeAccountId ?? undefined;
+  const stripeAccountId =
+    stripeAccountIdOf(
+      resolvePayee({
+        profile,
+        releasePaymentToUser: paymentToUser,
+      }) as WithStripeAccount
+    ) ?? undefined;
 
   const { isPriceZero, priceNumber } = determinePrice(price, minPrice);
   const isFreeClaim = isPriceZero && !!handleFreePurchase;
@@ -340,7 +346,7 @@ export const cancelPreviousAttempt = async (checkout: {
   if (!checkout.stripeId || !checkout.stripeAccountId) {
     return { alreadyPaid: false };
   }
-  const processor = getPaymentProcessor("stripe");
+  const processor = getPaymentProcessor(PaymentProcessorName.STRIPE);
   const intent = { id: checkout.stripeId, accountId: checkout.stripeAccountId };
 
   const { status } = await processor.getStatus(intent);
@@ -630,12 +636,12 @@ export default function () {
           const profile = await prisma.profile.findFirst({
             where: { id: profileId },
             include: {
-              user: { select: { stripeAccountId: true } },
-              paymentToUser: { select: { stripeAccountId: true } },
+              user: { select: stripeAccountSelect },
+              paymentToUser: { select: stripeAccountSelect },
             },
           });
           profilePayeeAccountId = profile
-            ? (resolvePayee({ profile }).stripeAccountId ?? null)
+            ? (stripeAccountIdOf(resolvePayee({ profile })) ?? null)
             : null;
         }
         return profilePayeeAccountId;
@@ -652,11 +658,11 @@ export default function () {
               profileId,
             },
             include: {
-              paymentToUser: { select: { stripeAccountId: true } },
+              paymentToUser: { select: stripeAccountSelect },
               profile: {
                 include: {
-                  user: true,
-                  paymentToUser: true,
+                  user: { include: stripeAccountSelect },
+                  paymentToUser: { include: stripeAccountSelect },
                   subscriptionTiers: true,
                 },
               },
@@ -704,12 +710,12 @@ export default function () {
                 include: {
                   profile: {
                     include: {
-                      user: true,
-                      paymentToUser: true,
+                      user: { include: stripeAccountSelect },
+                      paymentToUser: { include: stripeAccountSelect },
                       subscriptionTiers: true,
                     },
                   },
-                  paymentToUser: { select: { stripeAccountId: true } },
+                  paymentToUser: { select: stripeAccountSelect },
                 },
               },
             },

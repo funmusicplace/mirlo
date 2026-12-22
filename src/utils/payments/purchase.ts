@@ -1,4 +1,5 @@
 import prisma from "@mirlo/prisma";
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { uniq } from "lodash";
 
 import { AppError } from "../error";
@@ -7,6 +8,7 @@ import { getCurrency } from "../stripe/currency";
 
 import { saveResolvedItems } from "./checkout";
 import { resolvePayee } from "./payee";
+import { stripeAccountIdOf, stripeAccountSelect } from "./paymentAccount";
 import { getPaymentProcessor, getRecurringProcessor } from "./PaymentProcessor";
 
 export type ResolvedItem = {
@@ -31,8 +33,8 @@ export const resolveProfilePaymentContext = async (
   const profile = await prisma.profile.findFirst({
     where: { id: profileId, enabled: true },
     include: {
-      user: { select: { stripeAccountId: true, email: true } },
-      paymentToUser: { select: { stripeAccountId: true } },
+      user: { select: { ...stripeAccountSelect, email: true } },
+      paymentToUser: { select: stripeAccountSelect },
     },
   });
 
@@ -41,7 +43,7 @@ export const resolveProfilePaymentContext = async (
   }
 
   const stripeAccountId =
-    stripeAccountIdOverride ?? resolvePayee({ profile }).stripeAccountId;
+    stripeAccountIdOverride ?? stripeAccountIdOf(resolvePayee({ profile }));
 
   if (!stripeAccountId) {
     throw new AppError({
@@ -130,7 +132,7 @@ export const initiatePayment = async ({
   }
 
   const { id, clientSecret } = await getPaymentProcessor(
-    "stripe"
+    PaymentProcessorName.STRIPE
   ).createOnlinePayment({
     amount: totalAmount,
     currency,

@@ -8,9 +8,29 @@ import {
 } from "../../../../auth/passport";
 import { serializeUser } from "../../../../serializers/user";
 import { AppError } from "../../../../utils/error";
+import {
+  setStripeAccountId,
+  stripeAccountSelect,
+  withStripeAccountId,
+} from "../../../../utils/payments/paymentAccount";
 import { sendSecurityAlert } from "../../../../utils/securityAlerts";
 import { isTrustLevel, setUserTrustLevel } from "../../../../utils/trustLevel";
 import { deleteUser } from "../../../../utils/user";
+
+const applyPaymentAndAccessChanges = async (
+  userId: number,
+  {
+    stripeAccountId,
+    disabled,
+  }: { stripeAccountId?: string | null; disabled?: boolean }
+) => {
+  if (stripeAccountId !== undefined) {
+    await setStripeAccountId(userId, stripeAccountId?.trim() || null);
+  }
+  if (disabled) {
+    await revokeAllConnectedApps(userId);
+  }
+};
 
 export default function () {
   const operations = {
@@ -37,7 +57,7 @@ export default function () {
       featureFlags: string[];
       isAdmin: boolean;
       canCreateArtists: boolean;
-      stripeAccountId: string;
+      stripeAccountId?: string | null;
       accountingEmail?: string;
       disabled?: boolean;
       trustLevel?: number;
@@ -63,7 +83,6 @@ export default function () {
           featureFlags,
           isAdmin,
           canCreateArtists,
-          stripeAccountId,
           accountingEmail,
           disabledAt:
             disabled === undefined ? undefined : disabled ? new Date() : null,
@@ -74,9 +93,10 @@ export default function () {
           }),
         },
       });
-      if (disabled) {
-        await revokeAllConnectedApps(Number(req.params.id));
-      }
+      await applyPaymentAndAccessChanges(Number(req.params.id), {
+        stripeAccountId,
+        disabled,
+      });
       if (previous && previous.isAdmin !== updated.isAdmin) {
         await sendSecurityAlert(
           req,
@@ -114,7 +134,7 @@ export default function () {
           isLabelAccount: true,
           isAdmin: true,
           featureFlags: true,
-          stripeAccountId: true,
+          ...stripeAccountSelect,
           trustLevelChanges: {
             orderBy: { createdAt: "desc" },
             select: {
@@ -143,7 +163,7 @@ export default function () {
       const { emailConfirmationToken, ...userWithoutToken } = user;
       res.json({
         result: {
-          ...serializeUser(userWithoutToken),
+          ...serializeUser(withStripeAccountId(userWithoutToken)),
           hasPendingEmailConfirmation: !!emailConfirmationToken,
         },
       });

@@ -74,12 +74,18 @@ describe("syncPaymentAccountStatuses", () => {
 
     assert.deepEqual(summary, { users: 4, matched: 3, updated: 2 });
 
+    const users = await prisma.user.findMany({
+      select: {
+        id: true,
+        trustLevel: true,
+        paymentAccounts: { select: { canReceivePayments: true } },
+      },
+    });
     const byId = new Map(
-      (
-        await prisma.user.findMany({
-          select: { id: true, trustLevel: true, canReceivePayments: true },
-        })
-      ).map((u) => [u.id, u])
+      users.map(({ paymentAccounts, ...u }) => [
+        u.id,
+        { ...u, canReceivePayments: paymentAccounts[0]?.canReceivePayments },
+      ])
     );
     assert.deepEqual(byId.get(verified.id), {
       id: verified.id,

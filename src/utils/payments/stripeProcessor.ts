@@ -1,4 +1,5 @@
 // Stripe implementation of the PaymentProcessor interface.
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import Stripe from "stripe";
 
 import logger from "../../logger";
@@ -42,7 +43,7 @@ const subscriptionNeedsCheckout = () =>
   });
 
 export class StripePaymentProcessor implements RecurringProcessor {
-  readonly name = "stripe" as const;
+  readonly name = PaymentProcessorName.STRIPE;
 
   async createOnlinePayment({
     amount,

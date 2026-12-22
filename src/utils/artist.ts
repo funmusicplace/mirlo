@@ -21,6 +21,10 @@ import { getClient } from "./getClient";
 import { convertURLArrayToSizes, storedImageVariantUrl } from "./images";
 import { deleteMerch, merchImagesInclude, publicMerchArgs } from "./merch";
 import { resolvePayee } from "./payments/payee";
+import {
+  stripeAccountIdOf,
+  stripeAccountSelect,
+} from "./payments/paymentAccount";
 import { clearImageSlot } from "./pendingImage";
 import { postImagesForContent } from "./postContent";
 import { trackGroupArtistsInclude } from "./releaseArtists";
@@ -580,8 +584,8 @@ export const deleteStripeSubscriptions = async (
         include: {
           profile: {
             include: {
-              user: { select: { stripeAccountId: true } },
-              paymentToUser: { select: { stripeAccountId: true } },
+              user: { select: stripeAccountSelect },
+              paymentToUser: { select: stripeAccountSelect },
             },
           },
         },
@@ -593,8 +597,9 @@ export const deleteStripeSubscriptions = async (
       if (sub.stripeSubscriptionKey) {
         const stripeAccountId =
           sub.stripeAccountId ??
-          resolvePayee({ profile: sub.profileSubscriptionTier.profile })
-            .stripeAccountId;
+          stripeAccountIdOf(
+            resolvePayee({ profile: sub.profileSubscriptionTier.profile })
+          );
         try {
           if (stripeAccountId) {
             await stripe.subscriptions.cancel(sub.stripeSubscriptionKey, {

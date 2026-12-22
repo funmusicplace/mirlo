@@ -1,7 +1,7 @@
 import assert from "node:assert";
 
 import prisma from "@mirlo/prisma";
-import { Prisma } from "@mirlo/prisma/client";
+import { PaymentProcessorName, Prisma } from "@mirlo/prisma/client";
 import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it } from "mocha";
@@ -5456,7 +5456,9 @@ describe("purchase", () => {
           status: "canceled",
         } as unknown as Stripe.Response<Stripe.PaymentIntent>);
 
-      const result = await getPaymentProcessor("stripe").cancel({
+      const result = await getPaymentProcessor(
+        PaymentProcessorName.STRIPE
+      ).cancel({
         id: "pi_cancel_me",
         accountId: "acct_test",
         readerId: "tmr_test",
@@ -5477,7 +5479,9 @@ describe("purchase", () => {
           status: "canceled",
         } as unknown as Stripe.Response<Stripe.SetupIntent>);
 
-      const result = await getPaymentProcessor("stripe").cancel({
+      const result = await getPaymentProcessor(
+        PaymentProcessorName.STRIPE
+      ).cancel({
         id: "seti_cancel_me",
         accountId: "acct_test",
       });

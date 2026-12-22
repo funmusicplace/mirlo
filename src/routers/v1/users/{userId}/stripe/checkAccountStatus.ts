@@ -3,6 +3,7 @@ import { NextFunction, Request, Response } from "express";
 
 import { userLoggedInWithoutRedirect } from "../../../../../auth/passport";
 import { AppError, HttpCode } from "../../../../../utils/error";
+import { findStripeAccountId } from "../../../../../utils/payments/paymentAccount";
 import stripe from "../../../../../utils/stripe";
 
 type Params = {
@@ -21,9 +22,10 @@ export default function () {
     try {
       const user = await prisma.user.findUnique({
         where: { id: Number(userId) },
+        select: { id: true },
       });
       if (user) {
-        let accountId = user.stripeAccountId;
+        const accountId = await findStripeAccountId(user.id);
         if (!accountId) {
           res.status(200).json({
             result: {

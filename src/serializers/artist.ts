@@ -12,6 +12,7 @@ import {
 import { apActorUrl } from "../activityPub/utils";
 import { addSizesToStoredImage } from "../utils/artist";
 import { storedImageVariantUrl } from "../utils/images";
+import { stripeAccountIdOf } from "../utils/payments/paymentAccount";
 import { resolvePayee } from "../utils/payments/payee";
 import { ContentImage } from "../utils/postContent";
 import {
@@ -52,10 +53,11 @@ export interface LocalProfile extends Profile {
     releases?: { trackGroup: { cover?: Image | null } }[];
   })[];
   paymentToUser?: {
-    stripeAccountId?: string | null;
+    paymentAccounts?: { accountId: string }[];
+    [key: string]: unknown;
   } | null;
   user?: {
-    stripeAccountId?: string | null;
+    paymentAccounts?: { accountId: string }[];
     currency?: string | null;
     artistLabels?: {
       artist: Profile & {
@@ -164,9 +166,11 @@ export const canimusArtistUrl = (artist: { urlSlug: string }) =>
 
 const canimusSupportsPayment = (artist: LocalProfile) =>
   Boolean(
-    resolvePayee({
-      profile: { user: artist.user, paymentToUser: artist.paymentToUser },
-    })?.stripeAccountId
+    stripeAccountIdOf(
+      resolvePayee({
+        profile: { user: artist.user, paymentToUser: artist.paymentToUser },
+      })
+    )
   );
 
 export const serializeSingleArtistTrackGroupIntoCanimus = (

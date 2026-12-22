@@ -1,5 +1,6 @@
 // Provider-neutral payment interface.
-import { Prisma } from "@mirlo/prisma/client";
+import { PaymentProcessorName, Prisma } from "@mirlo/prisma/client";
+import { compact } from "lodash";
 
 import { SettingsType } from "../settings";
 
@@ -60,8 +61,6 @@ export type UpdateSubscriptionTierArgs = {
   amount: number;
   currency: string;
 };
-
-export type PaymentProcessorName = "stripe";
 
 export interface PaymentProcessor {
   readonly name: PaymentProcessorName;
@@ -150,15 +149,21 @@ import { StripePaymentProcessor } from "./stripeProcessor";
 
 const stripeProcessor = new StripePaymentProcessor();
 
-const processors: Record<PaymentProcessorName, PaymentProcessor> = {
-  stripe: stripeProcessor,
+const processors: Partial<Record<PaymentProcessorName, PaymentProcessor>> = {
+  STRIPE: stripeProcessor,
 };
 
 export const getPaymentProcessor = (
   name: PaymentProcessorName
-): PaymentProcessor => processors[name];
+): PaymentProcessor => {
+  const processor = processors[name];
+  if (!processor) {
+    throw new Error(`No payment processor for ${name}`);
+  }
+  return processor;
+};
 
 export const getPaymentProcessors = (): PaymentProcessor[] =>
-  Object.values(processors);
+  compact(Object.values(processors));
 
 export const getRecurringProcessor = (): RecurringProcessor => stripeProcessor;

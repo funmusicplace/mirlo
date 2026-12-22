@@ -9,7 +9,7 @@ import Stripe from "stripe";
 import prisma from "@mirlo/prisma";
 
 import * as stripeUtils from "../../src/utils/stripe";
-import { clearTables, createUser } from "../utils";
+import { clearTables, createUser, stripeCanReceivePayments } from "../utils";
 
 const stubAccount = (account: Partial<Stripe.Account>) =>
   sinon
@@ -45,7 +45,7 @@ describe("handleAccountUpdate", () => {
       where: { userId: user.id },
     });
     assert.equal(updated?.trustLevel, 1);
-    assert.equal(updated?.canReceivePayments, true);
+    assert.equal(await stripeCanReceivePayments(user.id), true);
     assert.equal(changes.length, 1);
     assert.equal(changes[0].reason, "PAYMENT_ACCOUNT_VERIFIED");
   });
@@ -66,7 +66,7 @@ describe("handleAccountUpdate", () => {
       where: { userId: user.id },
     });
     assert.equal(updated?.trustLevel, 0);
-    assert.equal(updated?.canReceivePayments, false);
+    assert.equal(await stripeCanReceivePayments(user.id), false);
     assert.equal(changes.length, 0);
   });
 });
