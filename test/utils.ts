@@ -50,6 +50,7 @@ const TRUNCATE_TABLES_SQL = `
     "MerchPurchase",
     "MerchShippingDestination",
     "Notification",
+    "PaymentAccount",
     "OAuthPayload",
     "PendingImage",
     "Post",
@@ -129,6 +130,17 @@ export const createUser = async (data: Prisma.UserCreateArgs["data"]) => {
   const user = await prisma.user.create({
     data: createData,
   });
+
+  if (data.stripeAccountId) {
+    await prisma.paymentAccount.create({
+      data: {
+        userId: user.id,
+        processor: "STRIPE",
+        accountId: data.stripeAccountId,
+        canReceivePayments: data.canReceivePayments ?? false,
+      },
+    });
+  }
 
   const { accessToken } = buildTokens(
     user,
@@ -759,3 +771,10 @@ export const stubStorage = (
   };
   return { stub, inputs, first, options };
 };
+
+export const stripeCanReceivePayments = async (userId: number) =>
+  (
+    await prisma.paymentAccount.findUnique({
+      where: { userId_processor: { userId, processor: "STRIPE" } },
+    })
+  )?.canReceivePayments ?? false;

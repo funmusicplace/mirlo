@@ -6,6 +6,10 @@ import { assertLoggedIn } from "../../../../../../auth/getLoggedInUser";
 import { siteUserAuthenticated } from "../../../../../../auth/passport";
 import logger from "../../../../../../logger";
 import { AppError, HttpCode } from "../../../../../../utils/error";
+import {
+  findStripeAccountId,
+  setStripeAccountId,
+} from "../../../../../../utils/payments/paymentAccount";
 import stripe from "../../../../../../utils/stripe";
 const { API_DOMAIN } = process.env;
 
@@ -65,7 +69,7 @@ export default function () {
         });
       }
 
-      let accountId = user.stripeAccountId;
+      let accountId = await findStripeAccountId(user.id);
       const alreadyExisted = !!accountId;
 
       log.info(
@@ -78,14 +82,7 @@ export default function () {
           email: user.email,
           business_profile: { name: user.name ?? "" },
         });
-        await prisma.user.update({
-          where: {
-            id: user.id,
-          },
-          data: {
-            stripeAccountId: account.id,
-          },
-        });
+        await setStripeAccountId(user.id, account.id);
         accountId = account.id;
         log.info(`Created new stripe account ${account.id}`);
       }

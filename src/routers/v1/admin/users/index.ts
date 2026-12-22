@@ -8,6 +8,11 @@ import {
   userHasPermission,
 } from "../../../../auth/passport";
 import { serializeUser } from "../../../../serializers/user";
+import {
+  hasStripeAccount,
+  stripeAccountSelect,
+  withStripeAccountId,
+} from "../../../../utils/payments/paymentAccount";
 
 export default function () {
   const operations = {
@@ -53,9 +58,7 @@ export default function () {
         where.name = { contains: name, mode: "insensitive" };
       }
       if (acceptPayments) {
-        where.stripeAccountId = {
-          not: null,
-        };
+        where = { ...where, ...hasStripeAccount };
       }
       if (email && typeof email === "string") {
         where.email = { contains: email, mode: "insensitive" };
@@ -79,13 +82,13 @@ export default function () {
           isLabelAccount: true,
           featureFlags: true,
           currency: true,
-          stripeAccountId: true,
+          ...stripeAccountSelect,
           receiveMailingList: true,
           isAdmin: true,
         },
       });
       res.json({
-        results: users.map((user) => serializeUser(user)),
+        results: users.map((user) => serializeUser(withStripeAccountId(user))),
         total: itemCount,
       });
     } catch (e) {

@@ -17,6 +17,10 @@ import {
   getFundraiserTotals,
 } from "../../../../../utils/fundraiser";
 import { resolvePayee } from "../../../../../utils/payments/payee";
+import {
+  stripeAccountIdOf,
+  stripeAccountSelect,
+} from "../../../../../utils/payments/paymentAccount";
 import { preparePostContent } from "../../../../../utils/postContent";
 import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
 import { videoEmbedUrl } from "../../../../../utils/videoEmbed";
@@ -160,8 +164,8 @@ export default function () {
         include: {
           profile: {
             include: {
-              user: { select: { stripeAccountId: true } },
-              paymentToUser: { select: { stripeAccountId: true } },
+              user: { select: stripeAccountSelect },
+              paymentToUser: { select: stripeAccountSelect },
             },
           },
         },
@@ -190,7 +194,7 @@ export default function () {
       }
 
       if (newValues.isPublic === true && !current.isPublic) {
-        if (!resolvePayee({ profile: current.profile }).stripeAccountId) {
+        if (!stripeAccountIdOf(resolvePayee({ profile: current.profile }))) {
           throw new AppError({
             httpCode: 400,
             description: "Set up payments before making the fundraiser public",

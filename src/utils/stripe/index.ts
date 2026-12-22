@@ -1,5 +1,5 @@
 import prisma from "@mirlo/prisma";
-import { Prisma } from "@mirlo/prisma/client";
+import { PaymentProcessorName, Prisma } from "@mirlo/prisma/client";
 import { Request } from "express";
 import { compact, uniq } from "lodash";
 import Stripe from "stripe";
@@ -26,6 +26,10 @@ import {
   findResolvedItems,
 } from "../payments/checkout";
 import { resolvePayee } from "../payments/payee";
+import {
+  stripeAccountIdOf,
+  stripeAccountSelect,
+} from "../payments/paymentAccount";
 import { ResolvedItem } from "../payments/purchase";
 import {
   calculateAppFee,
@@ -875,8 +879,8 @@ export const pledgeChargeInclude = {
     include: {
       profile: {
         include: {
-          user: { select: { stripeAccountId: true } },
-          paymentToUser: { select: { stripeAccountId: true } },
+          user: { select: stripeAccountSelect },
+          paymentToUser: { select: stripeAccountSelect },
         },
       },
       trackGroups: {
@@ -897,7 +901,7 @@ export const chargePledgePayments = async (
   const trackGroup = pledge.fundraiser.trackGroups[0];
 
   const stripeAccountId =
-    pledge.stripeAccountId ?? resolvePayee({ profile }).stripeAccountId;
+    pledge.stripeAccountId ?? stripeAccountIdOf(resolvePayee({ profile }));
 
   if (!stripeAccountId) {
     throw new AppError({
@@ -1373,18 +1377,25 @@ export const handlePaymentIntentSucceeded = async (
 export const handleAccountUpdate = async (account: Stripe.Account) => {
   try {
     const stripeAccount = await stripe.accounts.retrieve(account.id);
-    const user = await prisma.user.findFirst({
-      where: {
-        stripeAccountId: account.id,
-      },
-    });
+    const user = (
+      await prisma.paymentAccount.findUnique({
+        where: {
+          processor_accountId: {
+            processor: PaymentProcessorName.STRIPE,
+            accountId: account.id,
+          },
+        },
+        select: { user: true },
+      })
+    )?.user;
     if (user && stripeAccount.default_currency && !user.currency) {
       updateCurrencies(user.id, stripeAccount.default_currency);
     }
     if (user) {
       try {
         await recordPaymentAccountStatus(
-          user.id,
+          PaymentProcessorName.STRIPE,
+          account.id,
           !!stripeAccount.charges_enabled
         );
       } catch (e) {

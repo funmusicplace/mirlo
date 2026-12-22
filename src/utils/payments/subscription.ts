@@ -20,6 +20,7 @@ import {
 } from "../subscriptionTier";
 
 import { resolvePayee } from "./payee";
+import { stripeAccountIdOf, stripeAccountSelect } from "./paymentAccount";
 import {
   getRecurringProcessor,
   type DeferredQuote,
@@ -360,13 +361,13 @@ export const cancelUserSubscription = async (
   const profile = await prisma.profile.findFirst({
     where: { id: profileId },
     include: {
-      user: { select: { stripeAccountId: true } },
-      paymentToUser: { select: { stripeAccountId: true } },
+      user: { select: stripeAccountSelect },
+      paymentToUser: { select: stripeAccountSelect },
     },
   });
   const stripeAccountId =
     subscription.stripeAccountId ??
-    (profile ? resolvePayee({ profile }).stripeAccountId : null);
+    (profile ? stripeAccountIdOf(resolvePayee({ profile })) : null);
 
   if (subscription.stripeSubscriptionKey) {
     if (stripeAccountId) {

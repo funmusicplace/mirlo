@@ -6,6 +6,10 @@ import {
   userHasPermission,
 } from "../../../../auth/passport";
 import { serializeUser } from "../../../../serializers/user";
+import {
+  stripeAccountSelect,
+  withStripeAccountId,
+} from "../../../../utils/payments/paymentAccount";
 
 export default function () {
   const operations = {
@@ -32,12 +36,14 @@ export default function () {
         profiles: true,
         email: true,
         name: true,
-        stripeAccountId: true,
+        ...stripeAccountSelect,
         currency: true,
         isAdmin: true,
       },
     });
-    res.json({ result: user ? serializeUser(user) : user });
+    res.json({
+      result: user ? serializeUser(withStripeAccountId(user)) : user,
+    });
   }
   return operations;
 }

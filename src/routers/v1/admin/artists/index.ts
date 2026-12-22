@@ -7,6 +7,11 @@ import {
   userHasPermission,
 } from "../../../../auth/passport";
 import { serializeProfile } from "../../../../serializers/artist";
+import {
+  hasStripeAccount,
+  stripeAccountSelect,
+  withStripeAccountId,
+} from "../../../../utils/payments/paymentAccount";
 
 export default function () {
   const operations = {
@@ -25,11 +30,7 @@ export default function () {
         where.name = { contains: name, mode: "insensitive" };
       }
       if (acceptPayments) {
-        where.user = {
-          stripeAccountId: {
-            not: null,
-          },
-        };
+        where.user = { ...hasStripeAccount };
       }
       if (email && typeof email === "string") {
         if (!where.user) {
@@ -48,7 +49,7 @@ export default function () {
           user: {
             select: {
               email: true,
-              stripeAccountId: true,
+              ...stripeAccountSelect,
             },
           },
         },
@@ -57,7 +58,12 @@ export default function () {
         },
       });
       res.json({
-        results: artists.map((artist) => serializeProfile(artist)),
+        results: artists.map((artist) =>
+          serializeProfile({
+            ...artist,
+            user: withStripeAccountId(artist.user),
+          })
+        ),
         total: itemCount,
       });
     } catch (e) {

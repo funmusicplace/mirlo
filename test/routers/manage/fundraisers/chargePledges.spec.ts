@@ -10,6 +10,7 @@ import prisma from "@mirlo/prisma";
 import * as sendMailQueueModule from "../../../../src/queues/send-mail-queue";
 import { AppError } from "../../../../src/utils/error";
 import { chargeFundraiserPledges } from "../../../../src/utils/fundraiser";
+import { setStripeAccountId } from "../../../../src/utils/payments/paymentAccount";
 import * as stripeUtils from "../../../../src/utils/stripe";
 import {
   clearTables,
@@ -288,10 +289,7 @@ describe("manage/fundraisers/{fundraiserId}/chargePledges", () => {
     });
     assert.equal(afterFailure?.status, "ACTIVE");
 
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_owner" },
-    });
+    await setStripeAccountId(user.id, "acct_owner");
     await chargeFundraiserPledges(fundraiser.id);
 
     assert.equal(createStub.callCount, 1);

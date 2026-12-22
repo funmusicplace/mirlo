@@ -1,3 +1,4 @@
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 
 import {
@@ -22,7 +23,7 @@ const findManagedIntent = async (req: Request) => {
   }
 
   const { profileId, status, error } = await getPaymentProcessor(
-    "stripe"
+    PaymentProcessorName.STRIPE
   ).getStatus({
     id,
     accountId: stripeAccountId,
@@ -130,7 +131,9 @@ export default function () {
         return res.status(200).json({ result: { id, status } });
       }
 
-      const result = await getPaymentProcessor("stripe").cancel({
+      const result = await getPaymentProcessor(
+        PaymentProcessorName.STRIPE
+      ).cancel({
         id,
         accountId: stripeAccountId,
         readerId,
