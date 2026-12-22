@@ -16,10 +16,9 @@ import {
   generateUniqueFundraiserSlug,
   getFundraiserTotals,
 } from "../../../../../utils/fundraiser";
-import { resolvePayee } from "../../../../../utils/payments/payee";
 import {
-  stripeAccountIdOf,
-  stripeAccountSelect,
+  payeeAccount,
+  payeeInclude,
 } from "../../../../../utils/payments/paymentAccount";
 import { preparePostContent } from "../../../../../utils/postContent";
 import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
@@ -163,10 +162,7 @@ export default function () {
         where: { id: Number(fundraiserId) },
         include: {
           profile: {
-            include: {
-              user: { select: stripeAccountSelect },
-              paymentToUser: { select: stripeAccountSelect },
-            },
+            include: payeeInclude,
           },
         },
       });
@@ -194,7 +190,7 @@ export default function () {
       }
 
       if (newValues.isPublic === true && !current.isPublic) {
-        if (!stripeAccountIdOf(resolvePayee({ profile: current.profile }))) {
+        if (!payeeAccount({ profile: current.profile }, "recurring")) {
           throw new AppError({
             httpCode: 400,
             description: "Set up payments before making the fundraiser public",

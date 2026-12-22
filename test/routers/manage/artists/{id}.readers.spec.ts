@@ -54,6 +54,25 @@ describe("manage/artists/{artistId}/readers", () => {
       assert.deepEqual(response.body.results, []);
     });
 
+    it("should not fall back to the owner's account when the payee has none", async () => {
+      const { user, accessToken } = await createUser({
+        email: "artist@test.com",
+        stripeAccountId: "acct_owner",
+      });
+      const { user: payee } = await createUser({ email: "label@test.com" });
+      const artist = await createProfile(user.id, {
+        paymentToUserId: payee.id,
+      });
+
+      const response = await requestApp
+        .get(`manage/artists/${artist.id}/readers`)
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      assert.deepEqual(response.body.results, []);
+    });
+
     it("should list readers from the connected account", async () => {
       // stripe-mock answers terminal.readers.list with a canned reader.
       const { user, accessToken } = await createUser({
