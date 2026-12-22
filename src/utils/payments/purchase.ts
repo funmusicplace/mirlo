@@ -12,7 +12,7 @@ import {
   paymentAccountsSelect,
   PaymentPurpose,
 } from "./paymentAccount";
-import { getPaymentProcessor, getRecurringProcessor } from "./PaymentProcessor";
+import { getPaymentCapability, getPaymentProcessor } from "./PaymentProcessor";
 
 export type ResolvedItem = {
   type: "trackGroup" | "track" | "merch" | "tip" | "catalogue";
@@ -46,19 +46,28 @@ export const resolveProfilePaymentContext = async (
     throw new Error(`Artist ${profileId} not found`);
   }
 
-  const stripeAccountId =
-    stripeAccountIdOverride ?? payeeAccount({ profile }, purpose)?.accountId;
+  const account = stripeAccountIdOverride
+    ? {
+        processor: PaymentProcessorName.STRIPE,
+        accountId: stripeAccountIdOverride,
+      }
+    : payeeAccount({ profile }, purpose);
 
-  if (!stripeAccountId) {
+  if (!account) {
     throw new AppError({
       httpCode: 400,
       description: "Artist is not set up with a payment processor",
     });
   }
 
-  const currency = await getCurrency(profileId, stripeAccountId);
+  const currency = await getCurrency(profileId, account.accountId);
 
-  return { profile, stripeAccountId, currency };
+  return {
+    profile,
+    processor: account.processor,
+    stripeAccountId: account.accountId,
+    currency,
+  };
 };
 
 // Initiates a payment against the profile's connected account.
@@ -90,7 +99,7 @@ export const initiatePayment = async ({
       paymentIntentId: string;
     }
 > => {
-  const { profile, stripeAccountId, currency } =
+  const { profile, processor, stripeAccountId, currency } =
     await resolveProfilePaymentContext(
       profileId,
       readerId ? "terminal" : "oneOff",
@@ -128,7 +137,10 @@ export const initiatePayment = async ({
   await saveResolvedItems(checkoutId, items);
 
   if (readerId) {
-    const { id } = await getRecurringProcessor().createTerminalPayment({
+    const { id } = await getPaymentCapability(
+      processor,
+      "terminal"
+    ).createTerminalPayment({
       amount: totalAmount,
       currency,
       accountId: stripeAccountId,
@@ -140,7 +152,7 @@ export const initiatePayment = async ({
   }
 
   const { id, clientSecret } = await getPaymentProcessor(
-    PaymentProcessorName.STRIPE
+    processor
   ).createOnlinePayment({
     amount: totalAmount,
     currency,
