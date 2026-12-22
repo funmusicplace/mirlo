@@ -121,6 +121,7 @@ export const anonymiseDeletedUser = async (userId: number) => {
       stripeAccountId: null,
     },
   });
+  await prisma.paymentAccount.deleteMany({ where: { userId } });
 };
 
 export const deleteUser = async (userId: number) => {

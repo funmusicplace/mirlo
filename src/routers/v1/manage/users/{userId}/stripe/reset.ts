@@ -6,6 +6,10 @@ import { assertLoggedIn } from "../../../../../../auth/getLoggedInUser";
 import { userAuthenticated } from "../../../../../../auth/passport";
 import logger from "../../../../../../logger";
 import { AppError, HttpCode } from "../../../../../../utils/error";
+import {
+  findStripeAccountId,
+  setStripeAccountId,
+} from "../../../../../../utils/payments/paymentAccount";
 
 type Params = {
   userId: string;
@@ -101,33 +105,23 @@ export default function () {
         });
       }
 
-      if (!user.stripeAccountId) {
-        // Nothing to clear — still consume the code so it can't be reused.
-        await prisma.user.update({
-          where: { id: user.id },
-          data: {
-            userConfirmationCode: null,
-            userConfirmationCodeExpiration: null,
-          },
-        });
-        return res.json({ result: { stripeAccountId: null } });
-      }
-
-      log.info(
-        `stripe/reset: clearing stripeAccountId for user ${user.id} (was ${user.stripeAccountId})`
-      );
-
-      const updated = await prisma.user.update({
+      await prisma.user.update({
         where: { id: user.id },
         data: {
-          stripeAccountId: null,
           userConfirmationCode: null,
           userConfirmationCodeExpiration: null,
         },
-        select: { stripeAccountId: true },
       });
 
-      return res.json({ result: updated });
+      const accountId = await findStripeAccountId(user.id);
+      if (accountId) {
+        log.info(
+          `stripe/reset: clearing Stripe account for user ${user.id} (was ${accountId})`
+        );
+        await setStripeAccountId(user.id, null);
+      }
+
+      return res.json({ result: { stripeAccountId: null } });
     } catch (e) {
       next(e);
     }

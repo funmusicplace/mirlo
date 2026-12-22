@@ -5,6 +5,10 @@ import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it } from "mocha";
 
+import {
+  findStripeAccountId,
+  setStripeAccountId,
+} from "../../../../src/utils/payments/paymentAccount";
 import { clearTables, createUser } from "../../../utils";
 import { requestApp } from "../../utils";
 
@@ -97,10 +101,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setStripeAccountId(user.id, "acct_orphaned");
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
@@ -116,7 +117,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       where: { id: user.id },
       omit: { userConfirmationCode: false },
     });
-    assert.equal(refreshed?.stripeAccountId, null);
+    assert.equal(await findStripeAccountId(user.id), null);
     // Code consumed on success so it can't be reused
     assert.equal(refreshed?.userConfirmationCode, null);
     assert.equal(refreshed?.userConfirmationCodeExpiration, null);
@@ -129,10 +130,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setStripeAccountId(user.id, "acct_orphaned");
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
@@ -151,10 +149,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setStripeAccountId(user.id, "acct_orphaned");
     await seedCode(user.id, "111111", 15 * 60 * 1000);
 
     const response = await requestApp
@@ -168,7 +163,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       where: { id: user.id },
       omit: { userConfirmationCode: false },
     });
-    assert.equal(refreshed?.stripeAccountId, "acct_orphaned");
+    assert.equal(await findStripeAccountId(user.id), "acct_orphaned");
     // Stored code preserved so the user can retry with the right one
     assert.equal(refreshed?.userConfirmationCode, "111111");
   });
@@ -180,10 +175,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setStripeAccountId(user.id, "acct_orphaned");
     await seedCode(user.id, "424242", -60 * 1000); // expired one minute ago
 
     const response = await requestApp
@@ -193,10 +185,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 401);
-    const refreshed = await prisma.user.findFirst({
-      where: { id: user.id },
-    });
-    assert.equal(refreshed?.stripeAccountId, "acct_orphaned");
+    assert.equal(await findStripeAccountId(user.id), "acct_orphaned");
   });
 
   it("rejects when no code has been requested", async () => {
@@ -206,10 +195,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setStripeAccountId(user.id, "acct_orphaned");
 
     const response = await requestApp
       .post(`manage/users/${user.id}/stripe/reset`)
@@ -244,10 +230,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       password: "correct-pw",
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setStripeAccountId(user.id, "acct_orphaned");
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
@@ -257,11 +240,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 401);
-
-    const refreshed = await prisma.user.findFirst({
-      where: { id: user.id },
-    });
-    assert.equal(refreshed?.stripeAccountId, "acct_orphaned");
+    assert.equal(await findStripeAccountId(user.id), "acct_orphaned");
   });
 
   it("rejects resetting another user's stripe account", async () => {
@@ -276,10 +255,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
       password: "victim-pw",
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: victim.id },
-      data: { stripeAccountId: "acct_victim" },
-    });
+    await setStripeAccountId(victim.id, "acct_victim");
     await seedCode(victim.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
@@ -290,10 +266,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
 
     assert.equal(response.statusCode, 401);
 
-    const refreshedVictim = await prisma.user.findFirst({
-      where: { id: victim.id },
-    });
-    assert.equal(refreshedVictim?.stripeAccountId, "acct_victim");
+    assert.equal(await findStripeAccountId(victim.id), "acct_victim");
   });
 
   it("is a no-op when no stripeAccountId is set (but still consumes the code)", async () => {

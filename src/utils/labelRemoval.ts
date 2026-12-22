@@ -1,6 +1,10 @@
 import prisma from "@mirlo/prisma";
 
 import { AppError } from "./error";
+import {
+  stripeAccountIdOf,
+  stripeAccountSelect,
+} from "./payments/paymentAccount";
 
 const payeeName = async (userId: number) => {
   const user = await prisma.user.findFirst({
@@ -25,7 +29,7 @@ export const labelRemovalImpact = async (
     where: { artistId, labelUserId },
     select: {
       artist: { select: { name: true, userId: true, paymentToUserId: true } },
-      labelUser: { select: { stripeAccountId: true } },
+      labelUser: { select: stripeAccountSelect },
     },
   });
   if (!relationship) {
@@ -46,10 +50,11 @@ export const labelRemovalImpact = async (
     orderBy: { title: "asc" },
   });
 
-  const activeSubscriptionCount = labelUser.stripeAccountId
+  const labelAccountId = stripeAccountIdOf(labelUser);
+  const activeSubscriptionCount = labelAccountId
     ? await prisma.profileUserSubscription.count({
         where: {
-          stripeAccountId: labelUser.stripeAccountId,
+          stripeAccountId: labelAccountId,
           stripeSubscriptionKey: { not: null },
           profileSubscriptionTier: { profileId: artistId },
         },

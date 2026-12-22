@@ -6,6 +6,10 @@ import {
   userAuthenticated,
 } from "../../../../../auth/passport";
 import { resolvePayee } from "../../../../../utils/payments/payee";
+import {
+  stripeAccountIdOf,
+  stripeAccountSelect,
+} from "../../../../../utils/payments/paymentAccount";
 
 export default function () {
   const operations = {
@@ -19,8 +23,8 @@ export default function () {
         prisma.profile.findFirstOrThrow({
           where: { id: profileId },
           select: {
-            user: { select: { stripeAccountId: true } },
-            paymentToUser: { select: { stripeAccountId: true } },
+            user: { select: stripeAccountSelect },
+            paymentToUser: { select: stripeAccountSelect },
           },
         }),
         prisma.profileUserSubscription.findMany({
@@ -32,7 +36,7 @@ export default function () {
           select: { stripeAccountId: true },
         }),
       ]);
-      const payeeAccountId = resolvePayee({ profile }).stripeAccountId;
+      const payeeAccountId = stripeAccountIdOf(resolvePayee({ profile }));
 
       res.json({
         result: {

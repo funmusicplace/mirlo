@@ -1,5 +1,6 @@
 import prisma from "@mirlo/prisma";
 
+import { stripeAccountIdOf, stripeAccountSelect } from "./paymentAccount";
 import { getRecurringProcessor, TerminalReader } from "./PaymentProcessor";
 
 /**
@@ -13,13 +14,13 @@ export const listArtistReaders = async (
   const artist = await prisma.profile.findFirst({
     where: { id: artistId },
     include: {
-      user: { select: { stripeAccountId: true } },
-      paymentToUser: { select: { stripeAccountId: true } },
+      user: { select: stripeAccountSelect },
+      paymentToUser: { select: stripeAccountSelect },
     },
   });
 
   const accountId =
-    artist?.paymentToUser?.stripeAccountId ?? artist?.user.stripeAccountId;
+    stripeAccountIdOf(artist?.paymentToUser) ?? stripeAccountIdOf(artist?.user);
 
   // No payment processor connected — nothing to list, but not an error: the
   // POS page shows its own "no connected account" warning.

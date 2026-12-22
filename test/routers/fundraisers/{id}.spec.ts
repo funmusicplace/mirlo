@@ -5,6 +5,7 @@ dotenv.config();
 import { describe, it } from "mocha";
 import prisma from "@mirlo/prisma";
 
+import { setStripeAccountId } from "../../../src/utils/payments/paymentAccount";
 import {
   clearTables,
   createArtist,
@@ -210,10 +211,7 @@ describe("fundraisers/{id}", () => {
 
   it("doesn't expose the artist's payment account", async () => {
     const { artist, fundraiser } = await setUp();
-    await prisma.user.update({
-      where: { id: artist.userId },
-      data: { stripeAccountId: "acct_secret" },
-    });
+    await setStripeAccountId(artist.userId, "acct_secret");
 
     const response = await requestApp
       .get(`fundraisers/${fundraiser.id}`)
