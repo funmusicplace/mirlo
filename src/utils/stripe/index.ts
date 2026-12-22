@@ -1387,19 +1387,17 @@ export const handleAccountUpdate = async (account: Stripe.Account) => {
     if (user && stripeAccount.default_currency && !user.currency) {
       updateCurrencies(user.id, stripeAccount.default_currency);
     }
-    if (user) {
-      try {
-        await recordPaymentAccountStatus(
-          PaymentProcessorName.STRIPE,
-          account.id,
-          !!stripeAccount.charges_enabled
-        );
-      } catch (e) {
-        logger.error(
-          `account.update: could not record payment account status for user ${user.id}`,
-          e
-        );
-      }
+    try {
+      await recordPaymentAccountStatus(
+        PaymentProcessorName.STRIPE,
+        account.id,
+        !!stripeAccount.charges_enabled
+      );
+    } catch (e) {
+      logger.error(
+        `account.update: could not record payment account status for ${account.id}`,
+        e
+      );
     }
   } catch (e: any) {
     if (e?.code === "account_invalid" || e?.type === "StripePermissionError") {

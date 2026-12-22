@@ -85,17 +85,13 @@ export interface PaymentProcessor {
   isConfigured(settings: SettingsType): boolean;
 
   listAccountStatuses(): AsyncIterable<PaymentAccountStatus>;
+
+  recurring?: RecurringPayments;
+
+  terminal?: TerminalPayments;
 }
 
-export interface RecurringProcessor extends PaymentProcessor {
-  createTerminalPayment(
-    args: CreatePaymentArgs & { readerId: string }
-  ): Promise<{ id: string }>;
-
-  createTerminalSubscriptionSetup(
-    args: CreateSubscriptionSetupArgs & { readerId: string }
-  ): Promise<{ setupIntentId: string }>;
-
+export interface RecurringPayments {
   createOnlineSubscriptionSetup(
     args: CreateSubscriptionSetupArgs & {
       oldTierId?: number;
@@ -122,6 +118,16 @@ export interface RecurringProcessor extends PaymentProcessor {
     accountId: string;
     atPeriodEnd: boolean;
   }): Promise<void>;
+}
+
+export interface TerminalPayments {
+  createTerminalPayment(
+    args: CreatePaymentArgs & { readerId: string }
+  ): Promise<{ id: string }>;
+
+  createTerminalSubscriptionSetup(
+    args: CreateSubscriptionSetupArgs & { readerId: string }
+  ): Promise<{ setupIntentId: string }>;
 
   listReaders(args: { accountId: string }): Promise<TerminalReader[]>;
 }
@@ -147,10 +153,8 @@ export type PaymentStatusResult = {
 
 import { StripePaymentProcessor } from "./stripeProcessor";
 
-const stripeProcessor = new StripePaymentProcessor();
-
 const processors: Partial<Record<PaymentProcessorName, PaymentProcessor>> = {
-  STRIPE: stripeProcessor,
+  STRIPE: new StripePaymentProcessor(),
 };
 
 export const getPaymentProcessor = (
@@ -166,4 +170,13 @@ export const getPaymentProcessor = (
 export const getPaymentProcessors = (): PaymentProcessor[] =>
   compact(Object.values(processors));
 
-export const getRecurringProcessor = (): RecurringProcessor => stripeProcessor;
+export const getPaymentCapability = <K extends "recurring" | "terminal">(
+  name: PaymentProcessorName,
+  capability: K
+): NonNullable<PaymentProcessor[K]> => {
+  const methods = getPaymentProcessor(name)[capability];
+  if (!methods) {
+    throw new Error(`${name} does not support ${capability} payments`);
+  }
+  return methods;
+};
