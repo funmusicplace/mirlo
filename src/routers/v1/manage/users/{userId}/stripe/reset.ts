@@ -1,4 +1,5 @@
 import prisma from "@mirlo/prisma";
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import bcrypt from "bcryptjs";
 import { NextFunction, Request, Response } from "express";
 
@@ -7,8 +8,8 @@ import { userAuthenticated } from "../../../../../../auth/passport";
 import logger from "../../../../../../logger";
 import { AppError, HttpCode } from "../../../../../../utils/error";
 import {
-  findStripeAccountId,
-  setStripeAccountId,
+  findAccountId,
+  setPaymentAccount,
 } from "../../../../../../utils/payments/paymentAccount";
 
 type Params = {
@@ -113,12 +114,15 @@ export default function () {
         },
       });
 
-      const accountId = await findStripeAccountId(user.id);
+      const accountId = await findAccountId(
+        user.id,
+        PaymentProcessorName.STRIPE
+      );
       if (accountId) {
         log.info(
           `stripe/reset: clearing Stripe account for user ${user.id} (was ${accountId})`
         );
-        await setStripeAccountId(user.id, null);
+        await setPaymentAccount(user.id, PaymentProcessorName.STRIPE, null);
       }
 
       return res.json({ result: { stripeAccountId: null } });

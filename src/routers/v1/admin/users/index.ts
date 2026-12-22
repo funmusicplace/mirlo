@@ -1,5 +1,5 @@
 import prisma from "@mirlo/prisma";
-import { Prisma } from "@mirlo/prisma/client";
+import { Prisma, PaymentProcessorName } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 import { uniqBy } from "lodash";
 
@@ -9,8 +9,8 @@ import {
 } from "../../../../auth/passport";
 import { serializeUser } from "../../../../serializers/user";
 import {
-  hasStripeAccount,
-  stripeAccountSelect,
+  hasPaymentAccount,
+  paymentAccountsSelect,
   withStripeAccountId,
 } from "../../../../utils/payments/paymentAccount";
 
@@ -58,7 +58,7 @@ export default function () {
         where.name = { contains: name, mode: "insensitive" };
       }
       if (acceptPayments) {
-        where = { ...where, ...hasStripeAccount };
+        where = { ...where, ...hasPaymentAccount(PaymentProcessorName.STRIPE) };
       }
       if (email && typeof email === "string") {
         where.email = { contains: email, mode: "insensitive" };
@@ -82,7 +82,7 @@ export default function () {
           isLabelAccount: true,
           featureFlags: true,
           currency: true,
-          ...stripeAccountSelect,
+          ...paymentAccountsSelect,
           receiveMailingList: true,
           isAdmin: true,
         },

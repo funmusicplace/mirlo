@@ -7,8 +7,11 @@ import { calculateAppFee } from "../processingPayments";
 import { getCurrency } from "../stripe/currency";
 
 import { saveResolvedItems } from "./checkout";
-import { resolvePayee } from "./payee";
-import { stripeAccountIdOf, stripeAccountSelect } from "./paymentAccount";
+import {
+  payeeAccount,
+  paymentAccountsSelect,
+  PaymentPurpose,
+} from "./paymentAccount";
 import { getPaymentProcessor, getRecurringProcessor } from "./PaymentProcessor";
 
 export type ResolvedItem = {
@@ -28,13 +31,14 @@ export type ResolvedItem = {
 // lifecycle functions in ./subscription.ts.
 export const resolveProfilePaymentContext = async (
   profileId: number,
+  purpose: PaymentPurpose,
   stripeAccountIdOverride?: string
 ) => {
   const profile = await prisma.profile.findFirst({
     where: { id: profileId, enabled: true },
     include: {
-      user: { select: { ...stripeAccountSelect, email: true } },
-      paymentToUser: { select: stripeAccountSelect },
+      user: { select: { ...paymentAccountsSelect, email: true } },
+      paymentToUser: { select: paymentAccountsSelect },
     },
   });
 
@@ -43,7 +47,7 @@ export const resolveProfilePaymentContext = async (
   }
 
   const stripeAccountId =
-    stripeAccountIdOverride ?? stripeAccountIdOf(resolvePayee({ profile }));
+    stripeAccountIdOverride ?? payeeAccount({ profile }, purpose)?.accountId;
 
   if (!stripeAccountId) {
     throw new AppError({
@@ -87,7 +91,11 @@ export const initiatePayment = async ({
     }
 > => {
   const { profile, stripeAccountId, currency } =
-    await resolveProfilePaymentContext(profileId, stripeAccountIdOverride);
+    await resolveProfilePaymentContext(
+      profileId,
+      readerId ? "terminal" : "oneOff",
+      stripeAccountIdOverride
+    );
 
   const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
 

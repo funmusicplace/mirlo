@@ -65,8 +65,10 @@ export const initiateFundraiserPledge = async ({
     });
   }
 
-  const { stripeAccountId, currency } =
-    await resolveProfilePaymentContext(profileId);
+  const { stripeAccountId, currency } = await resolveProfilePaymentContext(
+    profileId,
+    "recurring"
+  );
 
   const { priceNumber } = determinePrice(
     price,

@@ -7,7 +7,7 @@ import {
 } from "../../../../auth/passport";
 import { serializeUser } from "../../../../serializers/user";
 import {
-  stripeAccountSelect,
+  paymentAccountsSelect,
   withStripeAccountId,
 } from "../../../../utils/payments/paymentAccount";
 
@@ -36,7 +36,7 @@ export default function () {
         profiles: true,
         email: true,
         name: true,
-        ...stripeAccountSelect,
+        ...paymentAccountsSelect,
         currency: true,
         isAdmin: true,
       },

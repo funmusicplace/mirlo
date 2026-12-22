@@ -19,8 +19,7 @@ import {
   retireOtherTierSubscriptions,
 } from "../subscriptionTier";
 
-import { resolvePayee } from "./payee";
-import { stripeAccountIdOf, stripeAccountSelect } from "./paymentAccount";
+import { payeeAccount, payeeInclude } from "./paymentAccount";
 import {
   getRecurringProcessor,
   type DeferredQuote,
@@ -127,8 +126,10 @@ export const initiateSubscription = async ({
     await refuseGuestWithPaidSubscription(profileId, userEmail);
   }
 
-  const { stripeAccountId, currency } =
-    await resolveProfilePaymentContext(profileId);
+  const { stripeAccountId, currency } = await resolveProfilePaymentContext(
+    profileId,
+    "recurring"
+  );
 
   const { setupIntentId } =
     await getRecurringProcessor().createTerminalSubscriptionSetup({
@@ -182,7 +183,7 @@ export const initiateOnlineSubscription = async ({
 
   const [{ stripeAccountId, currency }, existingSubscription] =
     await Promise.all([
-      resolveProfilePaymentContext(profileId),
+      resolveProfilePaymentContext(profileId, "recurring"),
       userId
         ? prisma.profileUserSubscription.findFirst({
             where: {
@@ -280,6 +281,7 @@ export const switchSubscriptionTier = async (
 
   const { stripeAccountId, currency } = await resolveProfilePaymentContext(
     profileId,
+    "recurring",
     subscription.stripeAccountId ?? undefined
   );
 
@@ -334,6 +336,7 @@ export const initiateSubscriptionPaymentMethodUpdate = async (
 
   const { stripeAccountId } = await resolveProfilePaymentContext(
     subscription.profileSubscriptionTier.profileId,
+    "recurring",
     subscription.stripeAccountId ?? undefined
   );
 
@@ -360,14 +363,11 @@ export const cancelUserSubscription = async (
 
   const profile = await prisma.profile.findFirst({
     where: { id: profileId },
-    include: {
-      user: { select: stripeAccountSelect },
-      paymentToUser: { select: stripeAccountSelect },
-    },
+    include: payeeInclude,
   });
   const stripeAccountId =
     subscription.stripeAccountId ??
-    (profile ? stripeAccountIdOf(resolvePayee({ profile })) : null);
+    (profile ? payeeAccount({ profile }, "recurring")?.accountId : null);
 
   if (subscription.stripeSubscriptionKey) {
     if (stripeAccountId) {

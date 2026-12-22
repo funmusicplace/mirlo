@@ -24,11 +24,11 @@ import {
   resolveMerchOptionIds,
 } from "../../../utils/merch";
 import { createCheckout, findCheckout } from "../../../utils/payments/checkout";
-import { resolvePayee } from "../../../utils/payments/payee";
 import {
-  stripeAccountIdOf,
-  stripeAccountSelect,
-  WithStripeAccount,
+  payeeAccount,
+  payeeInclude,
+  paymentAccountsSelect,
+  WithPaymentAccounts,
 } from "../../../utils/payments/paymentAccount";
 import {
   getPaymentProcessor,
@@ -134,8 +134,11 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POINT_OF_SALE_NEEDS_EMAIL =
   "A download or subscription sold at the point of sale needs the buyer's email";
 
-type DigitalReleaseProfile = Parameters<typeof subscribeUserToProfile>[0] &
-  Parameters<typeof resolvePayee>[0]["profile"] & { urlSlug: string | null };
+type DigitalReleaseProfile = Parameters<typeof subscribeUserToProfile>[0] & {
+  user: NonNullable<WithPaymentAccounts>;
+  paymentToUser?: WithPaymentAccounts;
+  urlSlug: string | null;
+};
 
 export const resolveDigitalPurchaseItem = async <
   T extends "trackGroup" | "track",
@@ -162,7 +165,7 @@ export const resolveDigitalPurchaseItem = async <
   minPrice: number | null;
   platformPercent?: number | null;
   profile: DigitalReleaseProfile;
-  paymentToUser?: WithStripeAccount;
+  paymentToUser?: WithPaymentAccounts;
   releaseUrlSlug: string | null;
   releaseId: number;
   quoteOnly?: boolean;
@@ -171,13 +174,10 @@ export const resolveDigitalPurchaseItem = async <
   | { kind: "free"; redirectUrl: string }
   | { kind: "paid"; stripeAccountId?: string; item: ResolvedItem }
 > => {
-  const stripeAccountId =
-    stripeAccountIdOf(
-      resolvePayee({
-        profile,
-        releasePaymentToUser: paymentToUser,
-      }) as WithStripeAccount
-    ) ?? undefined;
+  const stripeAccountId = payeeAccount(
+    { profile, releasePaymentToUser: paymentToUser },
+    "oneOff"
+  )?.accountId;
 
   const { isPriceZero, priceNumber } = determinePrice(price, minPrice);
   const isFreeClaim = isPriceZero && !!handleFreePurchase;
@@ -635,13 +635,10 @@ export default function () {
         if (profilePayeeAccountId === undefined) {
           const profile = await prisma.profile.findFirst({
             where: { id: profileId },
-            include: {
-              user: { select: stripeAccountSelect },
-              paymentToUser: { select: stripeAccountSelect },
-            },
+            include: payeeInclude,
           });
           profilePayeeAccountId = profile
-            ? (stripeAccountIdOf(resolvePayee({ profile })) ?? null)
+            ? (payeeAccount({ profile }, "oneOff")?.accountId ?? null)
             : null;
         }
         return profilePayeeAccountId;
@@ -658,11 +655,11 @@ export default function () {
               profileId,
             },
             include: {
-              paymentToUser: { select: stripeAccountSelect },
+              paymentToUser: { select: paymentAccountsSelect },
               profile: {
                 include: {
-                  user: { include: stripeAccountSelect },
-                  paymentToUser: { include: stripeAccountSelect },
+                  user: { include: paymentAccountsSelect },
+                  paymentToUser: { include: paymentAccountsSelect },
                   subscriptionTiers: true,
                 },
               },
@@ -710,12 +707,12 @@ export default function () {
                 include: {
                   profile: {
                     include: {
-                      user: { include: stripeAccountSelect },
-                      paymentToUser: { include: stripeAccountSelect },
+                      user: { include: paymentAccountsSelect },
+                      paymentToUser: { include: paymentAccountsSelect },
                       subscriptionTiers: true,
                     },
                   },
-                  paymentToUser: { select: stripeAccountSelect },
+                  paymentToUser: { select: paymentAccountsSelect },
                 },
               },
             },
@@ -888,6 +885,7 @@ export default function () {
       if (deferred && !readerId) {
         const { currency } = await resolveProfilePaymentContext(
           profileId,
+          "oneOff",
           payeeAccountId
         );
         return respondDeferred({
