@@ -6,7 +6,7 @@ dotenv.config();
 import { describe, it } from "mocha";
 import sinon from "sinon";
 
-import { getRecurringProcessor } from "../../../src/utils/payments/PaymentProcessor";
+import { getPaymentCapability } from "../../../src/utils/payments/PaymentProcessor";
 import { stripe } from "../../../src/utils/stripe";
 import { clearTables, createProfile, createUser } from "../../utils";
 import { requestApp } from "../utils";
@@ -246,12 +246,12 @@ describe("artists/{id}/subscribe", () => {
       // Exercised directly (in-process) so we can assert the Stripe params —
       // the HTTP handler above runs in a separate container where stubs don't
       // apply. This is the one place the Stripe subscription SDK is touched for
-      // cancellation (StripePaymentProcessor.cancelSubscription).
+      // cancellation (StripePaymentProcessor.recurring.cancelSubscription).
       const updateStub = sinon
         .stub(stripe.subscriptions, "update")
         .resolves({} as any);
 
-      await getRecurringProcessor().cancelSubscription({
+      await getPaymentCapability("STRIPE", "recurring").cancelSubscription({
         subscriptionKey: "sub_paid_456",
         accountId: "23",
         atPeriodEnd: true,

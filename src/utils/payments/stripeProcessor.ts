@@ -24,7 +24,9 @@ import {
 } from "../stripe/terminal";
 
 import {
-  RecurringProcessor,
+  PaymentProcessor,
+  RecurringPayments,
+  TerminalPayments,
   CreatePaymentArgs,
   CreatePledgeSetupArgs,
   CreateSubscriptionSetupArgs,
@@ -42,7 +44,7 @@ const subscriptionNeedsCheckout = () =>
       "This subscription needs new payment details, so the tier has to be chosen through checkout",
   });
 
-export class StripePaymentProcessor implements RecurringProcessor {
+export class StripePaymentProcessor implements PaymentProcessor {
   readonly name = PaymentProcessorName.STRIPE;
 
   async createOnlinePayment({
@@ -62,222 +64,6 @@ export class StripePaymentProcessor implements RecurringProcessor {
     return { id: paymentIntent.id, clientSecret: paymentIntent.client_secret };
   }
 
-  async createTerminalPayment({
-    amount,
-    currency,
-    accountId,
-    applicationFeeAmount,
-    metadata,
-    readerId,
-  }: CreatePaymentArgs & { readerId: string }): Promise<{ id: string }> {
-    const paymentIntent = await createTerminalPaymentIntent({
-      totalAmount: amount,
-      currency,
-      stripeAccountId: accountId,
-      applicationFeeAmount,
-      metadata,
-    });
-    try {
-      await processPaymentOnReader({
-        readerId,
-        paymentIntentId: paymentIntent.id,
-        stripeAccountId: accountId,
-      });
-    } catch (e) {
-      // Reader offline/busy — don't leave the intent dangling in
-      // requires_payment_method.
-      await cancelIntent({
-        id: paymentIntent.id,
-        stripeAccountId: accountId,
-      }).catch(() => {});
-      throw e;
-    }
-    return { id: paymentIntent.id };
-  }
-
-  async createTerminalSubscriptionSetup({
-    readerId,
-    tierId,
-    profileId,
-    accountId,
-    amount,
-    currency,
-    userEmail,
-    userId,
-  }: CreateSubscriptionSetupArgs & {
-    readerId: string;
-  }): Promise<{ setupIntentId: string }> {
-    return createAndDispatchTerminalSetupIntent({
-      readerId,
-      tierId,
-      profileId,
-      stripeAccountId: accountId,
-      amount,
-      currency,
-      userEmail,
-      userId,
-    });
-  }
-
-  async createOnlineSubscriptionSetup({
-    tierId,
-    profileId,
-    accountId,
-    amount,
-    currency,
-    userEmail,
-    userId,
-    userName,
-    oldTierId,
-    oldStripeSubscriptionKey,
-    shippingAddress,
-    checkoutId,
-  }: CreateSubscriptionSetupArgs & {
-    oldTierId?: number;
-    oldStripeSubscriptionKey?: string;
-    shippingAddress?: ShippingAddress;
-  }): Promise<{ setupIntentId: string; clientSecret: string | null }> {
-    const setupIntent = await stripe.setupIntents.create(
-      {
-        automatic_payment_methods: { enabled: true },
-        usage: "off_session",
-        metadata: {
-          tierId: String(tierId),
-          artistId: String(profileId),
-          stripeAccountId: accountId,
-          amount: String(amount),
-          currency,
-          userEmail,
-          ...(userId && { userId }),
-          ...(userName?.trim() && { userName: userName.trim() }),
-          ...(oldTierId !== undefined && { oldTierId: String(oldTierId) }),
-          ...(oldStripeSubscriptionKey && { oldStripeSubscriptionKey }),
-          ...(shippingAddress && {
-            shippingAddress: JSON.stringify(shippingAddress),
-          }),
-          ...(checkoutId && { checkoutId }),
-        },
-      },
-      { stripeAccount: accountId }
-    );
-
-    return {
-      setupIntentId: setupIntent.id,
-      clientSecret: setupIntent.client_secret,
-    };
-  }
-
-  async createOnlinePledgeSetup({
-    fundraiserId,
-    profileId,
-    accountId,
-    amount,
-    currency,
-    userEmail,
-    userId,
-    message,
-    checkoutId,
-  }: CreatePledgeSetupArgs): Promise<{
-    setupIntentId: string;
-    clientSecret: string | null;
-  }> {
-    const customer = await findOrCreateStripeCustomer(
-      accountId,
-      userId ? Number(userId) : undefined,
-      userEmail
-    );
-
-    const setupIntent = await stripe.setupIntents.create(
-      {
-        customer: customer.id,
-        automatic_payment_methods: { enabled: true },
-        usage: "off_session",
-        metadata: {
-          fundraiserId: String(fundraiserId),
-          artistId: String(profileId),
-          stripeAccountId: accountId,
-          userEmail,
-          paymentIntentAmount: String(amount),
-          currency,
-          ...(userId && { userId }),
-          ...(message && !checkoutId && { message }),
-          ...(checkoutId && { checkoutId }),
-        },
-      },
-      { stripeAccount: accountId }
-    );
-
-    return {
-      setupIntentId: setupIntent.id,
-      clientSecret: setupIntent.client_secret,
-    };
-  }
-
-  async updateSubscriptionTier({
-    subscriptionKey,
-    accountId,
-    tier,
-    amount,
-    currency,
-  }: UpdateSubscriptionTierArgs): Promise<{ nextBillingDate?: Date }> {
-    const subscription = await findActiveSubscription(
-      accountId,
-      subscriptionKey
-    );
-    if (!subscription) {
-      throw subscriptionNeedsCheckout();
-    }
-    try {
-      return await repriceStripeSubscription({
-        subscription,
-        accountId,
-        tier,
-        amount,
-        currency,
-        paymentBehavior: "error_if_incomplete",
-      });
-    } catch (e) {
-      if (e instanceof Stripe.errors.StripeCardError) {
-        throw subscriptionNeedsCheckout();
-      }
-      throw e;
-    }
-  }
-
-  async createSubscriptionPaymentMethodSetup({
-    subscriptionKey,
-    accountId,
-  }: {
-    subscriptionKey: string;
-    accountId: string;
-  }): Promise<{ setupIntentId: string; clientSecret: string | null }> {
-    const subscription = await stripe.subscriptions.retrieve(subscriptionKey, {
-      stripeAccount: accountId,
-    });
-    const customerId =
-      typeof subscription.customer === "string"
-        ? subscription.customer
-        : subscription.customer.id;
-
-    const setupIntent = await stripe.setupIntents.create(
-      {
-        customer: customerId,
-        automatic_payment_methods: { enabled: true },
-        usage: "off_session",
-        metadata: {
-          subscriptionKey,
-          stripeAccountId: accountId,
-        },
-      },
-      { stripeAccount: accountId }
-    );
-
-    return {
-      setupIntentId: setupIntent.id,
-      clientSecret: setupIntent.client_secret,
-    };
-  }
-
   async getStatus({
     id,
     accountId,
@@ -286,34 +72,6 @@ export class StripePaymentProcessor implements RecurringProcessor {
     accountId: string;
   }): Promise<PaymentStatusResult> {
     return getIntentStatus({ id, stripeAccountId: accountId });
-  }
-
-  async cancelSubscription({
-    subscriptionKey,
-    accountId,
-    atPeriodEnd,
-  }: {
-    subscriptionKey: string;
-    accountId: string;
-    atPeriodEnd: boolean;
-  }): Promise<void> {
-    if (atPeriodEnd) {
-      logger.info(
-        `Setting stripe subscription (${subscriptionKey}) to cancel at period end.`
-      );
-      await stripe.subscriptions.update(
-        subscriptionKey,
-        { cancel_at_period_end: true },
-        { stripeAccount: accountId }
-      );
-    } else {
-      logger.info(
-        `Setting stripe subscription (${subscriptionKey}) to cancel immediately.`
-      );
-      await stripe.subscriptions.cancel(subscriptionKey, {
-        stripeAccount: accountId,
-      });
-    }
   }
 
   async cancel({
@@ -336,22 +94,6 @@ export class StripePaymentProcessor implements RecurringProcessor {
     return { id: intent.id, status: intent.status };
   }
 
-  async listReaders({
-    accountId,
-  }: {
-    accountId: string;
-  }): Promise<TerminalReader[]> {
-    const readers = await listTerminalReaders({
-      stripeAccountId: accountId,
-    });
-    return readers.map((r) => ({
-      id: r.id,
-      label: r.label ?? null,
-      deviceType: r.device_type,
-      status: r.status ?? null,
-    }));
-  }
-
   async refresh(): Promise<void> {
     await refreshStripeClient();
   }
@@ -368,4 +110,271 @@ export class StripePaymentProcessor implements RecurringProcessor {
       };
     }
   }
+
+  readonly recurring: RecurringPayments = {
+    async createOnlineSubscriptionSetup({
+      tierId,
+      profileId,
+      accountId,
+      amount,
+      currency,
+      userEmail,
+      userId,
+      userName,
+      oldTierId,
+      oldStripeSubscriptionKey,
+      shippingAddress,
+      checkoutId,
+    }: CreateSubscriptionSetupArgs & {
+      oldTierId?: number;
+      oldStripeSubscriptionKey?: string;
+      shippingAddress?: ShippingAddress;
+    }): Promise<{ setupIntentId: string; clientSecret: string | null }> {
+      const setupIntent = await stripe.setupIntents.create(
+        {
+          automatic_payment_methods: { enabled: true },
+          usage: "off_session",
+          metadata: {
+            tierId: String(tierId),
+            artistId: String(profileId),
+            stripeAccountId: accountId,
+            amount: String(amount),
+            currency,
+            userEmail,
+            ...(userId && { userId }),
+            ...(userName?.trim() && { userName: userName.trim() }),
+            ...(oldTierId !== undefined && { oldTierId: String(oldTierId) }),
+            ...(oldStripeSubscriptionKey && { oldStripeSubscriptionKey }),
+            ...(shippingAddress && {
+              shippingAddress: JSON.stringify(shippingAddress),
+            }),
+            ...(checkoutId && { checkoutId }),
+          },
+        },
+        { stripeAccount: accountId }
+      );
+
+      return {
+        setupIntentId: setupIntent.id,
+        clientSecret: setupIntent.client_secret,
+      };
+    },
+
+    async createOnlinePledgeSetup({
+      fundraiserId,
+      profileId,
+      accountId,
+      amount,
+      currency,
+      userEmail,
+      userId,
+      message,
+      checkoutId,
+    }: CreatePledgeSetupArgs): Promise<{
+      setupIntentId: string;
+      clientSecret: string | null;
+    }> {
+      const customer = await findOrCreateStripeCustomer(
+        accountId,
+        userId ? Number(userId) : undefined,
+        userEmail
+      );
+
+      const setupIntent = await stripe.setupIntents.create(
+        {
+          customer: customer.id,
+          automatic_payment_methods: { enabled: true },
+          usage: "off_session",
+          metadata: {
+            fundraiserId: String(fundraiserId),
+            artistId: String(profileId),
+            stripeAccountId: accountId,
+            userEmail,
+            paymentIntentAmount: String(amount),
+            currency,
+            ...(userId && { userId }),
+            ...(message && !checkoutId && { message }),
+            ...(checkoutId && { checkoutId }),
+          },
+        },
+        { stripeAccount: accountId }
+      );
+
+      return {
+        setupIntentId: setupIntent.id,
+        clientSecret: setupIntent.client_secret,
+      };
+    },
+
+    async updateSubscriptionTier({
+      subscriptionKey,
+      accountId,
+      tier,
+      amount,
+      currency,
+    }: UpdateSubscriptionTierArgs): Promise<{ nextBillingDate?: Date }> {
+      const subscription = await findActiveSubscription(
+        accountId,
+        subscriptionKey
+      );
+      if (!subscription) {
+        throw subscriptionNeedsCheckout();
+      }
+      try {
+        return await repriceStripeSubscription({
+          subscription,
+          accountId,
+          tier,
+          amount,
+          currency,
+          paymentBehavior: "error_if_incomplete",
+        });
+      } catch (e) {
+        if (e instanceof Stripe.errors.StripeCardError) {
+          throw subscriptionNeedsCheckout();
+        }
+        throw e;
+      }
+    },
+
+    async createSubscriptionPaymentMethodSetup({
+      subscriptionKey,
+      accountId,
+    }: {
+      subscriptionKey: string;
+      accountId: string;
+    }): Promise<{ setupIntentId: string; clientSecret: string | null }> {
+      const subscription = await stripe.subscriptions.retrieve(
+        subscriptionKey,
+        {
+          stripeAccount: accountId,
+        }
+      );
+      const customerId =
+        typeof subscription.customer === "string"
+          ? subscription.customer
+          : subscription.customer.id;
+
+      const setupIntent = await stripe.setupIntents.create(
+        {
+          customer: customerId,
+          automatic_payment_methods: { enabled: true },
+          usage: "off_session",
+          metadata: {
+            subscriptionKey,
+            stripeAccountId: accountId,
+          },
+        },
+        { stripeAccount: accountId }
+      );
+
+      return {
+        setupIntentId: setupIntent.id,
+        clientSecret: setupIntent.client_secret,
+      };
+    },
+
+    async cancelSubscription({
+      subscriptionKey,
+      accountId,
+      atPeriodEnd,
+    }: {
+      subscriptionKey: string;
+      accountId: string;
+      atPeriodEnd: boolean;
+    }): Promise<void> {
+      if (atPeriodEnd) {
+        logger.info(
+          `Setting stripe subscription (${subscriptionKey}) to cancel at period end.`
+        );
+        await stripe.subscriptions.update(
+          subscriptionKey,
+          { cancel_at_period_end: true },
+          { stripeAccount: accountId }
+        );
+      } else {
+        logger.info(
+          `Setting stripe subscription (${subscriptionKey}) to cancel immediately.`
+        );
+        await stripe.subscriptions.cancel(subscriptionKey, {
+          stripeAccount: accountId,
+        });
+      }
+    },
+  };
+
+  readonly terminal: TerminalPayments = {
+    async createTerminalPayment({
+      amount,
+      currency,
+      accountId,
+      applicationFeeAmount,
+      metadata,
+      readerId,
+    }: CreatePaymentArgs & { readerId: string }): Promise<{ id: string }> {
+      const paymentIntent = await createTerminalPaymentIntent({
+        totalAmount: amount,
+        currency,
+        stripeAccountId: accountId,
+        applicationFeeAmount,
+        metadata,
+      });
+      try {
+        await processPaymentOnReader({
+          readerId,
+          paymentIntentId: paymentIntent.id,
+          stripeAccountId: accountId,
+        });
+      } catch (e) {
+        // Reader offline/busy — don't leave the intent dangling in
+        // requires_payment_method.
+        await cancelIntent({
+          id: paymentIntent.id,
+          stripeAccountId: accountId,
+        }).catch(() => {});
+        throw e;
+      }
+      return { id: paymentIntent.id };
+    },
+
+    async createTerminalSubscriptionSetup({
+      readerId,
+      tierId,
+      profileId,
+      accountId,
+      amount,
+      currency,
+      userEmail,
+      userId,
+    }: CreateSubscriptionSetupArgs & {
+      readerId: string;
+    }): Promise<{ setupIntentId: string }> {
+      return createAndDispatchTerminalSetupIntent({
+        readerId,
+        tierId,
+        profileId,
+        stripeAccountId: accountId,
+        amount,
+        currency,
+        userEmail,
+        userId,
+      });
+    },
+
+    async listReaders({
+      accountId,
+    }: {
+      accountId: string;
+    }): Promise<TerminalReader[]> {
+      const readers = await listTerminalReaders({
+        stripeAccountId: accountId,
+      });
+      return readers.map((r) => ({
+        id: r.id,
+        label: r.label ?? null,
+        deviceType: r.device_type,
+        status: r.status ?? null,
+      }));
+    },
+  };
 }
