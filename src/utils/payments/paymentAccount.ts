@@ -4,7 +4,9 @@ import { PaymentProcessorName, Prisma, User } from "@mirlo/prisma/client";
 import { resolvePayee } from "./payee";
 
 export const paymentAccountsSelect = {
-  paymentAccounts: { select: { processor: true, accountId: true } },
+  paymentAccounts: {
+    select: { processor: true, accountId: true, canReceivePayments: true },
+  },
 } satisfies Prisma.UserSelect;
 
 export const payeeInclude = {
@@ -17,6 +19,7 @@ export type WithPaymentAccounts =
       paymentAccounts?: {
         processor: PaymentProcessorName;
         accountId: string;
+        canReceivePayments?: boolean;
       }[];
     })
   | null
@@ -55,6 +58,51 @@ export const payeeAccount = (
     }
   }
   return null;
+};
+
+const canReceive = (user: WithPaymentAccounts, purpose: PaymentPurpose) =>
+  processorPreference[purpose].some((processor) =>
+    user?.paymentAccounts?.some(
+      (account) => account.processor === processor && account.canReceivePayments
+    )
+  );
+
+export type PayeePayments = { oneOff: boolean; recurring: boolean };
+
+export const payeePaymentsField = (
+  profile:
+    | { user?: WithPaymentAccounts; paymentToUser?: WithPaymentAccounts }
+    | undefined,
+  releasePaymentToUser?: WithPaymentAccounts
+): { payments?: PayeePayments } => {
+  const loaded = [
+    profile?.user,
+    profile?.paymentToUser,
+    releasePaymentToUser,
+  ].some((user) => user?.paymentAccounts !== undefined);
+  if (!profile || !loaded) {
+    return {};
+  }
+  const payee = resolvePayee({
+    profile: { user: profile.user, paymentToUser: profile.paymentToUser },
+    releasePaymentToUser,
+  });
+  return {
+    payments: {
+      oneOff: canReceive(payee, "oneOff"),
+      recurring: canReceive(payee, "recurring"),
+    },
+  };
+};
+
+export const withoutPaymentAccounts = <T extends WithPaymentAccounts>(
+  user: T
+) => {
+  if (!user) {
+    return user;
+  }
+  const { paymentAccounts: _, ...rest } = user;
+  return rest;
 };
 
 export const findAccountId = async (

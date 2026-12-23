@@ -9,6 +9,11 @@ import {
 } from "@mirlo/prisma/client";
 
 import { addSizesToStoredImage } from "../utils/artist";
+import {
+  payeePaymentsField,
+  WithPaymentAccounts,
+  withoutPaymentAccounts,
+} from "../utils/payments/paymentAccount";
 import { storedImageVariantUrl } from "../utils/images";
 import { resolveFundraiserDescription } from "../utils/postContent";
 import {
@@ -32,7 +37,8 @@ import {
 
 type TrackGroupOwner = Partial<Profile> & {
   avatar?: Image | null;
-  user?: { currency?: string | null } | null;
+  user?: (WithPaymentAccounts & { currency?: string | null }) | null;
+  paymentToUser?: WithPaymentAccounts;
   [key: string]: unknown;
 };
 
@@ -49,7 +55,7 @@ export type TrackGroupInput = TrackGroup & {
   cover?: Image | null;
   artist?: TrackGroupOwner;
   profile: TrackGroupOwner & { name: string; urlSlug: string };
-  paymentToUser?: { currency?: string | null } | null;
+  paymentToUser?: (WithPaymentAccounts & { currency?: string | null }) | null;
   merch?: (Merch & { images: MerchImage[] })[];
   tracks?: (Omit<Track, "metadata"> & {
     image?: Image | null;
@@ -117,14 +123,17 @@ export const processSingleTrackGroup = <T extends TrackGroupInput>(
     tg.trackGroupArtists,
     owner
   );
-
   return {
     ...rest,
+    ...payeePaymentsField(owner, tg.paymentToUser),
+    paymentToUser: withoutPaymentAccounts(tg.paymentToUser),
     artistId: profileId ?? owner?.id,
     trackGroupArtists: serializeTrackGroupArtists(tg.trackGroupArtists),
     artist: owner
       ? {
           ...omitPrivateProfileFields(owner),
+          user: withoutPaymentAccounts(owner.user),
+          paymentToUser: withoutPaymentAccounts(owner.paymentToUser),
           avatar: owner.avatar
             ? renameProfileIdToArtistId(addSizesToStoredImage(owner.avatar))
             : undefined,
