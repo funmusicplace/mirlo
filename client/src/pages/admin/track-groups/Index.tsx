@@ -2,10 +2,11 @@ import AdminFilters from "components/Admin/AdminFilters";
 import Button from "components/common/Button";
 import Table from "components/common/Table";
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { FaCheck, FaDollarSign, FaEdit } from "react-icons/fa";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import api from "services/api";
-import { getArtistUrl, getReleaseUrl } from "utils/artist";
+import { getArtistUrl, getManageReleaseUrl, getReleaseUrl } from "utils/artist";
 import usePagination from "utils/usePagination";
 
 import CreatePurchaseModal from "./CreatePurchaseModal";
@@ -13,6 +14,7 @@ import CreatePurchaseModal from "./CreatePurchaseModal";
 const pageSize = 100;
 
 export const Index: React.FC = () => {
+  const { t } = useTranslation("translation", { keyPrefix: "admin" });
   const navigate = useNavigate();
   const [results, setResults] = React.useState<TrackGroup[]>([]);
   const [purchaseTrackGroup, setPurchaseTrackGroup] =
@@ -91,7 +93,22 @@ export const Index: React.FC = () => {
                 <td>{trackgroup.createdAt}</td>
                 <td>{trackgroup.publishedAt ? <FaCheck /> : undefined}</td>
                 <td className="alignRight">
-                  <div className="flex gap-1 justify-end">
+                  <div className="flex gap-2 justify-end items-center">
+                    {trackgroup.artist && (
+                      <>
+                        <Link to={getReleaseUrl(trackgroup.artist, trackgroup)}>
+                          {t("publicPage")}
+                        </Link>
+                        <Link
+                          to={getManageReleaseUrl(
+                            trackgroup.artist,
+                            trackgroup
+                          )}
+                        >
+                          {t("managePage")}
+                        </Link>
+                      </>
+                    )}
                     <Button
                       variant="transparent"
                       startIcon={<FaDollarSign />}

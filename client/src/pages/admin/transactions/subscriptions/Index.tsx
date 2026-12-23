@@ -74,7 +74,7 @@ export const Index: React.FC = () => {
       `}
     >
       <h2>Subscriptions</h2>
-      <AdminFilters fields={["lastSubscription"]} />
+      <AdminFilters fields={["email", "artistName", "lastSubscription"]} />
       <h3>Totals</h3>
       <Table
         className={css`

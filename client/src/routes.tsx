@@ -900,6 +900,15 @@ const routes: RouteObject[] = [
                 },
               },
               {
+                path: "merch",
+                handle: { title: "adminMerch" },
+                async lazy() {
+                  const { default: Component } =
+                    await import("pages/admin/merch/Index");
+                  return { Component };
+                },
+              },
+              {
                 path: "tracks",
                 handle: { title: "adminTracks" },
                 async lazy() {

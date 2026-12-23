@@ -14,13 +14,23 @@ export default function () {
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {
-    const { skip: skipQuery, take, name, acceptPayments, email } = req.query;
+    const {
+      skip: skipQuery,
+      take,
+      name,
+      acceptPayments,
+      email,
+      type,
+    } = req.query;
     try {
       let where: Prisma.ProfileWhereInput = {
         deletedAt: null,
         type: { not: "LISTENER" },
       };
 
+      if (type === "ARTIST" || type === "LABEL") {
+        where.type = type;
+      }
       if (name && typeof name === "string") {
         where.name = { contains: name, mode: "insensitive" };
       }
@@ -67,6 +77,15 @@ export default function () {
 
   GET.apiDoc = {
     summary: "Returns all artists",
+    parameters: [
+      {
+        in: "query",
+        name: "type",
+        type: "string",
+        enum: ["ARTIST", "LABEL"],
+        required: false,
+      },
+    ],
     responses: {
       200: {
         description: "A list of artists",
