@@ -31,20 +31,21 @@ const syncPaymentAccountStatuses = async () => {
     },
   });
 
-  const summary: Summary & { users: number; error?: string } = {
-    users: accountCount,
+  const summary: Summary & { accounts: number; error?: string } = {
+    accounts: accountCount,
     matched: 0,
     updated: 0,
   };
   const errors: string[] = [];
 
   for (const processor of processors) {
+    const matchedBefore = summary.matched;
     try {
       await syncProcessor(processor, summary);
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
       errors.push(
-        `${processor.name} stopped after ${summary.matched} accounts: ${message}`
+        `${processor.name} stopped after ${summary.matched - matchedBefore} accounts: ${message}`
       );
     }
   }
@@ -56,7 +57,7 @@ const syncPaymentAccountStatuses = async () => {
   }
 
   logger.info(
-    `syncPaymentAccountStatuses: ${summary.users} users with a payment account, ${summary.matched} matched at the processor, ${summary.updated} updated`
+    `syncPaymentAccountStatuses: ${summary.accounts} payment accounts, ${summary.matched} matched at the processor, ${summary.updated} updated`
   );
   return summary;
 };

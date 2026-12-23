@@ -18,19 +18,6 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: vi.fn() },
 }));
 
-// queryUserStripeStatus is fetched via useQuery — bypass the network and
-// return a connected, chargeable account for every test in this file.
-vi.mock("@tanstack/react-query", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@tanstack/react-query")>();
-  return {
-    ...actual,
-    useQuery: () => ({
-      data: { chargesEnabled: true, stripeAccountId: "acct_1" },
-      isPending: false,
-    }),
-  };
-});
-
 const authState: { user: any } = { user: { id: 1, email: "buyer@test.com" } };
 vi.mock("state/AuthContext", () => ({
   useAuthContext: () => ({ user: authState.user }),
@@ -60,6 +47,7 @@ const baseArtist = {
   urlSlug: "test-artist",
   userId: 10,
   user: { currency: "usd" },
+  payments: { oneOff: true, recurring: true },
 } as any;
 
 const baseMerch = {

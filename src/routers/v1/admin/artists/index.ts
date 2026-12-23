@@ -40,7 +40,7 @@ export default function () {
         where.name = { contains: name, mode: "insensitive" };
       }
       if (acceptPayments) {
-        where.user = { ...hasPaymentAccount(PaymentProcessorName.STRIPE) };
+        where.user = hasPaymentAccount(PaymentProcessorName.STRIPE);
       }
       if (email && typeof email === "string") {
         if (!where.user) {

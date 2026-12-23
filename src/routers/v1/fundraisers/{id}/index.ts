@@ -9,10 +9,8 @@ import {
   getFundraiserTotals,
   whereForPublicFundraiser,
 } from "../../../../utils/fundraiser";
-import {
-  payeeAccount,
-  paymentAccountsSelect,
-} from "../../../../utils/payments/paymentAccount";
+import { payeeAccount, payeePayments } from "../../../../utils/payments/payee";
+import { paymentAccountsSelect } from "../../../../utils/payments/paymentAccount";
 import { trackGroupArtistsInclude } from "../../../../utils/releaseArtists";
 import { getCurrency, minimumPledge } from "../../../../utils/stripe/currency";
 import { whereForPublishedTrackGroups } from "../../../../utils/trackGroup";
@@ -86,6 +84,7 @@ export default function () {
             ...rest,
             profile: {
               ...profile,
+              payments: payeePayments({ profile }),
               user: { currency: profile.user.currency },
               paymentToUser: undefined,
             },

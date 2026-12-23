@@ -7,11 +7,8 @@ import { calculateAppFee } from "../processingPayments";
 import { getCurrency } from "../stripe/currency";
 
 import { saveResolvedItems } from "./checkout";
-import {
-  payeeAccount,
-  paymentAccountsSelect,
-  PaymentPurpose,
-} from "./paymentAccount";
+import { payeeAccount, PaymentPurpose } from "./payee";
+import { paymentAccountsSelect } from "./paymentAccount";
 import { getPaymentCapability, getPaymentProcessor } from "./PaymentProcessor";
 
 export type ResolvedItem = {
@@ -65,7 +62,7 @@ export const resolveProfilePaymentContext = async (
   return {
     profile,
     processor: account.processor,
-    stripeAccountId: account.accountId,
+    accountId: account.accountId,
     currency,
   };
 };
@@ -99,7 +96,7 @@ export const initiatePayment = async ({
       paymentIntentId: string;
     }
 > => {
-  const { profile, processor, stripeAccountId, currency } =
+  const { profile, processor, accountId, currency } =
     await resolveProfilePaymentContext(
       profileId,
       readerId ? "terminal" : "oneOff",
@@ -125,7 +122,7 @@ export const initiatePayment = async ({
 
   const metadata: Record<string, string> = {
     purchaseType,
-    stripeAccountId,
+    stripeAccountId: accountId,
     artistId: String(profileId),
     userEmail,
     ...(userId && { userId }),
@@ -143,12 +140,12 @@ export const initiatePayment = async ({
     ).createTerminalPayment({
       amount: totalAmount,
       currency,
-      accountId: stripeAccountId,
+      accountId,
       applicationFeeAmount,
       metadata,
       readerId,
     });
-    return { paymentIntentId: id, stripeAccountId };
+    return { paymentIntentId: id, stripeAccountId: accountId };
   }
 
   const { id, clientSecret } = await getPaymentProcessor(
@@ -156,13 +153,13 @@ export const initiatePayment = async ({
   ).createOnlinePayment({
     amount: totalAmount,
     currency,
-    accountId: stripeAccountId,
+    accountId,
     applicationFeeAmount,
     metadata,
   });
   return {
     clientSecret,
-    stripeAccountId,
+    stripeAccountId: accountId,
     paymentIntentId: id,
   };
 };

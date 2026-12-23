@@ -16,7 +16,7 @@ import WishlistMerch from "components/Merch/WishlistMerch";
 import ImageWrapper from "components/TrackGroup/ImageWrapper";
 import { ItemViewTitle } from "components/TrackGroup/ItemViewTitle";
 import { ImageAndDetailsWrapper } from "pages/{artistId}/release/{trackGroupId}/Index";
-import { queryArtist, queryMerch, queryUserStripeStatus } from "queries";
+import { queryArtist, queryMerch } from "queries";
 import { useTranslation } from "react-i18next";
 import { FaPen } from "react-icons/fa";
 import { Link, useParams } from "react-router-dom";
@@ -41,10 +41,6 @@ function Index() {
   );
   const { data: merch, isLoading: isLoadingMerch } = useQuery(
     queryMerch({ merchId: merchId ?? "", artistId: artistId ?? "" })
-  );
-
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(artist?.userId ?? 0)
   );
 
   if (!artist && !isLoadingArtist) {
@@ -229,7 +225,7 @@ function Index() {
           </div>
         </div>
 
-        {merch.artist && stripeAccountStatus?.chargesEnabled && (
+        {merch.artist && artist?.payments?.recurring && (
           <SupportArtistPopUp artist={merch.artist} />
         )}
       </div>

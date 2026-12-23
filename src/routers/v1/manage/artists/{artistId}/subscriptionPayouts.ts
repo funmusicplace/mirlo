@@ -5,10 +5,8 @@ import {
   profileBelongsToLoggedInUser,
   userAuthenticated,
 } from "../../../../../auth/passport";
-import {
-  payeeAccount,
-  payeeInclude,
-} from "../../../../../utils/payments/paymentAccount";
+import { payeeAccount } from "../../../../../utils/payments/payee";
+import { payeeInclude } from "../../../../../utils/payments/paymentAccount";
 
 export default function () {
   const operations = {

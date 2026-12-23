@@ -6,10 +6,7 @@ import {
 } from "components/ManageArtist/Fundraisers/fundraiserStoryFixtures";
 import { http, HttpResponse } from "msw";
 
-import {
-  artistHandlers,
-  stripeStatusHandlers,
-} from "../../../.storybook/handlers";
+import { artistHandlers } from "../../../.storybook/handlers";
 import {
   purchaseHandler,
   purchaseMock,
@@ -179,9 +176,13 @@ export const Ended: Story = {
 };
 
 export const ArtistNotSetUp: Story = {
-  parameters: {
-    msw: {
-      handlers: { stripe: stripeStatusHandlers({ chargesEnabled: false }) },
+  args: {
+    fundraiser: {
+      ...PUBLIC_VINYL,
+      artist: {
+        ...PUBLIC_VINYL.artist,
+        payments: { oneOff: false, recurring: false },
+      },
     },
   },
   play: async ({ canvasElement }) => {

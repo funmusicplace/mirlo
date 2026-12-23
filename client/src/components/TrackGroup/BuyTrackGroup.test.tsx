@@ -13,14 +13,14 @@ vi.mock("react-i18next", () => ({
   initReactI18next: { type: "3rdParty", init: vi.fn() },
 }));
 
+const fullTrackGroup = vi.hoisted(() => ({
+  data: { payments: { oneOff: true, recurring: true } } as unknown,
+}));
 vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
   return {
     ...actual,
-    useQuery: () => ({
-      data: { chargesEnabled: true, stripeAccountId: "acct_1" },
-      isPending: false,
-    }),
+    useQuery: () => ({ data: fullTrackGroup.data, isLoading: false }),
   };
 });
 
@@ -141,6 +141,25 @@ describe("BuyTrackGroup", () => {
       artistUserSubscriptions: [],
     };
     purchaseState.checkout = null;
+    fullTrackGroup.data = { payments: { oneOff: true, recurring: true } };
+  });
+
+  test("uses the release's own payments flag over the loaded release", () => {
+    renderComponent({
+      trackGroup: {
+        ...baseTrackGroup,
+        payments: { oneOff: false, recurring: false },
+      },
+    });
+
+    expect(screen.getByText("artistNotSetUp")).toBeInTheDocument();
+  });
+
+  test("falls back to the loaded release when the player's release has no payments flag", () => {
+    fullTrackGroup.data = { payments: { oneOff: false, recurring: false } };
+    renderComponent({});
+
+    expect(screen.getByText("artistNotSetUp")).toBeInTheDocument();
   });
 
   test("submitting without a track purchases the trackGroup via the unified endpoint", async () => {

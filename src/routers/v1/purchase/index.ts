@@ -24,8 +24,8 @@ import {
   resolveMerchOptionIds,
 } from "../../../utils/merch";
 import { createCheckout, findCheckout } from "../../../utils/payments/checkout";
+import { payeeAccount } from "../../../utils/payments/payee";
 import {
-  payeeAccount,
   payeeInclude,
   paymentAccountsSelect,
   WithPaymentAccounts,

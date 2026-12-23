@@ -18,12 +18,9 @@ import { sendSecurityAlert } from "../../../../utils/securityAlerts";
 import { isTrustLevel, setUserTrustLevel } from "../../../../utils/trustLevel";
 import { deleteUser } from "../../../../utils/user";
 
-const applyPaymentAndAccessChanges = async (
+const setStripeAccount = async (
   userId: number,
-  {
-    stripeAccountId,
-    disabled,
-  }: { stripeAccountId?: string | null; disabled?: boolean }
+  stripeAccountId: string | null | undefined
 ) => {
   if (stripeAccountId !== undefined) {
     await setPaymentAccount(
@@ -31,9 +28,6 @@ const applyPaymentAndAccessChanges = async (
       PaymentProcessorName.STRIPE,
       stripeAccountId?.trim() || null
     );
-  }
-  if (disabled) {
-    await revokeAllConnectedApps(userId);
   }
 };
 
@@ -98,10 +92,10 @@ export default function () {
           }),
         },
       });
-      await applyPaymentAndAccessChanges(Number(req.params.id), {
-        stripeAccountId,
-        disabled,
-      });
+      await setStripeAccount(Number(req.params.id), stripeAccountId);
+      if (disabled) {
+        await revokeAllConnectedApps(Number(req.params.id));
+      }
       if (previous && previous.isAdmin !== updated.isAdmin) {
         await sendSecurityAlert(
           req,

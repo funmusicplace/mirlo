@@ -1,6 +1,7 @@
 import prisma from "@mirlo/prisma";
 
-import { payeeAccount, payeeInclude } from "./paymentAccount";
+import { payeeAccount } from "./payee";
+import { payeeInclude } from "./paymentAccount";
 import { getPaymentCapability, TerminalReader } from "./PaymentProcessor";
 
 /**

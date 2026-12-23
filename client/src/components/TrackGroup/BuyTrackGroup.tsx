@@ -12,7 +12,7 @@ import {
   type PurchaseItem,
 } from "components/common/Purchase/usePurchase";
 import TextArea from "components/common/TextArea";
-import { queryUserStripeStatus } from "queries";
+import { queryTrackGroup } from "queries";
 import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -65,14 +65,14 @@ const BuyTrackGroup: React.FC<{
     },
     reValidateMode: "onChange",
   });
-  const paymentUserId =
-    trackGroup.paymentToUserId ??
-    trackGroup.artist?.paymentToUserId ??
-    trackGroup.artist?.userId ??
-    0;
-  const { data: stripeAccountStatus, isPending } = useQuery(
-    queryUserStripeStatus(paymentUserId)
+  const { data: fullTrackGroup, isLoading } = useQuery(
+    queryTrackGroup({
+      albumSlug: String(trackGroup.id),
+      enabled: !trackGroup.payments,
+    })
   );
+  const payments = trackGroup.payments ?? fullTrackGroup?.payments;
+  const canPay = isPledgeMode ? payments?.recurring : payments?.oneOff;
 
   const { watch, handleSubmit, formState } = methods;
   const { isValid } = formState;
@@ -203,7 +203,7 @@ const BuyTrackGroup: React.FC<{
     !isValid ||
     (isPledgeMode && !consentToStoreData);
 
-  if (isPending) {
+  if (isLoading) {
     return (
       <div className="p-4">
         <LoadingBlocks height="3rem" margin="1rem" />
@@ -211,7 +211,7 @@ const BuyTrackGroup: React.FC<{
     );
   }
 
-  if (!stripeAccountStatus?.chargesEnabled) {
+  if (!canPay) {
     if (minPrice === 0 || minPrice === null) {
       return (
         <div className="m-4">

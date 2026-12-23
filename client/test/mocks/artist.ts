@@ -1,6 +1,7 @@
 import { ARTIST_CAPABILITIES } from "./capabilities";
 
 export const ARTIST_EXAMPLE: Artist = {
+  payments: { oneOff: true, recurring: true },
   id: 1,
   userId: 1,
   name: "ExampleUser2000",

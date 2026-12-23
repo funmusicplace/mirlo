@@ -26,17 +26,18 @@ export const getPaidTierCount = (artist: {
   subscriptionTiers: { isDefaultTier: boolean }[];
 }) => artist.subscriptionTiers.filter((tier) => !tier.isDefaultTier).length;
 
-export const canSupportArtist = (
-  artist: { subscriptionTiers: { isDefaultTier: boolean }[] },
-  stripeAccountStatus?: { chargesEnabled?: boolean }
-) => !!stripeAccountStatus?.chargesEnabled && getPaidTierCount(artist) > 0;
+export const canSupportArtist = (artist: {
+  subscriptionTiers: { isDefaultTier: boolean }[];
+  payments?: PayeePayments;
+}) => !!artist.payments?.recurring && getPaidTierCount(artist) > 0;
 
-export const canReceiveTips = (
-  artist: { capabilities?: ProfileCapability[] },
-  stripeAccountStatus?: { chargesEnabled?: boolean }
-) =>
-  !!stripeAccountStatus?.chargesEnabled &&
-  !profileLacksCapability(artist, "tips");
+export const acceptsPayments = (artist?: { payments?: PayeePayments }) =>
+  !!artist?.payments?.oneOff || !!artist?.payments?.recurring;
+
+export const canReceiveTips = (artist: {
+  capabilities?: ProfileCapability[];
+  payments?: PayeePayments;
+}) => !!artist.payments?.oneOff && !profileLacksCapability(artist, "tips");
 
 export const isReleaseArtist = (
   trackArtist: { artistId?: number; artistName?: string },

@@ -16,10 +16,8 @@ import {
   generateUniqueFundraiserSlug,
   getFundraiserTotals,
 } from "../../../../../utils/fundraiser";
-import {
-  payeeAccount,
-  payeeInclude,
-} from "../../../../../utils/payments/paymentAccount";
+import { payeeAccount } from "../../../../../utils/payments/payee";
+import { payeeInclude } from "../../../../../utils/payments/paymentAccount";
 import { preparePostContent } from "../../../../../utils/postContent";
 import { trackGroupArtistsInclude } from "../../../../../utils/releaseArtists";
 import { videoEmbedUrl } from "../../../../../utils/videoEmbed";

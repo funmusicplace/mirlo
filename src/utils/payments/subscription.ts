@@ -20,7 +20,8 @@ import {
   retireOtherTierSubscriptions,
 } from "../subscriptionTier";
 
-import { payeeAccount, payeeInclude } from "./paymentAccount";
+import { payeeAccount } from "./payee";
+import { payeeInclude } from "./paymentAccount";
 import {
   getPaymentCapability,
   type DeferredQuote,
@@ -127,8 +128,10 @@ export const initiateSubscription = async ({
     await refuseGuestWithPaidSubscription(profileId, userEmail);
   }
 
-  const { processor, stripeAccountId, currency } =
-    await resolveProfilePaymentContext(profileId, "recurring");
+  const { processor, accountId, currency } = await resolveProfilePaymentContext(
+    profileId,
+    "recurring"
+  );
 
   const { setupIntentId } = await getPaymentCapability(
     processor,
@@ -137,13 +140,13 @@ export const initiateSubscription = async ({
     readerId,
     tierId,
     profileId,
-    accountId: stripeAccountId,
+    accountId,
     amount: resolvedAmount,
     currency,
     userEmail,
     userId,
   });
-  return { setupIntentId, stripeAccountId };
+  return { setupIntentId, stripeAccountId: accountId };
 };
 
 export const initiateOnlineSubscription = async ({
@@ -182,7 +185,7 @@ export const initiateOnlineSubscription = async ({
     amount
   );
 
-  const [{ processor, stripeAccountId, currency }, existingSubscription] =
+  const [{ processor, accountId, currency }, existingSubscription] =
     await Promise.all([
       resolveProfilePaymentContext(profileId, "recurring"),
       userId
@@ -216,7 +219,7 @@ export const initiateOnlineSubscription = async ({
         interval: tier.interval,
         replacesSubscription: !!oldStripeSubscriptionKey,
         currency,
-        stripeAccountId,
+        stripeAccountId: accountId,
         requiresShipping,
       },
     };
@@ -228,7 +231,7 @@ export const initiateOnlineSubscription = async ({
   ).createOnlineSubscriptionSetup({
     tierId,
     profileId,
-    accountId: stripeAccountId,
+    accountId,
     amount: resolvedAmount,
     currency,
     userEmail,
@@ -244,7 +247,7 @@ export const initiateOnlineSubscription = async ({
 
   return {
     clientSecret,
-    stripeAccountId,
+    stripeAccountId: accountId,
     setupIntentId,
     requiresShipping,
   };
@@ -282,19 +285,18 @@ export const switchSubscriptionTier = async (
     });
   }
 
-  const { processor, stripeAccountId, currency } =
-    await resolveProfilePaymentContext(
-      profileId,
-      "recurring",
-      subscription.stripeAccountId ?? undefined
-    );
+  const { processor, accountId, currency } = await resolveProfilePaymentContext(
+    profileId,
+    "recurring",
+    subscription.stripeAccountId ?? undefined
+  );
 
   const { nextBillingDate } = await getPaymentCapability(
     processor,
     "recurring"
   ).updateSubscriptionTier({
     subscriptionKey: subscription.stripeSubscriptionKey,
-    accountId: stripeAccountId,
+    accountId,
     tier,
     amount: resolvedAmount,
     currency,
@@ -309,7 +311,7 @@ export const switchSubscriptionTier = async (
     tierId: tier.id,
     amount: resolvedAmount,
     paymentProcessorKey: subscription.stripeSubscriptionKey,
-    stripeAccountId,
+    stripeAccountId: accountId,
     platformCut: Math.round((resolvedAmount * platformPercent) / 100),
     shippingAddress: subscription.shippingAddress as object | null,
     nextBillingDate: nextBillingDate ?? subscription.nextBillingDate,
@@ -340,7 +342,7 @@ export const initiateSubscriptionPaymentMethodUpdate = async (
     });
   }
 
-  const { processor, stripeAccountId } = await resolveProfilePaymentContext(
+  const { processor, accountId } = await resolveProfilePaymentContext(
     subscription.profileSubscriptionTier.profileId,
     "recurring",
     subscription.stripeAccountId ?? undefined
@@ -351,10 +353,10 @@ export const initiateSubscriptionPaymentMethodUpdate = async (
     "recurring"
   ).createSubscriptionPaymentMethodSetup({
     subscriptionKey: subscription.stripeSubscriptionKey,
-    accountId: stripeAccountId,
+    accountId,
   });
 
-  return { clientSecret, stripeAccountId };
+  return { clientSecret, stripeAccountId: accountId };
 };
 
 type CancellableSubscription = Prisma.ProfileUserSubscriptionGetPayload<{

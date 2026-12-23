@@ -1,9 +1,8 @@
 import { css } from "@emotion/css";
 import { useQuery } from "@tanstack/react-query";
-import { queryUserStripeStatus } from "queries";
+import { queryArtist } from "queries";
 import React from "react";
 import { canSupportArtist } from "utils/artist";
-import useArtistQuery from "utils/useArtistQuery";
 
 import FollowArtist from "./FollowArtist";
 import SupportArtistButton from "./SupportArtistButton";
@@ -15,13 +14,15 @@ const SupportArtistPopUp: React.FC<{
   >;
   prefaceText?: string;
 }> = ({ artist, prefaceText }) => {
-  const { data: artistData } = useArtistQuery();
-
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(artist.userId)
+  const { data: artistData } = useQuery(
+    queryArtist({ artistSlug: `${artist.id}` })
   );
 
-  if (!canSupportArtist(artistData ?? artist, stripeAccountStatus)) {
+  if (!artistData) {
+    return null;
+  }
+
+  if (!canSupportArtist(artistData)) {
     return (
       <div
         className={css`

@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "@storybook/test";
 import { delay, http, HttpResponse } from "msw";
 
-import { stripeStatusHandlers } from "../../../.storybook/handlers";
 import {
   paymentQuote,
   purchaseHandler,
@@ -68,7 +67,6 @@ const meta = {
     msw: {
       handlers: {
         auth: authAs(LISTENER),
-        stripe: stripeStatusHandlers({ chargesEnabled: true }),
         testOwns: http.get("*/v1/trackGroups/:slug/testOwns", () =>
           HttpResponse.json({ result: { exists: false } })
         ),
@@ -108,10 +106,8 @@ export const SingleTrack: Story = {
 
 /** The artist hasn't connected a payment account yet, so nothing is for sale */
 export const ArtistNotSetUp: Story = {
-  parameters: {
-    msw: {
-      handlers: { stripe: stripeStatusHandlers({ chargesEnabled: false }) },
-    },
+  args: {
+    trackGroup: { ...RELEASE, payments: { oneOff: false, recurring: false } },
   },
 };
 

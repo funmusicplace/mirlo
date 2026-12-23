@@ -4,7 +4,7 @@ import ArtistRouterLink from "components/Artist/ArtistButtons";
 import FollowArtist from "components/common/FollowArtist";
 import ScrollRail from "components/common/ScrollRail";
 import SupportArtistButton from "components/common/SupportArtistButton";
-import { queryPublicLabelTrackGroups, queryUserStripeStatus } from "queries";
+import { queryPublicLabelTrackGroups } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -137,9 +137,6 @@ const ReleaseArtistBlock: React.FC<{
 
   const { user } = useAuthContext();
   const isPaidSubscriber = useIsSubscribedToArtist(artist.id);
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(artist.userId)
-  );
   const { data: labelTrackGroups, isPending: isLoadingLabelReleases } =
     useQuery(
       queryPublicLabelTrackGroups(
@@ -160,8 +157,7 @@ const ReleaseArtistBlock: React.FC<{
 
   const isOwner = canUserEditArtist(user, artist, { allowAdmin: false });
   const showSupport =
-    !isOwner &&
-    (isPaidSubscriber || canSupportArtist(artist, stripeAccountStatus));
+    !isOwner && (isPaidSubscriber || canSupportArtist(artist));
   const avatarSrc = artist.avatar?.sizes?.[300];
   const avatar = avatarSrc && (
     <img

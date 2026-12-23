@@ -8,7 +8,8 @@ import { siteUserAuthenticated } from "../../../../../../auth/passport";
 import logger from "../../../../../../logger";
 import { AppError, HttpCode } from "../../../../../../utils/error";
 import {
-  findAccountId,
+  accountIdOf,
+  paymentAccountsSelect,
   setPaymentAccount,
 } from "../../../../../../utils/payments/paymentAccount";
 import stripe from "../../../../../../utils/stripe";
@@ -52,16 +53,17 @@ export default function () {
     assertLoggedIn(req);
     const loggedInUser = req.user;
 
-    if (Number(userId) !== Number(loggedInUser.id)) {
-      res.status(401).json({
-        error: "Invalid route",
-      });
-      return;
-    }
-
     try {
+      if (Number(userId) !== Number(loggedInUser.id)) {
+        throw new AppError({
+          httpCode: HttpCode.UNAUTHORIZED,
+          description: "Can only connect your own Stripe account",
+        });
+      }
+
       const user = await prisma.user.findUnique({
         where: { id: Number(userId) },
+        include: paymentAccountsSelect,
       });
       if (!user) {
         throw new AppError({
@@ -70,7 +72,7 @@ export default function () {
         });
       }
 
-      let accountId = await findAccountId(user.id, PaymentProcessorName.STRIPE);
+      let accountId = accountIdOf(user, PaymentProcessorName.STRIPE);
       const alreadyExisted = !!accountId;
 
       log.info(
@@ -105,13 +107,7 @@ export default function () {
 
       res.redirect(accountLink.url);
     } catch (e) {
-      if (e instanceof AppError) {
-        return next(e);
-      }
-      log.error(e);
-      res.json({
-        error: `Stripe Connect encountered a problem`,
-      });
+      next(e);
     }
   }
 
