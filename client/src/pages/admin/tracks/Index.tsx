@@ -1,5 +1,5 @@
 import { css } from "@emotion/css";
-import useAdminFilters from "components/Admin/useAdminFilters";
+import AdminFilters from "components/Admin/AdminFilters";
 import Button, { ButtonLink } from "components/common/Button";
 import Modal from "components/common/Modal";
 import Table from "components/common/Table";
@@ -45,11 +45,6 @@ export const Index: React.FC = () => {
     callback();
   }, [callback]);
 
-  const { Filters } = useAdminFilters({
-    onSubmitFilters: callback,
-    fields: ["title", "isPublished", "artistName", "allowMirloPromo"],
-  });
-
   React.useEffect(() => {
     if (trackId) {
       setOpenModal(true);
@@ -71,7 +66,9 @@ export const Index: React.FC = () => {
           {t("bulkTrackUpload")}
         </ButtonLink>
       </div>
-      <Filters />
+      <AdminFilters
+        fields={["title", "isPublished", "artistName", "allowMirloPromo"]}
+      />
       {results.length > 0 && (
         <Table>
           <thead>

@@ -1,5 +1,5 @@
 import AddUsersModal from "components/Admin/AddUsersModal";
-import useAdminFilters from "components/Admin/useAdminFilters";
+import AdminFilters from "components/Admin/AdminFilters";
 import Button, { ButtonLink } from "components/common/Button";
 import Table from "components/common/Table";
 import React from "react";
@@ -19,7 +19,7 @@ export const Index: React.FC = () => {
   const { page, PaginationComponent } = usePagination({ pageSize });
   const [searchParams] = useSearchParams();
 
-  const callback = async () => {
+  const callback = React.useCallback(async () => {
     const params =
       new URLSearchParams(searchParams.toString()) || new URLSearchParams();
 
@@ -33,16 +33,11 @@ export const Index: React.FC = () => {
       `admin/users?${params?.toString()}`
     );
     setResults(results);
-  };
+  }, [searchParams, page]);
 
   React.useEffect(() => {
     callback();
-  }, [page]);
-
-  const { Filters } = useAdminFilters({
-    onSubmitFilters: callback,
-    fields: ["name", "email"],
-  });
+  }, [callback]);
 
   return (
     <>
@@ -52,7 +47,7 @@ export const Index: React.FC = () => {
           {t("addUsers")}
         </Button>
       </div>
-      <Filters />
+      <AdminFilters fields={["name", "email"]} />
 
       {results.length > 0 && (
         <Table>

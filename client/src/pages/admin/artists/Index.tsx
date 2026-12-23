@@ -1,4 +1,4 @@
-import useAdminFilters from "components/Admin/useAdminFilters";
+import AdminFilters from "components/Admin/AdminFilters";
 import Table from "components/common/Table";
 import React from "react";
 import { FaCheck } from "react-icons/fa";
@@ -36,11 +36,6 @@ export const Index: React.FC = () => {
     setResults(results);
   }, [searchParams, page]);
 
-  const { Filters } = useAdminFilters({
-    onSubmitFilters: callback,
-    fields: ["name", "email", "acceptPayments"],
-  });
-
   React.useEffect(() => {
     callback();
   }, [callback]);
@@ -48,7 +43,7 @@ export const Index: React.FC = () => {
   return (
     <>
       <h2>Artists</h2>
-      <Filters />
+      <AdminFilters fields={["name", "email", "acceptPayments"]} />
       <h3>Total results: {total}</h3>
       {results.length > 0 && (
         <Table>
