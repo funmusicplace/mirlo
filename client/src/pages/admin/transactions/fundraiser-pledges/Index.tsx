@@ -1,4 +1,5 @@
 import { css } from "@emotion/css";
+import AdminFilters from "components/Admin/AdminFilters";
 import Money from "components/common/Money";
 import Pill from "components/common/Pill";
 import Table from "components/common/Table";
@@ -11,18 +12,11 @@ import {
   type FundraiserPledgesFilters,
 } from "queries/admin";
 
-import useAdminFilters from "components/Admin/useAdminFilters";
-
 const pageSize = 50;
 
 export default function Index() {
   const [searchParams] = useSearchParams();
   const { page, PaginationComponent } = usePagination({ pageSize });
-
-  const { Filters } = useAdminFilters({
-    onSubmitFilters: () => Promise.resolve(),
-    fields: ["search", "pledgeStatus"],
-  });
 
   // Convert searchParams to filters for the API
   const filters: Record<string, any> = {};
@@ -48,7 +42,7 @@ export default function Index() {
         flex-grow: 1;
       `}
     >
-      <Filters />
+      <AdminFilters fields={["search", "pledgeStatus"]} />
 
       <h3>Total Pledges: {total}</h3>
 

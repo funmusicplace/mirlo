@@ -1,5 +1,5 @@
 import { css } from "@emotion/css";
-import useAdminFilters from "components/Admin/useAdminFilters";
+import AdminFilters from "components/Admin/AdminFilters";
 import Money from "components/common/Money";
 import Table from "components/common/Table";
 import React from "react";
@@ -37,11 +37,6 @@ export const Index: React.FC = () => {
     setResults(results);
   }, [searchParams, page]);
 
-  const { Filters } = useAdminFilters({
-    onSubmitFilters: callback,
-    fields: ["datePurchased", "pricePaid"],
-  });
-
   React.useEffect(() => {
     callback();
   }, [callback]);
@@ -62,7 +57,7 @@ export const Index: React.FC = () => {
       `}
     >
       <h2>Purchases</h2>
-      <Filters />
+      <AdminFilters fields={["datePurchased", "pricePaid"]} />
 
       <h3>Totals</h3>
       <Table

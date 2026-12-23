@@ -1,4 +1,4 @@
-import useAdminFilters from "components/Admin/useAdminFilters";
+import AdminFilters from "components/Admin/AdminFilters";
 import Button from "components/common/Button";
 import Table from "components/common/Table";
 import React from "react";
@@ -36,11 +36,6 @@ export const Index: React.FC = () => {
     setTotal(totalReuslts);
   }, [searchParams, page]);
 
-  const { Filters } = useAdminFilters({
-    onSubmitFilters: callback,
-    fields: ["title", "isPublished", "artistName"],
-  });
-
   React.useEffect(() => {
     callback();
   }, [callback]);
@@ -55,7 +50,7 @@ export const Index: React.FC = () => {
   return (
     <>
       <h2>TrackGroups</h2>
-      <Filters />
+      <AdminFilters fields={["title", "isPublished", "artistName"]} />
       <h3>Total results: {total}</h3>
 
       {results.length > 0 && (
