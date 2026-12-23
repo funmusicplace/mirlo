@@ -42,28 +42,25 @@ vi.mock("components/common/Purchase/PurchaseModal", () => ({
 
 import PurchaseCatalogueButton from "./PurchaseCatalogueButton";
 
-function makeArtist(overrides: Partial<{ user: { currency?: string } }> = {}) {
+function makeArtist(overrides: Partial<Artist> = {}) {
   return {
     id: 1,
     userId: 7,
     urlSlug: "test-artist",
     user: { currency: "usd" },
+    payments: { oneOff: true, recurring: true },
     ...overrides,
   } as Artist;
 }
 
 function mockCataloguePriceFetch(
   price: number | null,
-  { releaseCount = 3, chargesEnabled = true } = {}
+  { releaseCount = 3 } = {}
 ) {
   mockJsonFetch([
     {
       matcher: "/purchaseCatalogue",
       body: { result: { price, releaseCount } },
-    },
-    {
-      matcher: "/stripe/checkAccountStatus",
-      body: { result: { chargesEnabled } },
     },
   ]);
 }
@@ -88,7 +85,7 @@ function renderButton(artist = makeArtist()) {
 
 async function waitForQueriesToSettle(queryClient: QueryClient) {
   await waitFor(() => {
-    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(queryClient.isFetching()).toBe(0);
   });
 }
@@ -116,8 +113,10 @@ describe("PurchaseCatalogueButton", () => {
   });
 
   test("renders nothing when the artist can't receive payments", async () => {
-    mockCataloguePriceFetch(1500, { chargesEnabled: false });
-    const { container, queryClient } = renderButton();
+    mockCataloguePriceFetch(1500);
+    const { container, queryClient } = renderButton(
+      makeArtist({ payments: { oneOff: false, recurring: false } })
+    );
     await waitForQueriesToSettle(queryClient);
     expect(container).toBeEmptyDOMElement();
   });

@@ -4,6 +4,7 @@ import { NextFunction, Request, Response } from "express";
 import { userLoggedInWithoutRedirect } from "../../../../auth/passport";
 import { processSingleTrackGroup } from "../../../../serializers/trackGroup";
 import { canUserEditProfile } from "../../../../utils/artist";
+import { payeePayments } from "../../../../utils/payments/payee";
 import { minimumPledge } from "../../../../utils/stripe/currency";
 import {
   findTrackGroupIdForSlug,
@@ -74,6 +75,10 @@ export default function () {
       res.json({
         result: {
           ...result,
+          payments: payeePayments({
+            profile: trackGroup.profile,
+            releasePaymentToUser: trackGroup.paymentToUser,
+          }),
           ...(result.fundraiser
             ? {
                 fundraiser: {

@@ -10,7 +10,6 @@ import ArtistReleases from "pages/{artistId}/releases/Index";
 import React from "react";
 import { reactRouterParameters } from "storybook-addon-remix-react-router";
 
-import { stripeStatusHandlers } from "../../../.storybook/handlers";
 import { withArtistColors } from "../shared/AppFrame";
 import {
   RELEASES,
@@ -35,6 +34,7 @@ const PUBLISHED_RELEASES =
 
 /** The artist as the public API returns it, with the payout currency set */
 const ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...SHOWCASE_ARTIST_WITH_RELEASES,
   trackGroups: PUBLISHED_RELEASES,
   user: { id: SHOWCASE_ARTIST.userId, currency: "usd" },
@@ -42,6 +42,7 @@ const ARTIST: Artist = {
 };
 
 const RELEASE: TrackGroup = {
+  payments: { oneOff: true, recurring: true },
   ...published(RELEASES.tidal),
   // Single tracks sell for $1.50 and up
   tracks: RELEASES.tidal.tracks.map((track) => ({ ...track, minPrice: 150 })),
@@ -126,7 +127,6 @@ const meta = {
     msw: {
       handlers: {
         auth: authAs(LISTENER),
-        stripe: stripeStatusHandlers({ chargesEnabled: true }),
         public: publicHandlers(),
       },
     },

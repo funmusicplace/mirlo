@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { queryArtist, queryUserStripeStatus } from "queries";
+import { queryArtist } from "queries";
 import {
   QUERY_KEY_ARTISTS,
   queryKeyIncludes,
@@ -15,9 +15,6 @@ export const useArtistContext = () => {
   const { artistId } = useParams();
   const { data: artist, isLoading } = useQuery(
     queryArtist({ artistSlug: artistId ?? "" })
-  );
-  const { data: userStripeStatus } = useQuery(
-    queryUserStripeStatus(Number(artist?.userId))
   );
 
   // TODO: eventually remove the manual refresh() once everything is a mutation
@@ -35,7 +32,6 @@ export const useArtistContext = () => {
     state: {
       artist,
       isLoading,
-      userStripeStatus,
     },
     refresh,
   };

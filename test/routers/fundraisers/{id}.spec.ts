@@ -115,6 +115,29 @@ describe("fundraisers/{id}", () => {
     assert.equal(response.body.result.urlSlug, "a-van");
   });
 
+  it("says whether the artist's payee can take payments, without the account id", async () => {
+    const { artist, fundraiser } = await setUp();
+    const { user: label } = await createUser({
+      email: "label@example.com",
+      stripeAccountId: "acct_label",
+      canReceivePayments: true,
+    });
+    await prisma.profile.update({
+      where: { id: artist.id },
+      data: { paymentToUserId: label.id },
+    });
+
+    const response = await requestApp
+      .get(`fundraisers/${fundraiser.id}`)
+      .set("Accept", "application/json");
+
+    assert.deepEqual(response.body.result.artist.payments, {
+      oneOff: true,
+      recurring: true,
+    });
+    assert.doesNotMatch(JSON.stringify(response.body), /acct_/);
+  });
+
   it("lists the six latest pledges without saying who made them", async () => {
     const { fundraiser } = await setUp();
     for (let i = 0; i < 8; i++) {

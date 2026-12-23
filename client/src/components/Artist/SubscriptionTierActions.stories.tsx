@@ -23,6 +23,7 @@ import {
 import SubscriptionTierActions from "./SubscriptionTierActions";
 
 const ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...ARTIST_WITH_TIERS,
   user: { id: SHOWCASE_ARTIST.userId, currency: "usd" },
 };

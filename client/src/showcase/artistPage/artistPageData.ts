@@ -56,6 +56,7 @@ and I turn them off in May`,
 
 /** Tidal Hours with full credits, lyrics on two songs and a CC licence. */
 export const TIDAL_HOURS: TrackGroup = {
+  payments: { oneOff: true, recurring: true },
   ...RELEASES.tidal,
   publishedAt: RELEASES.tidal.releaseDate,
   artist: { ...RELEASES.tidal.artist!, user: FULL_ARTIST_USER },
@@ -399,6 +400,7 @@ export const banner = (file: string): NonNullable<Artist["background"]> => {
 
 /** Lumen Tide with every section of the artist page filled in. */
 export const FULL_ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...SHOWCASE_ARTIST_WITH_RELEASES,
   user: FULL_ARTIST_USER,
   // The shared fixture releases have no publishedAt, which hides the buy

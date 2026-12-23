@@ -12,6 +12,7 @@ import { pause, recordingViewport, scrollToElement } from "../shared/helpers";
 import { SHOWCASE_LABEL } from "./moneyFixtures";
 
 const ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...SHOWCASE_ARTIST_WITH_RELEASES,
   artistLabels: [SHOWCASE_LABEL],
   paymentToUserId: undefined,

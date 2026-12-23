@@ -22,6 +22,7 @@ import {
 
 // Three releases per row so the scaled-down page fills the preview pane.
 const ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...FULL_ARTIST,
   properties: { ...FULL_ARTIST.properties, releasesPerRow: 3 },
 };

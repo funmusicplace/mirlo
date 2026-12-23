@@ -1,3 +1,10 @@
+import {
+  accountIdOf,
+  WithPaymentAccounts,
+  WithPaymentFlags,
+} from "./paymentAccount";
+import { getPaymentProcessors } from "./PaymentProcessor";
+
 /**
  * Resolves which user is the payee for an artist's money and payment
  * notifications: a release-level `paymentToUser` wins, then the artist's
@@ -27,4 +34,49 @@ export const resolvePayee = <User, ProfilePayee = never, ReleasePayee = never>({
 }): User | ProfilePayee | ReleasePayee => {
   const payee = (profile ?? artist)!;
   return releasePaymentToUser ?? payee.paymentToUser ?? payee.user;
+};
+
+type Payees<User> = {
+  profile: { user: User; paymentToUser?: User | null };
+  releasePaymentToUser?: User | null;
+};
+
+export type PaymentPurpose = "oneOff" | "recurring" | "terminal";
+
+const processorsFor = (purpose: PaymentPurpose) =>
+  getPaymentProcessors()
+    .filter((processor) => purpose === "oneOff" || processor[purpose])
+    .map((processor) => processor.name);
+
+export const payeeAccount = (
+  payees: Payees<WithPaymentAccounts>,
+  purpose: PaymentPurpose
+) => {
+  const payee = resolvePayee(payees);
+  for (const processor of processorsFor(purpose)) {
+    const accountId = accountIdOf(payee, processor);
+    if (accountId) {
+      return { processor, accountId };
+    }
+  }
+  return null;
+};
+
+export type PayeePayments = { oneOff: boolean; recurring: boolean };
+
+const canReceive = (payee: WithPaymentFlags, purpose: PaymentPurpose) =>
+  processorsFor(purpose).some((processor) =>
+    payee?.paymentAccounts?.some(
+      (account) => account.processor === processor && account.canReceivePayments
+    )
+  );
+
+export const payeePayments = (
+  payees: Payees<WithPaymentFlags>
+): PayeePayments => {
+  const payee = resolvePayee(payees);
+  return {
+    oneOff: canReceive(payee, "oneOff"),
+    recurring: canReceive(payee, "recurring"),
+  };
 };

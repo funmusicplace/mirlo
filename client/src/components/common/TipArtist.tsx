@@ -1,7 +1,7 @@
 import { css } from "@emotion/css";
 import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
-import { queryArtist, queryUserStripeStatus } from "queries";
+import { queryArtist } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaDonate } from "react-icons/fa";
@@ -40,9 +40,6 @@ const TipArtist: React.FC<{
 }> = ({ artistId, label }) => {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
   const { data: artist } = useQuery(queryArtist({ artistSlug: `${artistId}` }));
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(artist?.userId ?? 0)
-  );
 
   const [isTipPopUpOpen, setIsTipPopUpOpen] = React.useState(false);
 
@@ -50,7 +47,7 @@ const TipArtist: React.FC<{
     setIsTipPopUpOpen(true);
   }, []);
 
-  if (!artist || !canReceiveTips(artist, stripeAccountStatus)) {
+  if (!artist || !canReceiveTips(artist)) {
     return null;
   }
 

@@ -20,12 +20,8 @@ import generateSlug from "./generateSlug";
 import { getClient } from "./getClient";
 import { convertURLArrayToSizes, storedImageVariantUrl } from "./images";
 import { deleteMerch, merchImagesInclude, publicMerchArgs } from "./merch";
-import { resolvePayee } from "./payments/payee";
-import {
-  payeeAccount,
-  payeeInclude,
-  paymentAccountsSelect,
-} from "./payments/paymentAccount";
+import { payeeAccount, resolvePayee } from "./payments/payee";
+import { payeeInclude, paymentFlagsSelect } from "./payments/paymentAccount";
 import { clearImageSlot } from "./pendingImage";
 import { postImagesForContent } from "./postContent";
 import { trackGroupArtistsInclude } from "./releaseArtists";
@@ -871,11 +867,11 @@ export const singleInclude = (queryOptions?: {
         postSubscriptionTiers: true,
       },
     },
-    paymentToUser: { select: paymentAccountsSelect },
+    paymentToUser: { select: paymentFlagsSelect },
     user: {
       select: {
         currency: true,
-        ...paymentAccountsSelect,
+        ...paymentFlagsSelect,
         artistLabels: {
           where: {
             isLabelApproved: true,
