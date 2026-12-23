@@ -18,6 +18,8 @@ describe("merch buy currency", () => {
       password: artistPassword,
       emailConfirmationToken: null,
       name: "Euro Buy Merch Artist",
+      stripeAccountId: "acct_test_123",
+      canReceivePayments: true,
       currency: "eur",
     })
       .then((result: any) => {
@@ -48,16 +50,6 @@ describe("merch buy currency", () => {
           costExtraUnit: 100,
         });
       });
-  });
-
-  beforeEach(() => {
-    cy.intercept("GET", "**/v1/users/*/stripe/checkAccountStatus", {
-      result: {
-        chargesEnabled: true,
-        stripeAccountId: "acct_test",
-        detailsSubmitted: true,
-      },
-    }).as("stripeStatus");
   });
 
   it("opens the buy modal and displays shipping cost without crashing", () => {
