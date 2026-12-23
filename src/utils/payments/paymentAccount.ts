@@ -35,6 +35,13 @@ export type WithPaymentAccounts =
   | null
   | undefined;
 
+export const processorFromParam = (
+  param: string | undefined
+): PaymentProcessorName | undefined =>
+  Object.values(PaymentProcessorName).find(
+    (name) => name === param?.toUpperCase()
+  );
+
 export const accountIdOf = (
   user: WithPaymentAccounts,
   processor: PaymentProcessorName

@@ -53,7 +53,10 @@ const ResetStripeAccountModal: React.FC<{
     setError(null);
     setIsSendingCode(true);
     try {
-      await api.post(`manage/users/${userId}/stripe/resetCode`, {});
+      await api.post(
+        `manage/users/${userId}/paymentAccounts/stripe/resetCode`,
+        {}
+      );
       setCodeSent(true);
       snackbar(t("stripeResetCodeSent", { email: userEmail }), {
         type: "success",
@@ -71,7 +74,7 @@ const ResetStripeAccountModal: React.FC<{
       setError(null);
       setIsSubmitting(true);
       try {
-        await api.post(`manage/users/${userId}/stripe/reset`, {
+        await api.post(`manage/users/${userId}/paymentAccounts/stripe/reset`, {
           password,
           code,
         });
