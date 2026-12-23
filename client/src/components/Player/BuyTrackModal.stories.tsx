@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { fn, userEvent, within } from "@storybook/test";
 import { delay, http, HttpResponse } from "msw";
 
-import { stripeStatusHandlers } from "../../../.storybook/handlers";
 import { RELEASES } from "../../showcase/shared/fixtures";
 import { authAs } from "../../showcase/shared/helpers";
 
@@ -28,7 +27,6 @@ const meta = {
     msw: {
       handlers: {
         auth: authAs(null),
-        stripe: stripeStatusHandlers({ chargesEnabled: true }),
         release: ["*/v1/trackGroups/:id/", "*/v1/trackGroups/:id"].map((path) =>
           http.get(path, () => HttpResponse.json({ result: RELEASE }))
         ),

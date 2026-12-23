@@ -3,7 +3,7 @@ import { ArtistButton } from "components/Artist/ArtistButtons";
 import { moneyDisplay } from "components/common/Money";
 import PurchaseModal from "components/common/Purchase/PurchaseModal";
 import { usePurchase } from "components/common/Purchase/usePurchase";
-import { queryCataloguePrice, queryUserStripeStatus } from "queries";
+import { queryCataloguePrice } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -16,9 +16,6 @@ const PurchaseCatalogueButton: React.FC<{ artist: Artist }> = ({ artist }) => {
   const navigate = useNavigate();
   const { checkout, isLoading, startPurchase, reset } = usePurchase();
   const { data } = useQuery(queryCataloguePrice({ artistId: artist.id }));
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(artist.userId)
-  );
   const floorPrice = data?.price ?? 0;
   const releaseCount = data?.releaseCount ?? 0;
 
@@ -33,7 +30,7 @@ const PurchaseCatalogueButton: React.FC<{ artist: Artist }> = ({ artist }) => {
     !artist.user ||
     !floorPrice ||
     releaseCount < MIN_CATALOGUE_RELEASES ||
-    !stripeAccountStatus?.chargesEnabled ||
+    !artist.payments?.oneOff ||
     artist.purchaseEntireCatalogEnabled === false
   ) {
     return null;

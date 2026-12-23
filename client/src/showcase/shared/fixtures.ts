@@ -39,6 +39,7 @@ export const COVERS = {
 };
 
 export const SHOWCASE_ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...ARTIST_EXAMPLE,
   id: 7,
   userId: 1,
@@ -111,6 +112,7 @@ const release = (
   overrides: Partial<TrackGroup> = {}
 ): TrackGroup => ({
   ...TRACK_GROUP_EXAMPLE,
+  payments: { oneOff: true, recurring: true },
   id,
   artistId: SHOWCASE_ARTIST.id,
   title,
@@ -154,6 +156,7 @@ export const RELEASES = {
 };
 
 export const SHOWCASE_ARTIST_WITH_RELEASES: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...SHOWCASE_ARTIST,
   trackGroups: Object.values(RELEASES),
 };

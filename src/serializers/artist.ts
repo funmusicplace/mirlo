@@ -12,11 +12,10 @@ import {
 import { apActorUrl } from "../activityPub/utils";
 import { addSizesToStoredImage } from "../utils/artist";
 import { storedImageVariantUrl } from "../utils/images";
+import { payeeAccount } from "../utils/payments/payee";
 import {
-  payeeAccount,
-  PayeePayments,
-  payeePaymentsField,
   WithPaymentAccounts,
+  WithPaymentFlags,
   withoutPaymentAccounts,
 } from "../utils/payments/paymentAccount";
 import { ContentImage } from "../utils/postContent";
@@ -57,9 +56,9 @@ export interface LocalProfile extends Profile {
     images?: { image: Image }[];
     releases?: { trackGroup: { cover?: Image | null } }[];
   })[];
-  paymentToUser?: WithPaymentAccounts;
+  paymentToUser?: WithPaymentFlags;
   user?:
-    | (NonNullable<WithPaymentAccounts> & {
+    | (NonNullable<WithPaymentFlags> & {
         currency?: string | null;
         artistLabels?: {
           artist: Profile & {
@@ -80,7 +79,6 @@ export interface LocalProfile extends Profile {
 type SerializedProfileExtras<T> = Serialized<T> & {
   apActorUrl?: string;
   capabilities?: ProfileCapability[];
-  payments?: PayeePayments;
 };
 
 export const serializeProfile = <T extends LocalProfile>(
@@ -94,7 +92,6 @@ export const serializeProfile = <T extends LocalProfile>(
     ...("type" in profile
       ? { capabilities: capabilitiesForProfileType(profile.type) }
       : {}),
-    ...payeePaymentsField(profile),
     paymentToUser: withoutPaymentAccounts(profile.paymentToUser),
     artistLabels: profile.artistLabels?.map((al) =>
       serializeArtistLabel(
@@ -170,7 +167,12 @@ export const serializeProfile = <T extends LocalProfile>(
 export const canimusArtistUrl = (artist: { urlSlug: string }) =>
   new URL(artist.urlSlug, String(process.env.API_DOMAIN)).href;
 
-const canimusSupportsPayment = (artist: LocalProfile) =>
+type CanimusProfile = LocalProfile & {
+  user?: WithPaymentAccounts;
+  paymentToUser?: WithPaymentAccounts;
+};
+
+const canimusSupportsPayment = (artist: CanimusProfile) =>
   Boolean(
     payeeAccount(
       { profile: { user: artist.user, paymentToUser: artist.paymentToUser } },
@@ -180,7 +182,7 @@ const canimusSupportsPayment = (artist: LocalProfile) =>
 
 export const serializeSingleArtistTrackGroupIntoCanimus = (
   trackGroup: LocalTrackGroup,
-  artist: LocalProfile,
+  artist: CanimusProfile,
   instanceName: string
 ) =>
   serializeSingleTrackGroupIntoCanimus(
@@ -194,7 +196,7 @@ export const serializeSingleArtistTrackGroupIntoCanimus = (
   );
 
 export const serializeSingleArtistIntoCanimus = (
-  artist: LocalProfile,
+  artist: CanimusProfile,
   instanceName: string
 ) => {
   const artistUrl = canimusArtistUrl(artist);

@@ -25,7 +25,8 @@ import {
   findCheckoutMessages,
   findResolvedItems,
 } from "../payments/checkout";
-import { payeeAccount, payeeInclude } from "../payments/paymentAccount";
+import { payeeAccount } from "../payments/payee";
+import { payeeInclude } from "../payments/paymentAccount";
 import { ResolvedItem } from "../payments/purchase";
 import {
   calculateAppFee,
@@ -884,7 +885,11 @@ export const pledgeChargeInclude = {
   },
 } satisfies Prisma.FundraiserPledgeInclude;
 
-const pledgeAccountId = (pledge: Parameters<typeof chargePledgePayments>[0]) =>
+type ChargeablePledge = Prisma.FundraiserPledgeGetPayload<{
+  include: typeof pledgeChargeInclude;
+}>;
+
+const pledgeAccountId = (pledge: ChargeablePledge) =>
   pledge.stripeAccountId ??
   payeeAccount({ profile: pledge.fundraiser.profile }, "recurring")?.accountId;
 

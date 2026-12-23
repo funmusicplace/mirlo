@@ -1,11 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
-import LoadingBlocks from "components/Artist/LoadingBlocks";
 import Modal from "components/common/Modal";
 import { moneyDisplay } from "components/common/Money";
 import TipArtist from "components/common/TipArtist";
 import BackingThisProject from "components/TrackGroup/BackingThisProject";
-import { queryUserStripeStatus, useInvalidateFundraisers } from "queries";
+import { useInvalidateFundraisers } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -26,9 +24,6 @@ const FundraiserSupport: React.FC<{ fundraiser: PublicFundraiser }> = ({
     searchParams.get("redirect_status") === "succeeded"
   );
   const { artist } = fundraiser;
-  const { data: stripeAccountStatus, isPending } = useQuery(
-    queryUserStripeStatus(artist.paymentToUserId ?? artist.userId)
-  );
 
   const onPledged = React.useCallback(() => {
     setIsPledging(false);
@@ -77,11 +72,7 @@ const FundraiserSupport: React.FC<{ fundraiser: PublicFundraiser }> = ({
     );
   }
 
-  if (isPending) {
-    return <LoadingBlocks height="3rem" margin="1rem" />;
-  }
-
-  if (!stripeAccountStatus?.chargesEnabled) {
+  if (!artist.payments?.recurring) {
     return <p>{t("artistNotSetUp", { artistName: artist.name })}</p>;
   }
 

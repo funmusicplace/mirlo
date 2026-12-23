@@ -208,6 +208,7 @@ export const PUBLIC_POSTS: Post[] = [
 const BANNER = SHOWCASE_ARTIST.background!;
 
 export const ARTIST_WITH_TIERS: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...SHOWCASE_ARTIST,
   // The page background reads the 2500px size
   background: {

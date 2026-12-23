@@ -12,6 +12,7 @@ import { SHOWCASE_ARTIST } from "../../showcase/shared/fixtures";
 import PurchaseCatalogueButton from "./PurchaseCatalogueButton";
 
 const ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...SHOWCASE_ARTIST,
   user: { id: SHOWCASE_ARTIST.userId, currency: "usd" },
   purchaseEntireCatalogEnabled: true,

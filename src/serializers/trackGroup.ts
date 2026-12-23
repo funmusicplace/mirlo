@@ -10,8 +10,7 @@ import {
 
 import { addSizesToStoredImage } from "../utils/artist";
 import {
-  payeePaymentsField,
-  WithPaymentAccounts,
+  WithPaymentFlags,
   withoutPaymentAccounts,
 } from "../utils/payments/paymentAccount";
 import { storedImageVariantUrl } from "../utils/images";
@@ -37,8 +36,8 @@ import {
 
 type TrackGroupOwner = Partial<Profile> & {
   avatar?: Image | null;
-  user?: (WithPaymentAccounts & { currency?: string | null }) | null;
-  paymentToUser?: WithPaymentAccounts;
+  user?: (WithPaymentFlags & { currency?: string | null }) | null;
+  paymentToUser?: WithPaymentFlags;
   [key: string]: unknown;
 };
 
@@ -55,7 +54,7 @@ export type TrackGroupInput = TrackGroup & {
   cover?: Image | null;
   artist?: TrackGroupOwner;
   profile: TrackGroupOwner & { name: string; urlSlug: string };
-  paymentToUser?: (WithPaymentAccounts & { currency?: string | null }) | null;
+  paymentToUser?: (WithPaymentFlags & { currency?: string | null }) | null;
   merch?: (Merch & { images: MerchImage[] })[];
   tracks?: (Omit<Track, "metadata"> & {
     image?: Image | null;
@@ -125,7 +124,6 @@ export const processSingleTrackGroup = <T extends TrackGroupInput>(
   );
   return {
     ...rest,
-    ...payeePaymentsField(owner, tg.paymentToUser),
     paymentToUser: withoutPaymentAccounts(tg.paymentToUser),
     artistId: profileId ?? owner?.id,
     trackGroupArtists: serializeTrackGroupArtists(tg.trackGroupArtists),

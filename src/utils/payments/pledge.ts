@@ -65,8 +65,10 @@ export const initiateFundraiserPledge = async ({
     });
   }
 
-  const { processor, stripeAccountId, currency } =
-    await resolveProfilePaymentContext(profileId, "recurring");
+  const { processor, accountId, currency } = await resolveProfilePaymentContext(
+    profileId,
+    "recurring"
+  );
 
   const { priceNumber } = determinePrice(
     price,
@@ -78,7 +80,7 @@ export const initiateFundraiserPledge = async ({
       deferred: {
         mode: "setup",
         currency,
-        stripeAccountId,
+        stripeAccountId: accountId,
         requiresShipping: false,
       },
     };
@@ -97,7 +99,7 @@ export const initiateFundraiserPledge = async ({
   ).createOnlinePledgeSetup({
     fundraiserId,
     profileId,
-    accountId: stripeAccountId,
+    accountId,
     amount: priceNumber,
     currency,
     userEmail,
@@ -106,5 +108,5 @@ export const initiateFundraiserPledge = async ({
     checkoutId,
   });
 
-  return { clientSecret, stripeAccountId, setupIntentId };
+  return { clientSecret, stripeAccountId: accountId, setupIntentId };
 };

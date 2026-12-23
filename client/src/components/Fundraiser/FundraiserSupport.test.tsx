@@ -4,12 +4,11 @@ import React from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const { auth, stripeStatus } = vi.hoisted(() => ({
+const { auth } = vi.hoisted(() => ({
   auth: {
     user: undefined as unknown,
     refreshLoggedInUser: vi.fn(),
   },
-  stripeStatus: { data: { chargesEnabled: true }, isPending: false },
 }));
 
 vi.mock("react-i18next", () => ({
@@ -18,9 +17,7 @@ vi.mock("react-i18next", () => ({
       opts?.amount ? `${key} ${opts.amount}` : key,
   }),
 }));
-vi.mock("@tanstack/react-query", () => ({ useQuery: () => stripeStatus }));
 vi.mock("queries", () => ({
-  queryUserStripeStatus: vi.fn(),
   useInvalidateFundraisers: () => vi.fn(),
 }));
 vi.mock("state/AuthContext", () => ({ useAuthContext: () => auth }));
@@ -78,6 +75,7 @@ const FUNDRAISER = {
     userId: 9,
     defaultPlatformFee: 10,
     user: { currency: "usd" },
+    payments: { oneOff: true, recurring: true },
   },
 } as unknown as PublicFundraiser;
 
@@ -95,7 +93,6 @@ describe("FundraiserSupport", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     auth.user = undefined;
-    stripeStatus.data = { chargesEnabled: true };
   });
 
   test("opens the pledge form, with what's left to raise", async () => {
@@ -157,8 +154,13 @@ describe("FundraiserSupport", () => {
     expect(screen.getByText("ended")).toBeInTheDocument();
     unmount();
 
-    stripeStatus.data = { chargesEnabled: false };
-    renderSupport();
+    renderSupport({
+      ...FUNDRAISER,
+      artist: {
+        ...FUNDRAISER.artist,
+        payments: { oneOff: false, recurring: false },
+      },
+    });
     expect(screen.getByText("artistNotSetUp")).toBeInTheDocument();
   });
 });

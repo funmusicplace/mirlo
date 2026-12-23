@@ -53,6 +53,7 @@ const tier = (
 
 /** Lumen Tide as the public API returns it, with tiers and payouts set up */
 export const OPEN_WEB_ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...SHOWCASE_ARTIST_WITH_RELEASES,
   user: { id: SHOWCASE_ARTIST.userId, currency: "usd" },
   activityPub: true,

@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { ARTIST_EXAMPLE } from "../../../../test/mocks";
 
 export const ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...ARTIST_EXAMPLE,
   name: "The Tidal Hours",
   urlSlug: "tidal-hours",
@@ -128,6 +129,7 @@ export const PUBLIC_VINYL: PublicFundraiser = {
     urlSlug: ARTIST.urlSlug,
     userId: ARTIST.userId,
     defaultPlatformFee: 10,
+    payments: ARTIST.payments,
     avatar: {
       url: "/showcase/avatar.svg",
       sizes: { 60: "/showcase/avatar.svg" },

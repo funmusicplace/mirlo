@@ -19,10 +19,6 @@ vi.mock("@tanstack/react-query", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();
   return {
     ...actual,
-    useQuery: () => ({
-      data: { chargesEnabled: true },
-      isPending: false,
-    }),
     useQueryClient: () => ({ invalidateQueries: vi.fn() }),
   };
 });
@@ -94,6 +90,7 @@ function makeArtist(subscriptionTiers: any[]) {
   return {
     id: 10,
     userId: 99,
+    payments: { oneOff: true, recurring: true },
     name: "Test Artist",
     subscriptionTiers,
     properties: {},
