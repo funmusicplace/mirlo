@@ -17,10 +17,14 @@ export default function () {
       skip: skipQuery,
       take,
       lastSubscription,
+      email,
+      artistName,
     } = req.query as {
       skip: string;
       take: string;
       lastSubscription: string;
+      email?: string;
+      artistName?: string;
     };
 
     try {
@@ -40,6 +44,15 @@ export default function () {
             dateRange.lt
           );
         }
+      }
+
+      if (email && typeof email === "string") {
+        where.user = { email: { contains: email, mode: "insensitive" } };
+      }
+      if (artistName && typeof artistName === "string") {
+        where.profileSubscriptionTier = {
+          profile: { name: { contains: artistName, mode: "insensitive" } },
+        };
       }
 
       const itemCount = await prisma.profileUserSubscription.count({ where });
@@ -80,6 +93,10 @@ export default function () {
 
   GET.apiDoc = {
     summary: "Returns all subscriptions",
+    parameters: [
+      { in: "query", name: "email", type: "string", required: false },
+      { in: "query", name: "artistName", type: "string", required: false },
+    ],
     responses: {
       200: {
         description: "A list of subscriptions",

@@ -21,6 +21,7 @@ const AdminFilters: React.FC<{
     | "allowMirloPromo"
     | "search"
     | "pledgeStatus"
+    | "type"
   )[];
 }> = ({ fields }) => {
   const { t } = useTranslation("translation", { keyPrefix: "admin" });
@@ -73,6 +74,16 @@ const AdminFilters: React.FC<{
             >
               <option value="">All</option>
               <option value="true">Can accept payments</option>
+            </SelectEl>
+          </FormComponent>
+        )}
+        {fields.includes("type") && (
+          <FormComponent>
+            <label htmlFor="admin-filter-type">{t("profileType")}</label>
+            <SelectEl id="admin-filter-type" {...register("type")}>
+              <option value="">{t("allProfileTypes")}</option>
+              <option value="ARTIST">{t("profileTypeArtist")}</option>
+              <option value="LABEL">{t("profileTypeLabel")}</option>
             </SelectEl>
           </FormComponent>
         )}
