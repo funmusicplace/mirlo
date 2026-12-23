@@ -802,6 +802,7 @@ interface Merch {
   title: string;
   catalogNumber?: string;
   minPrice: number;
+  suggestedPrice?: number | null;
   currency: string;
   urlSlug: string | null;
   quantityRemaining: number;

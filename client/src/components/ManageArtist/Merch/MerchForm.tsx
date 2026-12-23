@@ -28,6 +28,7 @@ interface MerchFormData {
   title: string;
   description: string;
   minPrice: string;
+  suggestedPrice: string;
   quantityRemaining: number;
   catalogNumber: string;
   platformPercent: number;
@@ -46,6 +47,7 @@ const buildDefaultValues = (merch: Merch): MerchFormData =>
   ({
     ...merch,
     minPrice: `${merch?.minPrice !== undefined ? merch.minPrice / 100 : ""}`,
+    suggestedPrice: `${merch?.suggestedPrice != null ? merch.suggestedPrice / 100 : ""}`,
     itemTypeId: merch?.itemTypeId ? `${merch.itemTypeId}` : "",
   }) as unknown as MerchFormData;
 
@@ -92,6 +94,7 @@ const MerchForm: React.FC<{
           title: values.title,
           description: values.description,
           minPrice: toCentsOrNull(values.minPrice) ?? 0,
+          suggestedPrice: toCentsOrNull(values.suggestedPrice),
           quantityRemaining: toQuantityOrNull(values.quantityRemaining),
           catalogNumber: values.catalogNumber,
           externalUrl: values.externalUrl ?? null,
@@ -160,7 +163,7 @@ const MerchForm: React.FC<{
           />
         </FormComponent>
         <FormComponent>
-          <label htmlFor="input-price">{t("price")}</label>
+          <label htmlFor="input-price">{t("minimumPrice")}</label>
           <InputEl
             id="input-price"
             type="number"
@@ -169,6 +172,28 @@ const MerchForm: React.FC<{
             {...register("minPrice", { min: 0 })}
           />
           {errors.minPrice && <FormError>{t("priceZeroOrMore")}</FormError>}
+        </FormComponent>
+        <FormComponent>
+          <label htmlFor="input-suggested-price">{t("suggestedPrice")}</label>
+          <InputEl
+            id="input-suggested-price"
+            type="number"
+            step="0.01"
+            min={0}
+            aria-describedby="hint-suggested-price"
+            {...register("suggestedPrice", {
+              validate: (value, { minPrice }) =>
+                value === "" ||
+                Number(value) >= Number(minPrice || 0) ||
+                t("suggestedPriceAtLeastMinimum"),
+            })}
+          />
+          <small id="hint-suggested-price">
+            {t("suggestedPriceDescription")}
+          </small>
+          {errors.suggestedPrice && (
+            <FormError>{errors.suggestedPrice.message}</FormError>
+          )}
         </FormComponent>
 
         <FormComponent>

@@ -123,6 +123,34 @@ describe("BuyMerchItem", () => {
     );
   });
 
+  test("starts the price at the suggested price", async () => {
+    const { container } = renderComponent({
+      ...baseMerch,
+      suggestedPrice: 1500,
+    });
+    await submitForm(container);
+
+    expect(startPurchase).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [expect.objectContaining({ price: "1500" })],
+      })
+    );
+  });
+
+  test("starts the price at the minimum when the suggestion is lower", async () => {
+    const { container } = renderComponent({
+      ...baseMerch,
+      suggestedPrice: 500,
+    });
+    await submitForm(container);
+
+    expect(startPurchase).toHaveBeenCalledWith(
+      expect.objectContaining({
+        items: [expect.objectContaining({ price: "1000" })],
+      })
+    );
+  });
+
   test("uses the selected option's stock when buying merch", async () => {
     const { container } = renderComponent({
       ...baseMerch,

@@ -138,3 +138,46 @@ describe("MerchForm quantity", () => {
     expect(savedQuantity()).toBe(7);
   });
 });
+
+describe("MerchForm suggested price", () => {
+  beforeEach(() => {
+    mockPut.mockReset();
+    mockPut.mockResolvedValue({ result: {} });
+  });
+
+  const savedSuggestedPrice = () =>
+    (mockPut.mock.calls.at(-1)?.[1] as { suggestedPrice: number | null })
+      .suggestedPrice;
+
+  test("saves the suggested price in cents", async () => {
+    renderForm(makeMerch());
+
+    await userEvent.type(screen.getByLabelText("suggestedPrice"), "15");
+    await save();
+
+    await waitFor(() => expect(mockPut).toHaveBeenCalled());
+    expect(savedSuggestedPrice()).toBe(1500);
+  });
+
+  test("saves null when the suggested price is cleared", async () => {
+    renderForm(makeMerch({ suggestedPrice: 1500 }));
+
+    await userEvent.clear(screen.getByLabelText("suggestedPrice"));
+    await save();
+
+    await waitFor(() => expect(mockPut).toHaveBeenCalled());
+    expect(savedSuggestedPrice()).toBeNull();
+  });
+
+  test("won't save a suggested price below the minimum", async () => {
+    renderForm(makeMerch({ minPrice: 1000 }));
+
+    await userEvent.type(screen.getByLabelText("suggestedPrice"), "5");
+    await save();
+
+    expect(
+      await screen.findByText("suggestedPriceAtLeastMinimum")
+    ).toBeInTheDocument();
+    expect(mockPut).not.toHaveBeenCalled();
+  });
+});

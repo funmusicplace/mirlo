@@ -53,6 +53,9 @@ const getStockLimit = (
   return itemStock ?? undefined;
 };
 
+const getStartingPrice = (merch: Merch) =>
+  Math.max(merch.suggestedPrice ?? 0, merch.minPrice ?? 0) / 100;
+
 const BuyMerchItem: React.FC<{
   merch: Merch;
   artist: Artist;
@@ -69,10 +72,11 @@ const BuyMerchItem: React.FC<{
   const currency = artist.user?.currency;
 
   const minPrice = (merch?.minPrice ?? 0) / 100;
+  const startingPrice = getStartingPrice(merch);
 
   const methods = useForm<BuyMerchFormData>({
     defaultValues: {
-      chosenPrice: minPrice,
+      chosenPrice: startingPrice,
       quantity: 1,
       merchOptionIds: [],
     },

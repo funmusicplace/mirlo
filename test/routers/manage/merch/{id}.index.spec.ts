@@ -105,6 +105,45 @@ describe("manage/merch/{merchId}", () => {
       assert.equal(response.body.result.platformPercent, 12);
     });
 
+    it("should allow setting and clearing suggestedPrice", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const profile = await createProfile(user.id);
+      const merch = await createMerch(profile.id, {});
+
+      const setResponse = await requestApp
+        .put(`manage/merch/${merch.id}`)
+        .send({ minPrice: 1000, suggestedPrice: 1500 })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(setResponse.status, 200);
+      assert.equal(setResponse.body.result.minPrice, 1000);
+      assert.equal(setResponse.body.result.suggestedPrice, 1500);
+
+      const clearResponse = await requestApp
+        .put(`manage/merch/${merch.id}`)
+        .send({ suggestedPrice: null })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(clearResponse.status, 200);
+      assert.equal(clearResponse.body.result.suggestedPrice, null);
+    });
+
+    it("should reject a negative suggestedPrice", async () => {
+      const { user, accessToken } = await createUser({ email: "test@testcom" });
+      const profile = await createProfile(user.id);
+      const merch = await createMerch(profile.id, {});
+
+      const response = await requestApp
+        .put(`manage/merch/${merch.id}`)
+        .send({ suggestedPrice: -100 })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.status, 400);
+    });
+
     it("should reject linking a track group that does not belong to the user", async () => {
       const { user, accessToken } = await createUser({ email: "test@testcom" });
       const profile = await createProfile(user.id);
