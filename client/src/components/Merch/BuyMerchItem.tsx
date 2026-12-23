@@ -1,5 +1,4 @@
 import { css } from "@emotion/css";
-import { useQuery } from "@tanstack/react-query";
 import Box from "components/common/Box";
 import Button from "components/common/Button";
 import FormComponent from "components/common/FormComponent";
@@ -11,7 +10,6 @@ import { SelectEl } from "components/common/Select";
 import TextArea from "components/common/TextArea";
 import PaymentInputElement from "components/TrackGroup/PaymentInputElement";
 import useSubscriberDiscountPercent from "components/TrackGroup/useSubscriberDiscountPercent";
-import { queryUserStripeStatus } from "queries";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -62,10 +60,6 @@ const BuyMerchItem: React.FC<{
     keyPrefix: "merchDetails",
   });
 
-  const paymentUserId = artist.paymentToUserId ?? artist.userId;
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(paymentUserId)
-  );
   const currency = artist.user?.currency;
 
   const minPrice = (merch?.minPrice ?? 0) / 100;
@@ -140,7 +134,7 @@ const BuyMerchItem: React.FC<{
     [merch, artist.id, startPurchase, setError, t]
   );
 
-  if (!stripeAccountStatus?.chargesEnabled || merch.quantityRemaining === 0) {
+  if (!artist.payments?.oneOff || merch.quantityRemaining === 0) {
     return null;
   }
 

@@ -1,24 +1,27 @@
 import { Request, Response } from "express";
 
-import { getClient } from "../../../../../utils/getClient";
-
 export default function () {
   const operations = {
     GET: [GET],
   };
 
-  async function GET(req: Request, res: Response) {
-    try {
-      const client = await getClient();
-
-      res.redirect(`${client?.applicationUrl}/manage?stripeConnect=done`);
-    } catch (e) {
-      console.error(e);
-      res.json({
-        error: `Stripe Connect encountered a problem`,
-      });
-    }
+  function GET(req: Request, res: Response) {
+    const query = req.originalUrl.split("?")[1];
+    res.redirect(
+      `/v1/manage/users/${req.params.userId}/stripe/connectComplete${query ? `?${query}` : ""}`
+    );
   }
+
+  GET.apiDoc = {
+    summary: "Redirects to manage/users/{userId}/stripe/connectComplete",
+    deprecated: true,
+    parameters: [
+      { in: "path", name: "userId", required: true, type: "string" },
+    ],
+    responses: {
+      302: { description: "Redirect" },
+    },
+  };
 
   return operations;
 }

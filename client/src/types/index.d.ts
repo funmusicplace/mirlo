@@ -263,7 +263,10 @@ interface TrackGroupArtist {
   artist: { id: number; name: string; urlSlug: string } | null;
 }
 
+type PayeePayments = { oneOff: boolean; recurring: boolean };
+
 interface TrackGroup {
+  payments?: PayeePayments;
   title?: string;
   adminEnabled: boolean;
   hideFromSearch?: boolean;
@@ -484,6 +487,7 @@ interface Artist {
   activityPub: boolean;
   apActorUrl?: string;
   capabilities?: ProfileCapability[];
+  payments?: PayeePayments;
   federatedStreaming: boolean;
   allowDirectMessages?: boolean;
   notifyOnSubscriptionEnd?: boolean;
@@ -877,6 +881,7 @@ interface PublicFundraiser
     | "paymentToUserId"
     | "defaultPlatformFee"
     | "avatar"
+    | "payments"
   > & { user?: { currency?: string } };
 }
 

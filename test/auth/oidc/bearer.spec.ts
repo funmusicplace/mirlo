@@ -87,7 +87,7 @@ describe("oauth bearer tokens", () => {
     assert.ok(await prisma.user.findFirst({ where: { id: user.id } }));
 
     const connect = await request(API)
-      .get(`/v1/users/${user.id}/stripe/connect`)
+      .get(`/v1/manage/users/${user.id}/stripe/connect`)
       .set(headers);
     assert.equal(connect.status, 403);
   });

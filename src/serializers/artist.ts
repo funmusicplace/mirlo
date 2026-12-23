@@ -12,7 +12,12 @@ import {
 import { apActorUrl } from "../activityPub/utils";
 import { addSizesToStoredImage } from "../utils/artist";
 import { storedImageVariantUrl } from "../utils/images";
-import { resolvePayee } from "../utils/payments/payee";
+import { payeeAccount } from "../utils/payments/payee";
+import {
+  WithPaymentAccounts,
+  WithPaymentFlags,
+  withoutPaymentAccounts,
+} from "../utils/payments/paymentAccount";
 import { ContentImage } from "../utils/postContent";
 import {
   capabilitiesForProfileType,
@@ -51,25 +56,24 @@ export interface LocalProfile extends Profile {
     images?: { image: Image }[];
     releases?: { trackGroup: { cover?: Image | null } }[];
   })[];
-  paymentToUser?: {
-    stripeAccountId?: string | null;
-  } | null;
-  user?: {
-    stripeAccountId?: string | null;
-    currency?: string | null;
-    artistLabels?: {
-      artist: Profile & {
-        avatar?: Image | null;
-        background?: Image | null;
-        trackGroups?: (TrackGroup & {
-          trackGroupArtists: ReleaseArtistRow[];
-          cover?: Image | null;
-          tracks?: Track[];
-        })[];
-      };
-    }[];
-    [key: string]: unknown;
-  } | null;
+  paymentToUser?: WithPaymentFlags;
+  user?:
+    | (NonNullable<WithPaymentFlags> & {
+        currency?: string | null;
+        artistLabels?: {
+          artist: Profile & {
+            avatar?: Image | null;
+            background?: Image | null;
+            trackGroups?: (TrackGroup & {
+              trackGroupArtists: ReleaseArtistRow[];
+              cover?: Image | null;
+              tracks?: Track[];
+            })[];
+          };
+        }[];
+        [key: string]: unknown;
+      })
+    | null;
 }
 
 type SerializedProfileExtras<T> = Serialized<T> & {
@@ -88,6 +92,7 @@ export const serializeProfile = <T extends LocalProfile>(
     ...("type" in profile
       ? { capabilities: capabilitiesForProfileType(profile.type) }
       : {}),
+    paymentToUser: withoutPaymentAccounts(profile.paymentToUser),
     artistLabels: profile.artistLabels?.map((al) =>
       serializeArtistLabel(
         al as LocalArtistLabel,
@@ -127,7 +132,7 @@ export const serializeProfile = <T extends LocalProfile>(
     ),
     user: profile.user
       ? {
-          ...profile.user,
+          ...withoutPaymentAccounts(profile.user),
           artistLabels: profile.user.artistLabels?.map((al) => {
             const { artist: labelProfile, ...rest } = al;
             return {
@@ -162,16 +167,22 @@ export const serializeProfile = <T extends LocalProfile>(
 export const canimusArtistUrl = (artist: { urlSlug: string }) =>
   new URL(artist.urlSlug, String(process.env.API_DOMAIN)).href;
 
-const canimusSupportsPayment = (artist: LocalProfile) =>
+type CanimusProfile = LocalProfile & {
+  user?: WithPaymentAccounts;
+  paymentToUser?: WithPaymentAccounts;
+};
+
+const canimusSupportsPayment = (artist: CanimusProfile) =>
   Boolean(
-    resolvePayee({
-      profile: { user: artist.user, paymentToUser: artist.paymentToUser },
-    })?.stripeAccountId
+    payeeAccount(
+      { profile: { user: artist.user, paymentToUser: artist.paymentToUser } },
+      "oneOff"
+    )
   );
 
 export const serializeSingleArtistTrackGroupIntoCanimus = (
   trackGroup: LocalTrackGroup,
-  artist: LocalProfile,
+  artist: CanimusProfile,
   instanceName: string
 ) =>
   serializeSingleTrackGroupIntoCanimus(
@@ -185,7 +196,7 @@ export const serializeSingleArtistTrackGroupIntoCanimus = (
   );
 
 export const serializeSingleArtistIntoCanimus = (
-  artist: LocalProfile,
+  artist: CanimusProfile,
   instanceName: string
 ) => {
   const artistUrl = canimusArtistUrl(artist);

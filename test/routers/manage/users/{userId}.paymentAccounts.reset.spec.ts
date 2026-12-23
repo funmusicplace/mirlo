@@ -1,12 +1,17 @@
 import assert from "node:assert";
 
+import prisma from "@mirlo/prisma";
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import * as dotenv from "dotenv";
 dotenv.config();
 import { describe, it } from "mocha";
-import prisma from "@mirlo/prisma";
 
-import { clearTables, createUser } from "../../utils";
-import { requestApp } from "../utils";
+import {
+  findAccountId,
+  setPaymentAccount,
+} from "../../../../src/utils/payments/paymentAccount";
+import { clearTables, createUser } from "../../../utils";
+import { requestApp } from "../../utils";
 
 const seedCode = async (userId: number, code: string, offsetMs = 0) => {
   await prisma.user.update({
@@ -18,7 +23,7 @@ const seedCode = async (userId: number, code: string, offsetMs = 0) => {
   });
 };
 
-describe("users/{userId}/stripe/resetCode", () => {
+describe("manage/users/{userId}/paymentAccounts/{processor}/resetCode", () => {
   beforeEach(async () => {
     try {
       await clearTables();
@@ -34,7 +39,7 @@ describe("users/{userId}/stripe/resetCode", () => {
     });
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/resetCode`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/resetCode`)
       .send({})
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -67,7 +72,7 @@ describe("users/{userId}/stripe/resetCode", () => {
     });
 
     const response = await requestApp
-      .post(`users/${victim.id}/stripe/resetCode`)
+      .post(`manage/users/${victim.id}/paymentAccounts/stripe/resetCode`)
       .send({})
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -81,7 +86,7 @@ describe("users/{userId}/stripe/resetCode", () => {
   });
 });
 
-describe("users/{userId}/stripe/reset", () => {
+describe("manage/users/{userId}/paymentAccounts/{processor}/reset", () => {
   beforeEach(async () => {
     try {
       await clearTables();
@@ -97,29 +102,85 @@ describe("users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setPaymentAccount(
+      user.id,
+      PaymentProcessorName.STRIPE,
+      "acct_orphaned"
+    );
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 200);
-    assert.equal(response.body.result.stripeAccountId, null);
+    assert.equal(response.body.result.accountId, null);
 
     const refreshed = await prisma.user.findFirst({
       where: { id: user.id },
       omit: { userConfirmationCode: false },
     });
-    assert.equal(refreshed?.stripeAccountId, null);
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.STRIPE),
+      null
+    );
     // Code consumed on success so it can't be reused
     assert.equal(refreshed?.userConfirmationCode, null);
     assert.equal(refreshed?.userConfirmationCodeExpiration, null);
+  });
+
+  it("clears only the named processor's account", async () => {
+    const password = "test1234";
+    const { user, accessToken } = await createUser({
+      email: "two-processors@artist.com",
+      password,
+      emailConfirmationToken: null,
+    });
+    await setPaymentAccount(user.id, PaymentProcessorName.STRIPE, "acct_keep");
+    await setPaymentAccount(user.id, PaymentProcessorName.PAYPAL, "MERCHANT1");
+    await seedCode(user.id, "424242", 15 * 60 * 1000);
+
+    const response = await requestApp
+      .post(`manage/users/${user.id}/paymentAccounts/paypal/reset`)
+      .send({ password, code: "424242" })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.result.processor, PaymentProcessorName.PAYPAL);
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.PAYPAL),
+      null
+    );
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.STRIPE),
+      "acct_keep"
+    );
+  });
+
+  it("rejects an unknown processor without consuming the code", async () => {
+    const password = "test1234";
+    const { user, accessToken } = await createUser({
+      email: "unknown-processor@artist.com",
+      password,
+      emailConfirmationToken: null,
+    });
+    await seedCode(user.id, "424242", 15 * 60 * 1000);
+
+    const response = await requestApp
+      .post(`manage/users/${user.id}/paymentAccounts/venmo/reset`)
+      .send({ password, code: "424242" })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 404);
+    const refreshed = await prisma.user.findFirst({
+      where: { id: user.id },
+      omit: { userConfirmationCode: false },
+    });
+    assert.equal(refreshed?.userConfirmationCode, "424242");
   });
 
   it("accepts a code with spaces (matches the EmailVerification UI's display format)", async () => {
@@ -129,14 +190,15 @@ describe("users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setPaymentAccount(
+      user.id,
+      PaymentProcessorName.STRIPE,
+      "acct_orphaned"
+    );
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "42 42 42" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -151,14 +213,15 @@ describe("users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setPaymentAccount(
+      user.id,
+      PaymentProcessorName.STRIPE,
+      "acct_orphaned"
+    );
     await seedCode(user.id, "111111", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "999999" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -168,7 +231,10 @@ describe("users/{userId}/stripe/reset", () => {
       where: { id: user.id },
       omit: { userConfirmationCode: false },
     });
-    assert.equal(refreshed?.stripeAccountId, "acct_orphaned");
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.STRIPE),
+      "acct_orphaned"
+    );
     // Stored code preserved so the user can retry with the right one
     assert.equal(refreshed?.userConfirmationCode, "111111");
   });
@@ -180,23 +246,24 @@ describe("users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setPaymentAccount(
+      user.id,
+      PaymentProcessorName.STRIPE,
+      "acct_orphaned"
+    );
     await seedCode(user.id, "424242", -60 * 1000); // expired one minute ago
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 401);
-    const refreshed = await prisma.user.findFirst({
-      where: { id: user.id },
-    });
-    assert.equal(refreshed?.stripeAccountId, "acct_orphaned");
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.STRIPE),
+      "acct_orphaned"
+    );
   });
 
   it("rejects when no code has been requested", async () => {
@@ -206,13 +273,14 @@ describe("users/{userId}/stripe/reset", () => {
       password,
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setPaymentAccount(
+      user.id,
+      PaymentProcessorName.STRIPE,
+      "acct_orphaned"
+    );
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -230,7 +298,7 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -244,24 +312,24 @@ describe("users/{userId}/stripe/reset", () => {
       password: "correct-pw",
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { stripeAccountId: "acct_orphaned" },
-    });
+    await setPaymentAccount(
+      user.id,
+      PaymentProcessorName.STRIPE,
+      "acct_orphaned"
+    );
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password: "wrong-pw", code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 401);
-
-    const refreshed = await prisma.user.findFirst({
-      where: { id: user.id },
-    });
-    assert.equal(refreshed?.stripeAccountId, "acct_orphaned");
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.STRIPE),
+      "acct_orphaned"
+    );
   });
 
   it("rejects resetting another user's stripe account", async () => {
@@ -276,24 +344,25 @@ describe("users/{userId}/stripe/reset", () => {
       password: "victim-pw",
       emailConfirmationToken: null,
     });
-    await prisma.user.update({
-      where: { id: victim.id },
-      data: { stripeAccountId: "acct_victim" },
-    });
+    await setPaymentAccount(
+      victim.id,
+      PaymentProcessorName.STRIPE,
+      "acct_victim"
+    );
     await seedCode(victim.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${victim.id}/stripe/reset`)
+      .post(`manage/users/${victim.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 401);
 
-    const refreshedVictim = await prisma.user.findFirst({
-      where: { id: victim.id },
-    });
-    assert.equal(refreshedVictim?.stripeAccountId, "acct_victim");
+    assert.equal(
+      await findAccountId(victim.id, PaymentProcessorName.STRIPE),
+      "acct_victim"
+    );
   });
 
   it("is a no-op when no stripeAccountId is set (but still consumes the code)", async () => {
@@ -306,13 +375,13 @@ describe("users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 200);
-    assert.equal(response.body.result.stripeAccountId, null);
+    assert.equal(response.body.result.accountId, null);
 
     const refreshed = await prisma.user.findFirst({
       where: { id: user.id },

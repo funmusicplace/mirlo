@@ -5,6 +5,7 @@ import logger from "../logger";
 import { BULK_MAIL_PRIORITY, sendMailQueue } from "../queues/send-mail-queue";
 import { serializeUser } from "../serializers/user";
 import { getClient } from "../utils/getClient";
+import { paymentAccountsSelect } from "../utils/payments/paymentAccount";
 import { getSiteSettings, resolveContactEmail } from "../utils/settings";
 
 const sendOnboardingEmail = async () => {
@@ -22,6 +23,7 @@ const sendOnboardingEmail = async () => {
     },
     include: {
       profiles: true,
+      ...paymentAccountsSelect,
     },
   });
 
@@ -57,7 +59,7 @@ const sendOnboardingEmail = async () => {
 
           if (
             user.profiles.length > 0 &&
-            user.stripeAccountId === null &&
+            user.paymentAccounts.length === 0 &&
             !user.onboardingEmailsSent.includes("payment-processor")
           ) {
             await sendMailQueue.add(

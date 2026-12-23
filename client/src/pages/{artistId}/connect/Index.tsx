@@ -6,11 +6,12 @@ import FollowArtistWithEmail from "components/common/FollowArtistWithEmail";
 import SupportArtistTiersForm from "components/common/SupportArtistTiersForm";
 import TipArtistForm from "components/common/TipArtistForm";
 import WidthContainer from "components/common/WidthContainer";
-import { queryArtist, queryUserStripeStatus } from "queries";
+import { queryArtist } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
 import { useAuthContext } from "state/AuthContext";
+import { acceptsPayments } from "utils/artist";
 import { TAB_CAPABILITIES } from "utils/artistTabs";
 import { profileLacksAllCapabilities } from "utils/profileCapabilities";
 
@@ -27,10 +28,7 @@ const Index: React.FC = () => {
     queryArtist({ artistSlug: artistId ?? "" })
   );
 
-  const { data: stripeAccountStatus, isFetching: isFetchingStripe } = useQuery(
-    queryUserStripeStatus(artist?.userId ?? 0)
-  );
-  if (isFetching || isFetchingStripe) {
+  if (isFetching) {
     return <LoadingBlocks />;
   }
 
@@ -39,7 +37,7 @@ const Index: React.FC = () => {
   }
 
   const canReceivePayments =
-    !!stripeAccountStatus?.chargesEnabled &&
+    acceptsPayments(artist) &&
     !profileLacksAllCapabilities(artist, TAB_CAPABILITIES.support);
 
   return (

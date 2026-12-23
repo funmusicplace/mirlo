@@ -1,6 +1,7 @@
 import { Prisma } from "@mirlo/prisma/client";
 
 import { federatedProfile, whereForVisibleProfile } from "./artist";
+import { payeeInclude } from "./payments/paymentAccount";
 import { trackGroupArtistsInclude } from "./releaseArtists";
 import { whereForPublishedTrackGroups } from "./trackGroup";
 
@@ -38,11 +39,6 @@ export const listedTrackGroupInclude = {
   },
 } satisfies Prisma.TrackGroupInclude;
 
-export const profilePayeeInclude = {
-  user: { select: { stripeAccountId: true } },
-  paymentToUser: { select: { stripeAccountId: true } },
-} satisfies Prisma.ProfileInclude;
-
 export const listedProfileInclude = () =>
   ({
     trackGroups: {
@@ -51,5 +47,5 @@ export const listedProfileInclude = () =>
       orderBy: { orderIndex: "asc" },
     },
     avatar: true,
-    ...profilePayeeInclude,
+    ...payeeInclude,
   }) satisfies Prisma.ProfileInclude;

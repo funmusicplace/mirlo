@@ -20,7 +20,8 @@ import generateSlug from "./generateSlug";
 import { getClient } from "./getClient";
 import { convertURLArrayToSizes, storedImageVariantUrl } from "./images";
 import { deleteMerch, merchImagesInclude, publicMerchArgs } from "./merch";
-import { resolvePayee } from "./payments/payee";
+import { payeeAccount, resolvePayee } from "./payments/payee";
+import { payeeInclude, paymentFlagsSelect } from "./payments/paymentAccount";
 import { clearImageSlot } from "./pendingImage";
 import { postImagesForContent } from "./postContent";
 import { trackGroupArtistsInclude } from "./releaseArtists";
@@ -579,10 +580,7 @@ export const deleteStripeSubscriptions = async (
       profileSubscriptionTier: {
         include: {
           profile: {
-            include: {
-              user: { select: { stripeAccountId: true } },
-              paymentToUser: { select: { stripeAccountId: true } },
-            },
+            include: payeeInclude,
           },
         },
       },
@@ -593,8 +591,10 @@ export const deleteStripeSubscriptions = async (
       if (sub.stripeSubscriptionKey) {
         const stripeAccountId =
           sub.stripeAccountId ??
-          resolvePayee({ profile: sub.profileSubscriptionTier.profile })
-            .stripeAccountId;
+          payeeAccount(
+            { profile: sub.profileSubscriptionTier.profile },
+            "recurring"
+          )?.accountId;
         try {
           if (stripeAccountId) {
             await stripe.subscriptions.cancel(sub.stripeSubscriptionKey, {
@@ -867,9 +867,11 @@ export const singleInclude = (queryOptions?: {
         postSubscriptionTiers: true,
       },
     },
+    paymentToUser: { select: paymentFlagsSelect },
     user: {
       select: {
         currency: true,
+        ...paymentFlagsSelect,
         artistLabels: {
           where: {
             isLabelApproved: true,

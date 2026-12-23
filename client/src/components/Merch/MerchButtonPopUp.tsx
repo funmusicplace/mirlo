@@ -1,10 +1,8 @@
 import { css } from "@emotion/css";
-import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import { ButtonProps } from "components/common/Button";
 import Modal from "components/common/Modal";
 import { moneyDisplay } from "components/common/Money";
-import { queryUserStripeStatus } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 
@@ -22,10 +20,6 @@ const MerchButtonPopUp: React.FC<
   });
 
   const hasExternalUrl = !!merch.externalUrl;
-
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(artist?.userId ?? 0)
-  );
 
   const [isOpen, setIsOpen] = React.useState(false);
 
@@ -46,7 +40,7 @@ const MerchButtonPopUp: React.FC<
 
   // Externally-sold merch sidesteps Mirlo's Stripe checkout, so don't gate the
   // button on the artist's Stripe status. See #1424.
-  if (!hasExternalUrl && !stripeAccountStatus?.chargesEnabled) {
+  if (!hasExternalUrl && !artist.payments?.oneOff) {
     return (
       <ArtistButton disabled {...buttonShape}>
         {t("soldOut")}

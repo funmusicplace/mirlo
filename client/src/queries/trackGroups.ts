@@ -115,6 +115,7 @@ const fetchTrackGroup: QueryFunction<
 export function queryTrackGroup(opts: {
   albumSlug?: string | null;
   artistId?: string;
+  enabled?: boolean;
 }) {
   return queryOptions({
     queryKey: [
@@ -128,7 +129,7 @@ export function queryTrackGroup(opts: {
     queryFn: fetchTrackGroup,
     initialData: () => getInjectedTrackGroup(opts.albumSlug || ""),
     initialDataUpdatedAt: 0,
-    enabled: !!opts.albumSlug,
+    enabled: !!opts.albumSlug && (opts.enabled ?? true),
   });
 }
 

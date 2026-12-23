@@ -1,5 +1,5 @@
 import { css } from "@emotion/css";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import ArtistManageSubscription from "components/Artist/ArtistManageSubscription";
 import { ArtistOutletContext } from "components/Artist/artistOutletContext";
 import ArtistSupportBox from "components/Artist/ArtistSupportBox";
@@ -7,14 +7,17 @@ import ScrollButton from "components/Artist/ScrollButton";
 import SubscriptionTierPage from "components/Artist/SubscriptionTierPage";
 import Box from "components/common/Box";
 import TipArtist from "components/common/TipArtist";
-import { queryUserStripeStatus } from "queries";
 import { QUERY_KEY_AUTH, queryKeyIncludes } from "queries/queryKeys";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useOutletContext } from "react-router-dom";
 import useErrorHandler from "services/useErrorHandler";
 import { useAuthContext } from "state/AuthContext";
-import { canUserEditArtist, isTipOnlyArtist } from "utils/artist";
+import {
+  acceptsPayments,
+  canUserEditArtist,
+  isTipOnlyArtist,
+} from "utils/artist";
 import useArtistQuery from "utils/useArtistQuery";
 
 const Index: React.FC = () => {
@@ -23,9 +26,6 @@ const Index: React.FC = () => {
   const openTipModal = useOutletContext<ArtistOutletContext | undefined>()
     ?.openTipModal;
   const pageBackground = "var(--mi-background-color)";
-  const { data: userStripeStatus, isPending } = useQuery(
-    queryUserStripeStatus(artist?.userId || 0)
-  );
 
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
   const [isLoading, setIsLoading] = React.useState(false);
@@ -90,7 +90,7 @@ const Index: React.FC = () => {
   }, [queryClient, search]);
 
   const isTipOnly = artist ? isTipOnlyArtist(artist) : false;
-  const canTip = !!userStripeStatus?.chargesEnabled;
+  const canTip = !!artist?.payments?.oneOff;
 
   React.useEffect(() => {
     if (isTipOnly && canTip) {
@@ -102,11 +102,7 @@ const Index: React.FC = () => {
     return null;
   }
 
-  if (
-    !isPending &&
-    !userStripeStatus?.chargesEnabled &&
-    !canUserEditArtist(user, artist)
-  ) {
+  if (!acceptsPayments(artist) && !canUserEditArtist(user, artist)) {
     return (
       <div
         className={css`

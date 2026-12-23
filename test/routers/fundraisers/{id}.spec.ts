@@ -1,3 +1,5 @@
+import { PaymentProcessorName } from "@mirlo/prisma/client";
+
 import assert from "node:assert";
 
 import * as dotenv from "dotenv";
@@ -5,6 +7,7 @@ dotenv.config();
 import { describe, it } from "mocha";
 import prisma from "@mirlo/prisma";
 
+import { setPaymentAccount } from "../../../src/utils/payments/paymentAccount";
 import {
   clearTables,
   createArtist,
@@ -112,6 +115,29 @@ describe("fundraisers/{id}", () => {
     assert.equal(response.body.result.urlSlug, "a-van");
   });
 
+  it("says whether the artist's payee can take payments, without the account id", async () => {
+    const { artist, fundraiser } = await setUp();
+    const { user: label } = await createUser({
+      email: "label@example.com",
+      stripeAccountId: "acct_label",
+      canReceivePayments: true,
+    });
+    await prisma.profile.update({
+      where: { id: artist.id },
+      data: { paymentToUserId: label.id },
+    });
+
+    const response = await requestApp
+      .get(`fundraisers/${fundraiser.id}`)
+      .set("Accept", "application/json");
+
+    assert.deepEqual(response.body.result.artist.payments, {
+      oneOff: true,
+      recurring: true,
+    });
+    assert.doesNotMatch(JSON.stringify(response.body), /acct_/);
+  });
+
   it("lists the six latest pledges without saying who made them", async () => {
     const { fundraiser } = await setUp();
     for (let i = 0; i < 8; i++) {
@@ -210,10 +236,11 @@ describe("fundraisers/{id}", () => {
 
   it("doesn't expose the artist's payment account", async () => {
     const { artist, fundraiser } = await setUp();
-    await prisma.user.update({
-      where: { id: artist.userId },
-      data: { stripeAccountId: "acct_secret" },
-    });
+    await setPaymentAccount(
+      artist.userId,
+      PaymentProcessorName.STRIPE,
+      "acct_secret"
+    );
 
     const response = await requestApp
       .get(`fundraisers/${fundraiser.id}`)

@@ -35,6 +35,7 @@ const customizeHandlers = [
 const LICENSES = [{ id: 1, short: "copyright", name: "All rights reserved" }];
 
 const release: TrackGroup = {
+  payments: { oneOff: true, recurring: true },
   ...RELEASES.tidal,
   platformPercent: 7,
   isGettable: true,

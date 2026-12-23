@@ -1,3 +1,4 @@
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
@@ -8,9 +9,27 @@ import {
 } from "../../../../auth/passport";
 import { serializeUser } from "../../../../serializers/user";
 import { AppError } from "../../../../utils/error";
+import {
+  paymentAccountsSelect,
+  setPaymentAccount,
+  withStripeAccountId,
+} from "../../../../utils/payments/paymentAccount";
 import { sendSecurityAlert } from "../../../../utils/securityAlerts";
 import { isTrustLevel, setUserTrustLevel } from "../../../../utils/trustLevel";
 import { deleteUser } from "../../../../utils/user";
+
+const setStripeAccount = async (
+  userId: number,
+  stripeAccountId: string | null | undefined
+) => {
+  if (stripeAccountId !== undefined) {
+    await setPaymentAccount(
+      userId,
+      PaymentProcessorName.STRIPE,
+      stripeAccountId?.trim() || null
+    );
+  }
+};
 
 export default function () {
   const operations = {
@@ -37,7 +56,7 @@ export default function () {
       featureFlags: string[];
       isAdmin: boolean;
       canCreateArtists: boolean;
-      stripeAccountId: string;
+      stripeAccountId?: string | null;
       accountingEmail?: string;
       disabled?: boolean;
       trustLevel?: number;
@@ -63,7 +82,6 @@ export default function () {
           featureFlags,
           isAdmin,
           canCreateArtists,
-          stripeAccountId,
           accountingEmail,
           disabledAt:
             disabled === undefined ? undefined : disabled ? new Date() : null,
@@ -74,6 +92,7 @@ export default function () {
           }),
         },
       });
+      await setStripeAccount(Number(req.params.id), stripeAccountId);
       if (disabled) {
         await revokeAllConnectedApps(Number(req.params.id));
       }
@@ -114,7 +133,7 @@ export default function () {
           isLabelAccount: true,
           isAdmin: true,
           featureFlags: true,
-          stripeAccountId: true,
+          ...paymentAccountsSelect,
           trustLevelChanges: {
             orderBy: { createdAt: "desc" },
             select: {
@@ -143,7 +162,7 @@ export default function () {
       const { emailConfirmationToken, ...userWithoutToken } = user;
       res.json({
         result: {
-          ...serializeUser(userWithoutToken),
+          ...serializeUser(withStripeAccountId(userWithoutToken)),
           hasPendingEmailConfirmation: !!emailConfirmationToken,
         },
       });

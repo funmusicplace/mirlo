@@ -9,7 +9,8 @@ import {
   getFundraiserTotals,
   whereForPublicFundraiser,
 } from "../../../../utils/fundraiser";
-import { resolvePayee } from "../../../../utils/payments/payee";
+import { payeeAccount, payeePayments } from "../../../../utils/payments/payee";
+import { paymentAccountsSelect } from "../../../../utils/payments/paymentAccount";
 import { trackGroupArtistsInclude } from "../../../../utils/releaseArtists";
 import { getCurrency, minimumPledge } from "../../../../utils/stripe/currency";
 import { whereForPublishedTrackGroups } from "../../../../utils/trackGroup";
@@ -41,8 +42,8 @@ export default function () {
               paymentToUserId: true,
               defaultPlatformFee: true,
               avatar: true,
-              user: { select: { currency: true, stripeAccountId: true } },
-              paymentToUser: { select: { stripeAccountId: true } },
+              user: { select: { currency: true, ...paymentAccountsSelect } },
+              paymentToUser: { select: paymentAccountsSelect },
             },
           },
           pledges: {
@@ -75,7 +76,7 @@ export default function () {
       const { pledges, profile, ...rest } = fundraiser;
       const currency = await getCurrency(
         fundraiser.profileId,
-        resolvePayee({ profile }).stripeAccountId ?? undefined
+        payeeAccount({ profile }, "recurring")?.accountId
       );
       res.json({
         result: {
@@ -83,6 +84,7 @@ export default function () {
             ...rest,
             profile: {
               ...profile,
+              payments: payeePayments({ profile }),
               user: { currency: profile.user.currency },
               paymentToUser: undefined,
             },

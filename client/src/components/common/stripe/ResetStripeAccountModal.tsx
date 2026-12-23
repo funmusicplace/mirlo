@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
 import Modal from "components/common/Modal";
@@ -33,7 +33,6 @@ const ResetStripeAccountModal: React.FC<{
   const [isSendingCode, setIsSendingCode] = React.useState(false);
   const [codeSent, setCodeSent] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const queryClient = useQueryClient();
 
   const { data: stripeAccountStatus, error: stripeError } = useQuery(
     queryUserStripeStatus(userId)
@@ -54,12 +53,15 @@ const ResetStripeAccountModal: React.FC<{
     setError(null);
     setIsSendingCode(true);
     try {
-      await api.post(`users/${userId}/stripe/resetCode`, {});
+      await api.post(
+        `manage/users/${userId}/paymentAccounts/stripe/resetCode`,
+        {}
+      );
       setCodeSent(true);
       snackbar(t("stripeResetCodeSent", { email: userEmail }), {
         type: "success",
       });
-    } catch (err) {
+    } catch {
       setError(t("stripeResetCodeFailed"));
     } finally {
       setIsSendingCode(false);
@@ -72,11 +74,14 @@ const ResetStripeAccountModal: React.FC<{
       setError(null);
       setIsSubmitting(true);
       try {
-        await api.post(`users/${userId}/stripe/reset`, { password, code });
+        await api.post(`manage/users/${userId}/paymentAccounts/stripe/reset`, {
+          password,
+          code,
+        });
         snackbar(t("stripeAccountReset"), { type: "success" });
         onReset();
         close();
-      } catch (err) {
+      } catch {
         setError(t("stripeAccountResetFailed"));
       } finally {
         setIsSubmitting(false);

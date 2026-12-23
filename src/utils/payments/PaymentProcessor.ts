@@ -1,5 +1,5 @@
 // Provider-neutral payment interface.
-import { Prisma } from "@mirlo/prisma/client";
+import { PaymentProcessorName, Prisma } from "@mirlo/prisma/client";
 
 import { SettingsType } from "../settings";
 
@@ -61,8 +61,6 @@ export type UpdateSubscriptionTierArgs = {
   currency: string;
 };
 
-export type PaymentProcessorName = "stripe";
-
 export interface PaymentProcessor {
   readonly name: PaymentProcessorName;
 
@@ -86,17 +84,13 @@ export interface PaymentProcessor {
   isConfigured(settings: SettingsType): boolean;
 
   listAccountStatuses(): AsyncIterable<PaymentAccountStatus>;
+
+  recurring?: RecurringPayments;
+
+  terminal?: TerminalPayments;
 }
 
-export interface RecurringProcessor extends PaymentProcessor {
-  createTerminalPayment(
-    args: CreatePaymentArgs & { readerId: string }
-  ): Promise<{ id: string }>;
-
-  createTerminalSubscriptionSetup(
-    args: CreateSubscriptionSetupArgs & { readerId: string }
-  ): Promise<{ setupIntentId: string }>;
-
+export interface RecurringPayments {
   createOnlineSubscriptionSetup(
     args: CreateSubscriptionSetupArgs & {
       oldTierId?: number;
@@ -123,6 +117,16 @@ export interface RecurringProcessor extends PaymentProcessor {
     accountId: string;
     atPeriodEnd: boolean;
   }): Promise<void>;
+}
+
+export interface TerminalPayments {
+  createTerminalPayment(
+    args: CreatePaymentArgs & { readerId: string }
+  ): Promise<{ id: string }>;
+
+  createTerminalSubscriptionSetup(
+    args: CreateSubscriptionSetupArgs & { readerId: string }
+  ): Promise<{ setupIntentId: string }>;
 
   listReaders(args: { accountId: string }): Promise<TerminalReader[]>;
 }
@@ -148,17 +152,27 @@ export type PaymentStatusResult = {
 
 import { StripePaymentProcessor } from "./stripeProcessor";
 
-const stripeProcessor = new StripePaymentProcessor();
-
-const processors: Record<PaymentProcessorName, PaymentProcessor> = {
-  stripe: stripeProcessor,
-};
+const processors: PaymentProcessor[] = [new StripePaymentProcessor()];
 
 export const getPaymentProcessor = (
   name: PaymentProcessorName
-): PaymentProcessor => processors[name];
+): PaymentProcessor => {
+  const processor = processors.find((p) => p.name === name);
+  if (!processor) {
+    throw new Error(`No payment processor for ${name}`);
+  }
+  return processor;
+};
 
-export const getPaymentProcessors = (): PaymentProcessor[] =>
-  Object.values(processors);
+export const getPaymentProcessors = (): PaymentProcessor[] => processors;
 
-export const getRecurringProcessor = (): RecurringProcessor => stripeProcessor;
+export const getPaymentCapability = <K extends "recurring" | "terminal">(
+  name: PaymentProcessorName,
+  capability: K
+): NonNullable<PaymentProcessor[K]> => {
+  const methods = getPaymentProcessor(name)[capability];
+  if (!methods) {
+    throw new Error(`${name} does not support ${capability} payments`);
+  }
+  return methods;
+};

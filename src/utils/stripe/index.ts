@@ -1,5 +1,5 @@
 import prisma from "@mirlo/prisma";
-import { Prisma } from "@mirlo/prisma/client";
+import { PaymentProcessorName, Prisma } from "@mirlo/prisma/client";
 import { Request } from "express";
 import { compact, uniq } from "lodash";
 import Stripe from "stripe";
@@ -25,7 +25,8 @@ import {
   findCheckoutMessages,
   findResolvedItems,
 } from "../payments/checkout";
-import { resolvePayee } from "../payments/payee";
+import { payeeAccount } from "../payments/payee";
+import { payeeInclude } from "../payments/paymentAccount";
 import { ResolvedItem } from "../payments/purchase";
 import {
   calculateAppFee,
@@ -874,10 +875,7 @@ export const pledgeChargeInclude = {
   fundraiser: {
     include: {
       profile: {
-        include: {
-          user: { select: { stripeAccountId: true } },
-          paymentToUser: { select: { stripeAccountId: true } },
-        },
+        include: payeeInclude,
       },
       trackGroups: {
         // Nested includes aren't covered by the soft-delete extension
@@ -886,6 +884,14 @@ export const pledgeChargeInclude = {
     },
   },
 } satisfies Prisma.FundraiserPledgeInclude;
+
+type ChargeablePledge = Prisma.FundraiserPledgeGetPayload<{
+  include: typeof pledgeChargeInclude;
+}>;
+
+const pledgeAccountId = (pledge: ChargeablePledge) =>
+  pledge.stripeAccountId ??
+  payeeAccount({ profile: pledge.fundraiser.profile }, "recurring")?.accountId;
 
 export const chargePledgePayments = async (
   pledge: Prisma.FundraiserPledgeGetPayload<{
@@ -896,8 +902,7 @@ export const chargePledgePayments = async (
   const { profile } = pledge.fundraiser;
   const trackGroup = pledge.fundraiser.trackGroups[0];
 
-  const stripeAccountId =
-    pledge.stripeAccountId ?? resolvePayee({ profile }).stripeAccountId;
+  const stripeAccountId = pledgeAccountId(pledge);
 
   if (!stripeAccountId) {
     throw new AppError({
@@ -1373,26 +1378,31 @@ export const handlePaymentIntentSucceeded = async (
 export const handleAccountUpdate = async (account: Stripe.Account) => {
   try {
     const stripeAccount = await stripe.accounts.retrieve(account.id);
-    const user = await prisma.user.findFirst({
-      where: {
-        stripeAccountId: account.id,
-      },
-    });
+    const user = (
+      await prisma.paymentAccount.findUnique({
+        where: {
+          processor_accountId: {
+            processor: PaymentProcessorName.STRIPE,
+            accountId: account.id,
+          },
+        },
+        select: { user: true },
+      })
+    )?.user;
     if (user && stripeAccount.default_currency && !user.currency) {
       updateCurrencies(user.id, stripeAccount.default_currency);
     }
-    if (user) {
-      try {
-        await recordPaymentAccountStatus(
-          user.id,
-          !!stripeAccount.charges_enabled
-        );
-      } catch (e) {
-        logger.error(
-          `account.update: could not record payment account status for user ${user.id}`,
-          e
-        );
-      }
+    try {
+      await recordPaymentAccountStatus(
+        PaymentProcessorName.STRIPE,
+        account.id,
+        !!stripeAccount.charges_enabled
+      );
+    } catch (e) {
+      logger.error(
+        `account.update: could not record payment account status for ${account.id}`,
+        e
+      );
     }
   } catch (e: any) {
     if (e?.code === "account_invalid" || e?.type === "StripePermissionError") {

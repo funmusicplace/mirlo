@@ -1,4 +1,5 @@
 import prisma from "@mirlo/prisma";
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { uniq } from "lodash";
 
 import { AppError } from "../error";
@@ -6,8 +7,9 @@ import { calculateAppFee } from "../processingPayments";
 import { getCurrency } from "../stripe/currency";
 
 import { saveResolvedItems } from "./checkout";
-import { resolvePayee } from "./payee";
-import { getPaymentProcessor, getRecurringProcessor } from "./PaymentProcessor";
+import { payeeAccount, PaymentPurpose } from "./payee";
+import { paymentAccountsSelect } from "./paymentAccount";
+import { getPaymentCapability, getPaymentProcessor } from "./PaymentProcessor";
 
 export type ResolvedItem = {
   type: "trackGroup" | "track" | "merch" | "tip" | "catalogue";
@@ -26,13 +28,14 @@ export type ResolvedItem = {
 // lifecycle functions in ./subscription.ts.
 export const resolveProfilePaymentContext = async (
   profileId: number,
+  purpose: PaymentPurpose,
   stripeAccountIdOverride?: string
 ) => {
   const profile = await prisma.profile.findFirst({
     where: { id: profileId, enabled: true },
     include: {
-      user: { select: { stripeAccountId: true, email: true } },
-      paymentToUser: { select: { stripeAccountId: true } },
+      user: { select: { ...paymentAccountsSelect, email: true } },
+      paymentToUser: { select: paymentAccountsSelect },
     },
   });
 
@@ -40,19 +43,28 @@ export const resolveProfilePaymentContext = async (
     throw new Error(`Artist ${profileId} not found`);
   }
 
-  const stripeAccountId =
-    stripeAccountIdOverride ?? resolvePayee({ profile }).stripeAccountId;
+  const account = stripeAccountIdOverride
+    ? {
+        processor: PaymentProcessorName.STRIPE,
+        accountId: stripeAccountIdOverride,
+      }
+    : payeeAccount({ profile }, purpose);
 
-  if (!stripeAccountId) {
+  if (!account) {
     throw new AppError({
       httpCode: 400,
       description: "Artist is not set up with a payment processor",
     });
   }
 
-  const currency = await getCurrency(profileId, stripeAccountId);
+  const currency = await getCurrency(profileId, account.accountId);
 
-  return { profile, stripeAccountId, currency };
+  return {
+    profile,
+    processor: account.processor,
+    accountId: account.accountId,
+    currency,
+  };
 };
 
 // Initiates a payment against the profile's connected account.
@@ -84,8 +96,12 @@ export const initiatePayment = async ({
       paymentIntentId: string;
     }
 > => {
-  const { profile, stripeAccountId, currency } =
-    await resolveProfilePaymentContext(profileId, stripeAccountIdOverride);
+  const { profile, processor, accountId, currency } =
+    await resolveProfilePaymentContext(
+      profileId,
+      readerId ? "terminal" : "oneOff",
+      stripeAccountIdOverride
+    );
 
   const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
 
@@ -106,7 +122,7 @@ export const initiatePayment = async ({
 
   const metadata: Record<string, string> = {
     purchaseType,
-    stripeAccountId,
+    stripeAccountId: accountId,
     artistId: String(profileId),
     userEmail,
     ...(userId && { userId }),
@@ -118,29 +134,32 @@ export const initiatePayment = async ({
   await saveResolvedItems(checkoutId, items);
 
   if (readerId) {
-    const { id } = await getRecurringProcessor().createTerminalPayment({
+    const { id } = await getPaymentCapability(
+      processor,
+      "terminal"
+    ).createTerminalPayment({
       amount: totalAmount,
       currency,
-      accountId: stripeAccountId,
+      accountId,
       applicationFeeAmount,
       metadata,
       readerId,
     });
-    return { paymentIntentId: id, stripeAccountId };
+    return { paymentIntentId: id, stripeAccountId: accountId };
   }
 
   const { id, clientSecret } = await getPaymentProcessor(
-    "stripe"
+    processor
   ).createOnlinePayment({
     amount: totalAmount,
     currency,
-    accountId: stripeAccountId,
+    accountId,
     applicationFeeAmount,
     metadata,
   });
   return {
     clientSecret,
-    stripeAccountId,
+    stripeAccountId: accountId,
     paymentIntentId: id,
   };
 };

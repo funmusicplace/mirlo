@@ -179,8 +179,10 @@ const APIInstance = (apiRoot: string, mirloApiKey: string) => {
   return {
     root: api,
     paymentProcessor: {
-      stripeConnect: (userId: number) => api + `users/${userId}/stripe/connect`,
-      paypalConnect: (userId: number) => api + `users/${userId}/paypal/connect`,
+      stripeConnect: (userId: number) =>
+        `${api}manage/users/${userId}/stripe/connect`,
+      paypalConnect: (userId: number) =>
+        `${api}manage/users/${userId}/paypal/connect`,
     },
     request: apiRequest,
     post: async <T, R>(

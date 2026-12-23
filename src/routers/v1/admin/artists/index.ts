@@ -1,5 +1,5 @@
 import prisma from "@mirlo/prisma";
-import { Prisma } from "@mirlo/prisma/client";
+import { Prisma, PaymentProcessorName } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 
 import {
@@ -7,6 +7,11 @@ import {
   userHasPermission,
 } from "../../../../auth/passport";
 import { serializeProfile } from "../../../../serializers/artist";
+import {
+  hasPaymentAccount,
+  paymentAccountsSelect,
+  withStripeAccountId,
+} from "../../../../utils/payments/paymentAccount";
 
 export default function () {
   const operations = {
@@ -25,11 +30,7 @@ export default function () {
         where.name = { contains: name, mode: "insensitive" };
       }
       if (acceptPayments) {
-        where.user = {
-          stripeAccountId: {
-            not: null,
-          },
-        };
+        where.user = hasPaymentAccount(PaymentProcessorName.STRIPE);
       }
       if (email && typeof email === "string") {
         if (!where.user) {
@@ -48,7 +49,7 @@ export default function () {
           user: {
             select: {
               email: true,
-              stripeAccountId: true,
+              ...paymentAccountsSelect,
             },
           },
         },
@@ -57,7 +58,12 @@ export default function () {
         },
       });
       res.json({
-        results: artists.map((artist) => serializeProfile(artist)),
+        results: artists.map((artist) =>
+          serializeProfile({
+            ...artist,
+            user: withStripeAccountId(artist.user),
+          })
+        ),
         total: itemCount,
       });
     } catch (e) {

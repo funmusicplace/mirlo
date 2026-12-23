@@ -257,6 +257,27 @@ model User {
   managedProfiles                     ProfileManager[]                 @relation("profileManagerUser")
   profileManagerInvitesSent           ProfileManager[]                 @relation("profileManagerInvitedBy")
   catalogExports                      CatalogExport[]
+  paymentAccounts                     PaymentAccount[]
+}
+
+enum PaymentProcessorName {
+  STRIPE
+  PAYPAL
+}
+
+model PaymentAccount {
+  id                 Int                  @id @default(autoincrement())
+  userId             Int
+  user               User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  processor          PaymentProcessorName
+  accountId          String
+  canReceivePayments Boolean              @default(false)
+  currency           String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@unique([userId, processor])
+  @@unique([processor, accountId])
 }
 
 model WebAuthnCredential {

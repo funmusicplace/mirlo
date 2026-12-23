@@ -1,4 +1,5 @@
 import prisma from "@mirlo/prisma";
+import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 import { uniq } from "lodash";
 
@@ -23,7 +24,12 @@ import {
   resolveMerchOptionIds,
 } from "../../../utils/merch";
 import { createCheckout, findCheckout } from "../../../utils/payments/checkout";
-import { resolvePayee } from "../../../utils/payments/payee";
+import { payeeAccount } from "../../../utils/payments/payee";
+import {
+  payeeInclude,
+  paymentAccountsSelect,
+  WithPaymentAccounts,
+} from "../../../utils/payments/paymentAccount";
 import {
   getPaymentProcessor,
   type DeferredQuote,
@@ -128,8 +134,11 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const POINT_OF_SALE_NEEDS_EMAIL =
   "A download or subscription sold at the point of sale needs the buyer's email";
 
-type DigitalReleaseProfile = Parameters<typeof subscribeUserToProfile>[0] &
-  Parameters<typeof resolvePayee>[0]["profile"] & { urlSlug: string | null };
+type DigitalReleaseProfile = Parameters<typeof subscribeUserToProfile>[0] & {
+  user: NonNullable<WithPaymentAccounts>;
+  paymentToUser?: WithPaymentAccounts;
+  urlSlug: string | null;
+};
 
 export const resolveDigitalPurchaseItem = async <
   T extends "trackGroup" | "track",
@@ -156,7 +165,7 @@ export const resolveDigitalPurchaseItem = async <
   minPrice: number | null;
   platformPercent?: number | null;
   profile: DigitalReleaseProfile;
-  paymentToUser?: { stripeAccountId: string | null } | null;
+  paymentToUser?: WithPaymentAccounts;
   releaseUrlSlug: string | null;
   releaseId: number;
   quoteOnly?: boolean;
@@ -165,13 +174,10 @@ export const resolveDigitalPurchaseItem = async <
   | { kind: "free"; redirectUrl: string }
   | { kind: "paid"; stripeAccountId?: string; item: ResolvedItem }
 > => {
-  const payee = resolvePayee({
-    profile,
-    releasePaymentToUser: paymentToUser,
-  }) as {
-    stripeAccountId: string | null;
-  };
-  const stripeAccountId = payee.stripeAccountId ?? undefined;
+  const stripeAccountId = payeeAccount(
+    { profile, releasePaymentToUser: paymentToUser },
+    "oneOff"
+  )?.accountId;
 
   const { isPriceZero, priceNumber } = determinePrice(price, minPrice);
   const isFreeClaim = isPriceZero && !!handleFreePurchase;
@@ -340,7 +346,7 @@ export const cancelPreviousAttempt = async (checkout: {
   if (!checkout.stripeId || !checkout.stripeAccountId) {
     return { alreadyPaid: false };
   }
-  const processor = getPaymentProcessor("stripe");
+  const processor = getPaymentProcessor(PaymentProcessorName.STRIPE);
   const intent = { id: checkout.stripeId, accountId: checkout.stripeAccountId };
 
   const { status } = await processor.getStatus(intent);
@@ -629,13 +635,10 @@ export default function () {
         if (profilePayeeAccountId === undefined) {
           const profile = await prisma.profile.findFirst({
             where: { id: profileId },
-            include: {
-              user: { select: { stripeAccountId: true } },
-              paymentToUser: { select: { stripeAccountId: true } },
-            },
+            include: payeeInclude,
           });
           profilePayeeAccountId = profile
-            ? (resolvePayee({ profile }).stripeAccountId ?? null)
+            ? (payeeAccount({ profile }, "oneOff")?.accountId ?? null)
             : null;
         }
         return profilePayeeAccountId;
@@ -652,11 +655,11 @@ export default function () {
               profileId,
             },
             include: {
-              paymentToUser: { select: { stripeAccountId: true } },
+              paymentToUser: { select: paymentAccountsSelect },
               profile: {
                 include: {
-                  user: true,
-                  paymentToUser: true,
+                  user: { include: paymentAccountsSelect },
+                  paymentToUser: { include: paymentAccountsSelect },
                   subscriptionTiers: true,
                 },
               },
@@ -704,12 +707,12 @@ export default function () {
                 include: {
                   profile: {
                     include: {
-                      user: true,
-                      paymentToUser: true,
+                      user: { include: paymentAccountsSelect },
+                      paymentToUser: { include: paymentAccountsSelect },
                       subscriptionTiers: true,
                     },
                   },
-                  paymentToUser: { select: { stripeAccountId: true } },
+                  paymentToUser: { select: paymentAccountsSelect },
                 },
               },
             },
@@ -882,6 +885,7 @@ export default function () {
       if (deferred && !readerId) {
         const { currency } = await resolveProfilePaymentContext(
           profileId,
+          "oneOff",
           payeeAccountId
         );
         return respondDeferred({

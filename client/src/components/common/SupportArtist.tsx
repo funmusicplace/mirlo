@@ -1,7 +1,7 @@
 import { css } from "@emotion/css";
 import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
-import { queryArtist, queryUserStripeStatus } from "queries";
+import { queryArtist } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaDonate } from "react-icons/fa";
@@ -32,9 +32,6 @@ const SupportArtist: React.FC<{
   const { user } = useAuthContext();
   const { data: artist } = useQuery(queryArtist({ artistSlug: `${artistId}` }));
   const { hasNonDefaultTiers } = useGetArtistSubscriptionTiers(artist?.urlSlug);
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(artist?.userId ?? 0)
-  );
 
   const [isTipPopUpOpen, setIsTipPopUpOpen] = React.useState(false);
 
@@ -42,7 +39,7 @@ const SupportArtist: React.FC<{
     setIsTipPopUpOpen(true);
   }, []);
 
-  if (!artist || !canReceiveTips(artist, stripeAccountStatus)) {
+  if (!artist || !canReceiveTips(artist)) {
     return null;
   }
 
@@ -62,9 +59,11 @@ const SupportArtist: React.FC<{
       variant={variant}
       className={`tip-artist ${css`
         font-size: 0.75em !important;
-        ${variant === "outlined"
-          ? "background-color: var(--mi-button-tint-color) !important;"
-          : ""}
+        ${
+          variant === "outlined"
+            ? "background-color: var(--mi-button-tint-color) !important;"
+            : ""
+        }
       `}`}
       size="compact"
       type="button"

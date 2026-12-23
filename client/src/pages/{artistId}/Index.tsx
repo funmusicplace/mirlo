@@ -11,11 +11,7 @@ import {
   navbarLinkStripStyles,
   renderArtistLinkButtons,
 } from "components/ManageArtist/ArtistFormLinks";
-import {
-  queryArtist,
-  queryPublicLabelTrackGroups,
-  queryUserStripeStatus,
-} from "queries";
+import { queryArtist, queryPublicLabelTrackGroups } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaChevronRight } from "react-icons/fa";
@@ -28,7 +24,11 @@ import {
 } from "react-router-dom";
 import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
-import { getPaidTierCount, isTipOnlyArtist } from "utils/artist";
+import {
+  acceptsPayments,
+  getPaidTierCount,
+  isTipOnlyArtist,
+} from "utils/artist";
 import {
   TabConfig,
   TabId,
@@ -73,14 +73,11 @@ function Index() {
     queryArtist({ artistSlug: artistId })
   );
 
-  const { data: stripeAccountStatus } = useQuery(
-    queryUserStripeStatus(artist?.userId ?? 0)
-  );
   const { data: releases } = useQuery(queryPublicLabelTrackGroups(artistId));
 
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const canReceivePayments = stripeAccountStatus?.chargesEnabled;
+  const canReceivePayments = acceptsPayments(artist);
 
   const reactId = React.useId();
   const scrollId = `artist-nav-scroll-${reactId.replace(/:/g, "")}`;

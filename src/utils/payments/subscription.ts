@@ -5,7 +5,7 @@
 // billing that recurs on its own without a Mirlo-initiated charge each cycle.
 
 import prisma from "@mirlo/prisma";
-import { Prisma } from "@mirlo/prisma/client";
+import { PaymentProcessorName, Prisma } from "@mirlo/prisma/client";
 
 import logger from "../../logger";
 import {
@@ -19,9 +19,10 @@ import {
   retireOtherTierSubscriptions,
 } from "../subscriptionTier";
 
-import { resolvePayee } from "./payee";
+import { payeeAccount } from "./payee";
+import { payeeInclude } from "./paymentAccount";
 import {
-  getRecurringProcessor,
+  getPaymentCapability,
   type DeferredQuote,
   type ShippingAddress,
 } from "./PaymentProcessor";
@@ -126,21 +127,25 @@ export const initiateSubscription = async ({
     await refuseGuestWithPaidSubscription(profileId, userEmail);
   }
 
-  const { stripeAccountId, currency } =
-    await resolveProfilePaymentContext(profileId);
+  const { processor, accountId, currency } = await resolveProfilePaymentContext(
+    profileId,
+    "recurring"
+  );
 
-  const { setupIntentId } =
-    await getRecurringProcessor().createTerminalSubscriptionSetup({
-      readerId,
-      tierId,
-      profileId,
-      accountId: stripeAccountId,
-      amount: resolvedAmount,
-      currency,
-      userEmail,
-      userId,
-    });
-  return { setupIntentId, stripeAccountId };
+  const { setupIntentId } = await getPaymentCapability(
+    processor,
+    "terminal"
+  ).createTerminalSubscriptionSetup({
+    readerId,
+    tierId,
+    profileId,
+    accountId,
+    amount: resolvedAmount,
+    currency,
+    userEmail,
+    userId,
+  });
+  return { setupIntentId, stripeAccountId: accountId };
 };
 
 export const initiateOnlineSubscription = async ({
@@ -179,9 +184,9 @@ export const initiateOnlineSubscription = async ({
     amount
   );
 
-  const [{ stripeAccountId, currency }, existingSubscription] =
+  const [{ processor, accountId, currency }, existingSubscription] =
     await Promise.all([
-      resolveProfilePaymentContext(profileId),
+      resolveProfilePaymentContext(profileId, "recurring"),
       userId
         ? prisma.profileUserSubscription.findFirst({
             where: {
@@ -213,33 +218,35 @@ export const initiateOnlineSubscription = async ({
         interval: tier.interval,
         replacesSubscription: !!oldStripeSubscriptionKey,
         currency,
-        stripeAccountId,
+        stripeAccountId: accountId,
         requiresShipping,
       },
     };
   }
 
-  const { setupIntentId, clientSecret } =
-    await getRecurringProcessor().createOnlineSubscriptionSetup({
-      tierId,
-      profileId,
-      accountId: stripeAccountId,
-      amount: resolvedAmount,
-      currency,
-      userEmail,
-      userId: userId ? String(userId) : undefined,
-      userName,
-      oldTierId: isTierSwitch
-        ? existingSubscription.profileSubscriptionTierId
-        : undefined,
-      oldStripeSubscriptionKey,
-      shippingAddress,
-      checkoutId,
-    });
+  const { setupIntentId, clientSecret } = await getPaymentCapability(
+    processor,
+    "recurring"
+  ).createOnlineSubscriptionSetup({
+    tierId,
+    profileId,
+    accountId,
+    amount: resolvedAmount,
+    currency,
+    userEmail,
+    userId: userId ? String(userId) : undefined,
+    userName,
+    oldTierId: isTierSwitch
+      ? existingSubscription.profileSubscriptionTierId
+      : undefined,
+    oldStripeSubscriptionKey,
+    shippingAddress,
+    checkoutId,
+  });
 
   return {
     clientSecret,
-    stripeAccountId,
+    stripeAccountId: accountId,
     setupIntentId,
     requiresShipping,
   };
@@ -277,19 +284,22 @@ export const switchSubscriptionTier = async (
     });
   }
 
-  const { stripeAccountId, currency } = await resolveProfilePaymentContext(
+  const { processor, accountId, currency } = await resolveProfilePaymentContext(
     profileId,
+    "recurring",
     subscription.stripeAccountId ?? undefined
   );
 
-  const { nextBillingDate } =
-    await getRecurringProcessor().updateSubscriptionTier({
-      subscriptionKey: subscription.stripeSubscriptionKey,
-      accountId: stripeAccountId,
-      tier,
-      amount: resolvedAmount,
-      currency,
-    });
+  const { nextBillingDate } = await getPaymentCapability(
+    processor,
+    "recurring"
+  ).updateSubscriptionTier({
+    subscriptionKey: subscription.stripeSubscriptionKey,
+    accountId,
+    tier,
+    amount: resolvedAmount,
+    currency,
+  });
 
   const platformPercent = await calculatePlatformPercent(
     currency || "usd",
@@ -300,7 +310,7 @@ export const switchSubscriptionTier = async (
     tierId: tier.id,
     amount: resolvedAmount,
     paymentProcessorKey: subscription.stripeSubscriptionKey,
-    stripeAccountId,
+    stripeAccountId: accountId,
     platformCut: Math.round((resolvedAmount * platformPercent) / 100),
     shippingAddress: subscription.shippingAddress as object | null,
     nextBillingDate: nextBillingDate ?? subscription.nextBillingDate,
@@ -331,18 +341,21 @@ export const initiateSubscriptionPaymentMethodUpdate = async (
     });
   }
 
-  const { stripeAccountId } = await resolveProfilePaymentContext(
+  const { processor, accountId } = await resolveProfilePaymentContext(
     subscription.profileSubscriptionTier.profileId,
+    "recurring",
     subscription.stripeAccountId ?? undefined
   );
 
-  const { clientSecret } =
-    await getRecurringProcessor().createSubscriptionPaymentMethodSetup({
-      subscriptionKey: subscription.stripeSubscriptionKey,
-      accountId: stripeAccountId,
-    });
+  const { clientSecret } = await getPaymentCapability(
+    processor,
+    "recurring"
+  ).createSubscriptionPaymentMethodSetup({
+    subscriptionKey: subscription.stripeSubscriptionKey,
+    accountId,
+  });
 
-  return { clientSecret, stripeAccountId };
+  return { clientSecret, stripeAccountId: accountId };
 };
 
 type CancellableSubscription = Prisma.ProfileUserSubscriptionGetPayload<{
@@ -359,18 +372,18 @@ export const cancelUserSubscription = async (
 
   const profile = await prisma.profile.findFirst({
     where: { id: profileId },
-    include: {
-      user: { select: { stripeAccountId: true } },
-      paymentToUser: { select: { stripeAccountId: true } },
-    },
+    include: payeeInclude,
   });
   const stripeAccountId =
     subscription.stripeAccountId ??
-    (profile ? resolvePayee({ profile }).stripeAccountId : null);
+    (profile ? payeeAccount({ profile }, "recurring")?.accountId : null);
 
   if (subscription.stripeSubscriptionKey) {
     if (stripeAccountId) {
-      await getRecurringProcessor().cancelSubscription({
+      await getPaymentCapability(
+        PaymentProcessorName.STRIPE,
+        "recurring"
+      ).cancelSubscription({
         subscriptionKey: subscription.stripeSubscriptionKey,
         accountId: stripeAccountId,
         atPeriodEnd: true,

@@ -31,6 +31,7 @@ import { generateUniqueSlug } from "./generateSlug";
 import { getClient } from "./getClient";
 import { merchImagesInclude, publicMerchArgs } from "./merch";
 import { doesTrackBelongToUser, doesTrackGroupBelongToUser } from "./ownership";
+import { paymentFlagsSelect } from "./payments/paymentAccount";
 import { clearImageSlot } from "./pendingImage";
 import {
   normalizeArtistName,
@@ -680,6 +681,7 @@ export const trackGroupSingleInclude = (options: {
         name: true,
         urlSlug: true,
         currency: true,
+        ...paymentFlagsSelect,
       },
     },
     downloadableContent: {
@@ -701,8 +703,9 @@ export const trackGroupSingleInclude = (options: {
     profile: {
       include: {
         user: {
-          select: { currency: true },
+          select: { currency: true, ...paymentFlagsSelect },
         },
+        paymentToUser: { select: paymentFlagsSelect },
         artistLabels: {
           include: {
             labelUser: {

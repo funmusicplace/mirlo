@@ -5,7 +5,7 @@ import { determinePrice } from "../purchasing";
 import { minimumPledge } from "../stripe/currency";
 import { whereForPublishedTrackGroups } from "../trackGroup";
 
-import { getRecurringProcessor, type DeferredQuote } from "./PaymentProcessor";
+import { getPaymentCapability, type DeferredQuote } from "./PaymentProcessor";
 import { resolveProfilePaymentContext } from "./purchase";
 
 export const initiateFundraiserPledge = async ({
@@ -65,8 +65,10 @@ export const initiateFundraiserPledge = async ({
     });
   }
 
-  const { stripeAccountId, currency } =
-    await resolveProfilePaymentContext(profileId);
+  const { processor, accountId, currency } = await resolveProfilePaymentContext(
+    profileId,
+    "recurring"
+  );
 
   const { priceNumber } = determinePrice(
     price,
@@ -78,7 +80,7 @@ export const initiateFundraiserPledge = async ({
       deferred: {
         mode: "setup",
         currency,
-        stripeAccountId,
+        stripeAccountId: accountId,
         requiresShipping: false,
       },
     };
@@ -91,18 +93,20 @@ export const initiateFundraiserPledge = async ({
     });
   }
 
-  const { setupIntentId, clientSecret } =
-    await getRecurringProcessor().createOnlinePledgeSetup({
-      fundraiserId,
-      profileId,
-      accountId: stripeAccountId,
-      amount: priceNumber,
-      currency,
-      userEmail,
-      userId: userId ? String(userId) : undefined,
-      message,
-      checkoutId,
-    });
+  const { setupIntentId, clientSecret } = await getPaymentCapability(
+    processor,
+    "recurring"
+  ).createOnlinePledgeSetup({
+    fundraiserId,
+    profileId,
+    accountId,
+    amount: priceNumber,
+    currency,
+    userEmail,
+    userId: userId ? String(userId) : undefined,
+    message,
+    checkoutId,
+  });
 
-  return { clientSecret, stripeAccountId, setupIntentId };
+  return { clientSecret, stripeAccountId: accountId, setupIntentId };
 };

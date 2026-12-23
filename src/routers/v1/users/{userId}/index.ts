@@ -19,6 +19,10 @@ import {
 } from "../../../../utils/artist";
 import { AppError } from "../../../../utils/error";
 import { getClient } from "../../../../utils/getClient";
+import {
+  paymentAccountsSelect,
+  withStripeAccountId,
+} from "../../../../utils/payments/paymentAccount";
 import { deleteUser, updateCurrencies } from "../../../../utils/user";
 
 export default function () {
@@ -37,12 +41,14 @@ export default function () {
           profiles: true,
           email: true,
           name: true,
-          stripeAccountId: true,
+          ...paymentAccountsSelect,
           currency: true,
           isAdmin: true,
         },
       });
-      res.json({ result: user ? serializeUser(user) : user });
+      res.json({
+        result: user ? serializeUser(withStripeAccountId(user)) : user,
+      });
     } catch (e) {
       next(e);
     }

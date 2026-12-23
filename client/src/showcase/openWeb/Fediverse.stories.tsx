@@ -7,10 +7,7 @@ import ArtistLayout from "pages/{artistId}/Layout";
 import React from "react";
 import { reactRouterParameters } from "storybook-addon-remix-react-router";
 
-import {
-  artistHandlers,
-  stripeStatusHandlers,
-} from "../../../.storybook/handlers";
+import { artistHandlers } from "../../../.storybook/handlers";
 import { withArtistColors } from "../shared/AppFrame";
 import { SHOWCASE_ARTIST } from "../shared/fixtures";
 import { authAs, recordingViewport, typeLikeAPerson } from "../shared/helpers";
@@ -82,7 +79,6 @@ const meta = {
     msw: {
       handlers: {
         auth: authAs(null),
-        stripe: stripeStatusHandlers({ chargesEnabled: true }),
         fediverse: fediverseHandlers,
       },
     },
@@ -143,6 +139,7 @@ export const FollowModalFilledIn: Story = {
 
 /** The settings page previews the banner at a 625px size */
 const SETTINGS_ARTIST: Artist = {
+  payments: { oneOff: true, recurring: true },
   ...OPEN_WEB_ARTIST,
   activityPub: false,
   background: SHOWCASE_ARTIST.background && {

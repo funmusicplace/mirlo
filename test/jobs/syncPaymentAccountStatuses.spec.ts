@@ -72,14 +72,20 @@ describe("syncPaymentAccountStatuses", () => {
 
     const summary = await syncPaymentAccountStatuses();
 
-    assert.deepEqual(summary, { users: 4, matched: 3, updated: 2 });
+    assert.deepEqual(summary, { accounts: 4, matched: 3, updated: 2 });
 
+    const users = await prisma.user.findMany({
+      select: {
+        id: true,
+        trustLevel: true,
+        paymentAccounts: { select: { canReceivePayments: true } },
+      },
+    });
     const byId = new Map(
-      (
-        await prisma.user.findMany({
-          select: { id: true, trustLevel: true, canReceivePayments: true },
-        })
-      ).map((u) => [u.id, u])
+      users.map(({ paymentAccounts, ...u }) => [
+        u.id,
+        { ...u, canReceivePayments: paymentAccounts[0]?.canReceivePayments },
+      ])
     );
     assert.deepEqual(byId.get(verified.id), {
       id: verified.id,
@@ -115,7 +121,7 @@ describe("syncPaymentAccountStatuses", () => {
     const summary = await syncPaymentAccountStatuses();
 
     const updated = await prisma.user.findUnique({ where: { id: user.id } });
-    assert.equal(summary.users, 1);
+    assert.equal(summary.accounts, 1);
     assert.equal(summary.matched, 0);
     assert.ok(summary.error?.includes("No API key provided"));
     assert.equal(updated?.trustLevel, 0);
@@ -143,7 +149,7 @@ describe("syncPaymentAccountStatuses", () => {
     const changes = await prisma.userTrustLevelChange.findMany({
       where: { userId: user.id },
     });
-    assert.deepEqual(summary, { users: 1, matched: 1, updated: 0 });
+    assert.deepEqual(summary, { accounts: 1, matched: 1, updated: 0 });
     assert.equal(changes.length, 0);
   });
 });
