@@ -71,10 +71,23 @@ export default function () {
     const data = req.body;
 
     try {
+      for (const key of ["minPrice", "suggestedPrice"] as const) {
+        const raw = data[key];
+        if (raw === undefined || raw === null) continue;
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0) {
+          throw new AppError({
+            httpCode: 400,
+            description: `${key} must be zero or greater`,
+          });
+        }
+      }
+
       const newValues = pick(data, [
         "title",
         "description",
         "minPrice",
+        "suggestedPrice",
         "quantityRemaining",
         "isPublic",
         "includePurchaseTrackGroupId",

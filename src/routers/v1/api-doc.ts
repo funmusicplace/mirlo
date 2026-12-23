@@ -109,6 +109,10 @@ const apiDoc = {
           type: ["number", "null"],
           description: "Minimum price in cents",
         },
+        suggestedPrice: {
+          type: ["number", "null"],
+          description: "Suggested price in cents",
+        },
         currency: { type: ["string", "null"] },
         isPublic: { type: "boolean" },
       },
