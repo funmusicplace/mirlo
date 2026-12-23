@@ -27,6 +27,8 @@ describe("customer purchase pricing", () => {
           password: artistOwnerPassword,
           emailConfirmationToken: null,
           name: "Pricing Artist Owner",
+          stripeAccountId: "acct_test_123",
+          canReceivePayments: true,
           currency: "usd",
         });
       })
@@ -61,17 +63,6 @@ describe("customer purchase pricing", () => {
   beforeEach(() => {
     cy.login({ email: customerEmail, password: customerPassword });
 
-    cy.intercept("GET", "/v1/users/*/stripe/checkAccountStatus", {
-      statusCode: 200,
-      body: {
-        result: {
-          chargesEnabled: true,
-          detailsSubmitted: true,
-          stripeAccountId: "acct_test_123",
-        },
-      },
-    }).as("stripeStatus");
-
     cy.intercept("POST", "/v1/purchase", (req) => {
       req.reply({
         statusCode: 200,
@@ -86,7 +77,6 @@ describe("customer purchase pricing", () => {
     cy.visit(`/${artistSlug}/release/${releaseSlug}`);
 
     cy.findByRole("button", { name: /^Buy/ }).click();
-    cy.wait("@stripeStatus");
 
     cy.findByRole("dialog").within(() => {
       cy.findByRole("spinbutton", { name: /^Name your price/ }).should(

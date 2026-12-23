@@ -29,6 +29,8 @@ describe("artist support page subscription status", () => {
       password: artistOwnerPassword,
       emailConfirmationToken: null,
       name: "Sub Status Artist Owner",
+      stripeAccountId: "acct_test_123",
+      canReceivePayments: true,
       currency: "usd",
     })
       .then((owner: any) =>
@@ -83,23 +85,9 @@ describe("artist support page subscription status", () => {
     });
   });
 
-  beforeEach(() => {
-    cy.intercept("GET", "/v1/users/*/stripe/checkAccountStatus", {
-      statusCode: 200,
-      body: {
-        result: {
-          chargesEnabled: true,
-          detailsSubmitted: true,
-          stripeAccountId: "acct_test_sub_status",
-        },
-      },
-    }).as("stripeStatus");
-  });
-
   it("shows the active subscription's tier page with its actions and no cancelled notice", () => {
     cy.login({ email: activeUserEmail, password: activeUserPassword });
     cy.visit(`/${artistSlug}/support`);
-    cy.wait("@stripeStatus");
 
     cy.findByRole("heading", { name: tierName });
     cy.findByText(/cancelled/).should("not.exist");
@@ -110,7 +98,6 @@ describe("artist support page subscription status", () => {
   it("shows both the cancelled notice and a way to resubscribe", () => {
     cy.login({ email: cancelledUserEmail, password: cancelledUserPassword });
     cy.visit(`/${artistSlug}/support`);
-    cy.wait("@stripeStatus");
 
     cy.findAllByText(/Your subscription is cancelled/).should("exist");
     cy.findByRole("button", { name: "Support" });
@@ -139,7 +126,7 @@ describe("artist support page subscription status", () => {
     cy.intercept("GET", "/auth/profile").as("authProfile");
 
     cy.visit(`/${artistSlug}/support`);
-    cy.wait(["@stripeStatus", "@authProfile"]);
+    cy.wait("@authProfile");
 
     cy.findByText(/Your subscription is cancelled/).should("not.exist");
     cy.findByRole("button", { name: "Support" }).click();

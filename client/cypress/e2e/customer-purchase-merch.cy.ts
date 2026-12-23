@@ -32,6 +32,8 @@ describe("customer purchase - merch", () => {
           password: artistOwnerPassword,
           emailConfirmationToken: null,
           name: "Merch Purchase Artist Owner",
+          stripeAccountId: "acct_test_123",
+          canReceivePayments: true,
           currency: "usd",
         });
       })
@@ -77,17 +79,6 @@ describe("customer purchase - merch", () => {
   beforeEach(() => {
     cy.login({ email: customerEmail, password: customerPassword });
 
-    cy.intercept("GET", "/v1/users/*/stripe/checkAccountStatus", {
-      statusCode: 200,
-      body: {
-        result: {
-          chargesEnabled: true,
-          detailsSubmitted: true,
-          stripeAccountId: "acct_test_123",
-        },
-      },
-    }).as("stripeStatus");
-
     // A redirectUrl response (rather than clientSecret) keeps this test from
     // needing to load real Stripe.js / render the Payment Element — the same
     // shortcut customer-purchase-track.cy.ts and customer-purchase-pricing.cy.ts
@@ -106,7 +97,6 @@ describe("customer purchase - merch", () => {
     cy.visit(`/${artistSlug}/merch/${merchSlug}`);
 
     cy.findByRole("button", { name: /buy/i }).click();
-    cy.wait("@stripeStatus");
 
     cy.findByRole("dialog").within(() => {
       cy.findByRole("spinbutton", { name: "How many do you want?" })
