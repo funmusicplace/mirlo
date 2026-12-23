@@ -43,6 +43,55 @@ describe("artists", () => {
       assert.equal(response.body.result.id, profile.id);
     });
 
+    it("should report payments from the payee's account, not the owner's", async () => {
+      const { user: owner } = await createUser({
+        email: "owner@test.com",
+        stripeAccountId: "acct_owner",
+        canReceivePayments: false,
+      });
+      const { user: label } = await createUser({
+        email: "label@test.com",
+        stripeAccountId: "acct_label",
+        canReceivePayments: true,
+      });
+      await createProfile(owner.id, {
+        urlSlug: "label-paid",
+        paymentToUserId: label.id,
+      });
+
+      const response = await requestApp
+        .get("artists/label-paid")
+        .set("Accept", "application/json");
+
+      assert.deepEqual(response.body.result.payments, {
+        oneOff: true,
+        recurring: true,
+      });
+      assert.doesNotMatch(JSON.stringify(response.body), /acct_/);
+    });
+
+    it("should report no payments when the payee can't receive them", async () => {
+      const { user: owner } = await createUser({
+        email: "owner@test.com",
+        stripeAccountId: "acct_owner",
+        canReceivePayments: true,
+      });
+      const { user: label } = await createUser({ email: "label@test.com" });
+      await createProfile(owner.id, {
+        urlSlug: "label-paid",
+        paymentToUserId: label.id,
+      });
+
+      const response = await requestApp
+        .get("artists/label-paid")
+        .set("Accept", "application/json");
+
+      assert.deepEqual(response.body.result.payments, {
+        oneOff: false,
+        recurring: false,
+      });
+    });
+
     it("should GET /{id} 404 when the artist is disabled", async () => {
       const { user } = await createUser({ email: "artist@artist.com" });
       const profile = await createProfile(user.id, { enabled: false });

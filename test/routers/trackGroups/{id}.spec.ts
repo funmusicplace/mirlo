@@ -30,6 +30,30 @@ describe("trackGroups/{id}", () => {
   });
 
   describe("/", () => {
+    it("reports payments from the release's own payee", async () => {
+      const { user } = await createUser({
+        email: "rob@test.com",
+        stripeAccountId: "acct_rob",
+        canReceivePayments: true,
+      });
+      const { user: label } = await createUser({ email: "label@test.com" });
+      const rob = await createProfile(user.id, { urlSlug: "rob" });
+      const trackGroup = await createTrackGroup(rob.id, {
+        urlSlug: "nuit",
+        paymentToUserId: label.id,
+      });
+
+      const response = await requestApp
+        .get(`trackGroups/${trackGroup.id}`)
+        .set("Accept", "application/json");
+
+      assert.deepEqual(response.body.result.payments, {
+        oneOff: false,
+        recurring: false,
+      });
+      assert.doesNotMatch(JSON.stringify(response.body), /acct_/);
+    });
+
     it("returns the resolved release artists and each track's artists", async () => {
       const { user } = await createUser({ email: "rob@test.com" });
       const rob = await createProfile(user.id, { name: "Rob", urlSlug: "rob" });

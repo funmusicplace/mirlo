@@ -21,7 +21,11 @@ import { getClient } from "./getClient";
 import { convertURLArrayToSizes, storedImageVariantUrl } from "./images";
 import { deleteMerch, merchImagesInclude, publicMerchArgs } from "./merch";
 import { resolvePayee } from "./payments/payee";
-import { payeeAccount, payeeInclude } from "./payments/paymentAccount";
+import {
+  payeeAccount,
+  payeeInclude,
+  paymentAccountsSelect,
+} from "./payments/paymentAccount";
 import { clearImageSlot } from "./pendingImage";
 import { postImagesForContent } from "./postContent";
 import { trackGroupArtistsInclude } from "./releaseArtists";
@@ -867,9 +871,11 @@ export const singleInclude = (queryOptions?: {
         postSubscriptionTiers: true,
       },
     },
+    paymentToUser: { select: paymentAccountsSelect },
     user: {
       select: {
         currency: true,
+        ...paymentAccountsSelect,
         artistLabels: {
           where: {
             isLabelApproved: true,
