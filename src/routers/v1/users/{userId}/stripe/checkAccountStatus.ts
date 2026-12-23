@@ -25,52 +25,52 @@ export default function () {
         where: { id: Number(userId) },
         select: { id: true },
       });
-      if (user) {
-        const accountId = await findAccountId(
-          user.id,
-          PaymentProcessorName.STRIPE
-        );
-        if (!accountId) {
-          res.status(200).json({
-            result: {
-              chargesEnabled: false,
-              ...(loggedInUser ? { detailsSubmitted: false } : {}),
-            },
-          });
-        } else {
-          let account;
-          try {
-            account = await stripe.accounts.retrieve(accountId);
-          } catch (e: any) {
-            if (
-              e?.code === "account_invalid" ||
-              e?.type === "StripePermissionError"
-            ) {
-              throw new AppError({
-                httpCode: HttpCode.FORBIDDEN,
-                description:
-                  "Unable to access Stripe account. The API key may not have permission to access this account or the account may have been deleted.",
-              });
-            }
-            throw new AppError({
-              httpCode: HttpCode.INTERNAL_SERVER_ERROR,
-              description:
-                "Failed to retrieve Stripe account information. Please try again later.",
-            });
-          }
-          res.status(200).json({
-            result: {
-              chargesEnabled: account?.charges_enabled ?? false,
-              stripeAccountId: accountId,
-              defaultCurrency: account?.default_currency?.toUpperCase(),
-              ...(loggedInUser
-                ? { detailsSubmitted: account?.details_submitted ?? false }
-                : {}),
-            },
+      if (!user) {
+        throw new AppError({
+          httpCode: HttpCode.NOT_FOUND,
+          description: "User not found",
+        });
+      }
+      const accountId = await findAccountId(
+        user.id,
+        PaymentProcessorName.STRIPE
+      );
+      if (!accountId) {
+        return res.status(200).json({
+          result: {
+            chargesEnabled: false,
+            ...(loggedInUser ? { detailsSubmitted: false } : {}),
+          },
+        });
+      }
+      let account;
+      try {
+        account = await stripe.accounts.retrieve(accountId);
+      } catch (e) {
+        const { code, type } = e as { code?: string; type?: string };
+        if (code === "account_invalid" || type === "StripePermissionError") {
+          throw new AppError({
+            httpCode: HttpCode.FORBIDDEN,
+            description:
+              "Unable to access Stripe account. The API key may not have permission to access this account or the account may have been deleted.",
           });
         }
+        throw new AppError({
+          httpCode: HttpCode.INTERNAL_SERVER_ERROR,
+          description:
+            "Failed to retrieve Stripe account information. Please try again later.",
+        });
       }
-      res.status(404);
+      res.status(200).json({
+        result: {
+          chargesEnabled: account?.charges_enabled ?? false,
+          stripeAccountId: accountId,
+          defaultCurrency: account?.default_currency?.toUpperCase(),
+          ...(loggedInUser
+            ? { detailsSubmitted: account?.details_submitted ?? false }
+            : {}),
+        },
+      });
     } catch (e) {
       next(e);
     }
