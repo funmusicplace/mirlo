@@ -23,7 +23,7 @@ const seedCode = async (userId: number, code: string, offsetMs = 0) => {
   });
 };
 
-describe("manage/users/{userId}/stripe/resetCode", () => {
+describe("manage/users/{userId}/paymentAccounts/{processor}/resetCode", () => {
   beforeEach(async () => {
     try {
       await clearTables();
@@ -39,7 +39,7 @@ describe("manage/users/{userId}/stripe/resetCode", () => {
     });
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/resetCode`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/resetCode`)
       .send({})
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -72,7 +72,7 @@ describe("manage/users/{userId}/stripe/resetCode", () => {
     });
 
     const response = await requestApp
-      .post(`manage/users/${victim.id}/stripe/resetCode`)
+      .post(`manage/users/${victim.id}/paymentAccounts/stripe/resetCode`)
       .send({})
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -86,7 +86,7 @@ describe("manage/users/{userId}/stripe/resetCode", () => {
   });
 });
 
-describe("manage/users/{userId}/stripe/reset", () => {
+describe("manage/users/{userId}/paymentAccounts/{processor}/reset", () => {
   beforeEach(async () => {
     try {
       await clearTables();
@@ -110,13 +110,13 @@ describe("manage/users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 200);
-    assert.equal(response.body.result.stripeAccountId, null);
+    assert.equal(response.body.result.accountId, null);
 
     const refreshed = await prisma.user.findFirst({
       where: { id: user.id },
@@ -129,6 +129,58 @@ describe("manage/users/{userId}/stripe/reset", () => {
     // Code consumed on success so it can't be reused
     assert.equal(refreshed?.userConfirmationCode, null);
     assert.equal(refreshed?.userConfirmationCodeExpiration, null);
+  });
+
+  it("clears only the named processor's account", async () => {
+    const password = "test1234";
+    const { user, accessToken } = await createUser({
+      email: "two-processors@artist.com",
+      password,
+      emailConfirmationToken: null,
+    });
+    await setPaymentAccount(user.id, PaymentProcessorName.STRIPE, "acct_keep");
+    await setPaymentAccount(user.id, PaymentProcessorName.PAYPAL, "MERCHANT1");
+    await seedCode(user.id, "424242", 15 * 60 * 1000);
+
+    const response = await requestApp
+      .post(`manage/users/${user.id}/paymentAccounts/paypal/reset`)
+      .send({ password, code: "424242" })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.result.processor, PaymentProcessorName.PAYPAL);
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.PAYPAL),
+      null
+    );
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.STRIPE),
+      "acct_keep"
+    );
+  });
+
+  it("rejects an unknown processor without consuming the code", async () => {
+    const password = "test1234";
+    const { user, accessToken } = await createUser({
+      email: "unknown-processor@artist.com",
+      password,
+      emailConfirmationToken: null,
+    });
+    await seedCode(user.id, "424242", 15 * 60 * 1000);
+
+    const response = await requestApp
+      .post(`manage/users/${user.id}/paymentAccounts/venmo/reset`)
+      .send({ password, code: "424242" })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 404);
+    const refreshed = await prisma.user.findFirst({
+      where: { id: user.id },
+      omit: { userConfirmationCode: false },
+    });
+    assert.equal(refreshed?.userConfirmationCode, "424242");
   });
 
   it("accepts a code with spaces (matches the EmailVerification UI's display format)", async () => {
@@ -146,7 +198,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "42 42 42" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -169,7 +221,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "111111", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "999999" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -202,7 +254,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", -60 * 1000); // expired one minute ago
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -228,7 +280,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
     );
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -246,7 +298,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -268,7 +320,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password: "wrong-pw", code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -300,7 +352,7 @@ describe("manage/users/{userId}/stripe/reset", () => {
     await seedCode(victim.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`manage/users/${victim.id}/stripe/reset`)
+      .post(`manage/users/${victim.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
@@ -323,13 +375,13 @@ describe("manage/users/{userId}/stripe/reset", () => {
     await seedCode(user.id, "424242", 15 * 60 * 1000);
 
     const response = await requestApp
-      .post(`manage/users/${user.id}/stripe/reset`)
+      .post(`manage/users/${user.id}/paymentAccounts/stripe/reset`)
       .send({ password, code: "424242" })
       .set("Cookie", [`jwt=${accessToken}`])
       .set("Accept", "application/json");
 
     assert.equal(response.statusCode, 200);
-    assert.equal(response.body.result.stripeAccountId, null);
+    assert.equal(response.body.result.accountId, null);
 
     const refreshed = await prisma.user.findFirst({
       where: { id: user.id },
