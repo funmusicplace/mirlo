@@ -90,6 +90,8 @@ const routes = [
   "manage/users/{userId}/stripe/connect",
   "manage/users/{userId}/stripe/connectComplete",
   "users/{userId}/stripe/checkAccountStatus",
+  "users/{userId}/stripe/connect",
+  "users/{userId}/stripe/connectComplete",
   "manage/users/{userId}/paymentAccounts/{processor}/reset",
   "manage/users/{userId}/paymentAccounts/{processor}/resetCode",
   "manage/subscriptions",
