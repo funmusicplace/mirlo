@@ -57,10 +57,14 @@ const fetchMerchList: QueryFunction<
   return api.get(`v1/merch?${params}`, { signal });
 };
 
-export function queryMerchList(opts: MerchListQueryOptions) {
+export function queryMerchList(
+  opts: MerchListQueryOptions,
+  { enabled = true }: { enabled?: boolean } = {}
+) {
   return queryOptions({
     queryKey: ["fetchMerchList", opts, QUERY_KEY_MERCH],
     queryFn: fetchMerchList,
+    enabled,
   });
 }
 

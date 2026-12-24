@@ -1221,6 +1221,7 @@
     "kindAll": "All",
     "categoryTracks": "Tracks",
     "categoryReleases": "Releases",
+    "categoryMerch": "Merch",
     "categoryArtists": "Artists"
   },
   "manageLicense": {
@@ -2958,6 +2959,10 @@
   },
   "labelWidget": {
     "trackDoesntExist": "That track doesn't exist"
+  },
+  "merchWidget": {
+    "merchDoesntExist": "That merch doesn't exist",
+    "viewMerch": "View merch"
   },
   "billing": {
     "noPaymentFound": "No payment found",

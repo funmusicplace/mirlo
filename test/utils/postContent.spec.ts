@@ -134,6 +134,14 @@ describe("postContent", () => {
       );
     });
 
+    it("makes this instance's merch widget iframes relative", () => {
+      const content = `<iframe src="https://mirlo.example/widget/merch/0b6f9c1e-2d3a-4b5c-8d7e-1f2a3b4c5d6e"></iframe>`;
+      assert.equal(
+        stripWidgetHosts(content, origins),
+        `<iframe src="/widget/merch/0b6f9c1e-2d3a-4b5c-8d7e-1f2a3b4c5d6e"></iframe>`
+      );
+    });
+
     it("leaves other hosts, other paths and relative widgets alone", () => {
       const content = `<iframe src="https://other.example/widget/trackGroup/3"></iframe><iframe src="https://mirlo.example/embed/video"></iframe><iframe src="/widget/track/1"></iframe>`;
       assert.equal(stripWidgetHosts(content, origins), content);
@@ -160,6 +168,15 @@ describe("postContent", () => {
       assert.equal(
         resolveWidgetPaths(`<iframe src="/widget/trackGroup/3"></iframe>`),
         `<iframe src="https://now.example/widget/trackGroup/3"></iframe>`
+      );
+    });
+
+    it("prefixes relative merch widget paths with the current domain", () => {
+      assert.equal(
+        resolveWidgetPaths(
+          `<iframe src="/widget/merch/0b6f9c1e-2d3a-4b5c-8d7e-1f2a3b4c5d6e"></iframe>`
+        ),
+        `<iframe src="https://now.example/widget/merch/0b6f9c1e-2d3a-4b5c-8d7e-1f2a3b4c5d6e"></iframe>`
       );
     });
 

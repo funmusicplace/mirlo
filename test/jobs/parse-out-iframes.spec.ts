@@ -9,6 +9,7 @@ import { parseOutIframes } from "../../src/jobs/parse-out-iframes";
 import {
   clearTables,
   createArtist,
+  createMerch,
   createTrackGroup,
   createUser,
 } from "../utils";
@@ -20,6 +21,38 @@ describe("parse-out-iframes", () => {
     } catch (e) {
       console.error(e);
     }
+  });
+
+  it("should replace a merch iframe with a card linking to the merch page", async () => {
+    const { user: artistUser } = await createUser({
+      email: "merch@artist.com",
+    });
+    const artist = await createArtist(artistUser.id, { urlSlug: "the-band" });
+    const merch = await createMerch(artist.id, {
+      title: "Tour Shirt",
+      isPublic: true,
+    });
+
+    const content = `<p>new shirts</p><iframe src="/widget/merch/${merch.id}"></iframe>`;
+    const result = await parseOutIframes(content);
+
+    assert(result.includes(`<table data-type="merch" data-id="${merch.id}"`));
+    assert(result.includes("Tour Shirt"));
+    assert(result.includes(`/the-band/merch/${merch.urlSlug}"`));
+  });
+
+  it("should not render a card for merch that isn't public", async () => {
+    const { user: artistUser } = await createUser({
+      email: "draftmerch@artist.com",
+    });
+    const artist = await createArtist(artistUser.id);
+    const merch = await createMerch(artist.id, { isPublic: false });
+
+    const result = await parseOutIframes(
+      `<iframe src="/widget/merch/${merch.id}"></iframe>`
+    );
+
+    assert.equal(result, `<div data-type="merch" data-id="${merch.id}"></div>`);
   });
 
   it("should replace iframe with trackGroup", async () => {

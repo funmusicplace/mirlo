@@ -23,9 +23,10 @@ import CommandSearch, {
 } from "../CommandSearch/CommandSearch";
 
 import UploadMusicModal from "./UploadMusicModal";
+import useMerchWidgetSection from "./useMerchWidgetSection";
 
 type Scope = "all" | "collection" | "wishlist";
-type Kind = "all" | "track" | "trackGroup";
+type Kind = "all" | "track" | "trackGroup" | "merch";
 
 const InsertMirloWidgetButton: React.FC<{
   artistId?: number;
@@ -94,6 +95,22 @@ const InsertMirloWidgetButton: React.FC<{
     },
     [addIframe]
   );
+
+  const embedMerch = React.useCallback(
+    (id: string) => {
+      addIframe({ src: widgetPath(id, "merch"), height: 200, width: 700 });
+      setView("closed");
+    },
+    [addIframe]
+  );
+
+  const merchResults = useMerchWidgetSection({
+    query: trimmed,
+    kind,
+    searching: searchActive,
+    useBackendSearch,
+    onSelect: embedMerch,
+  });
 
   const sections = React.useMemo<CommandSearchSection[]>(() => {
     if (!searchActive) return [];
@@ -233,7 +250,8 @@ const InsertMirloWidgetButton: React.FC<{
   ]);
 
   const isLoading =
-    (useBackendSearch && (tracksQ.isFetching || trackGroupsQ.isFetching)) ||
+    (useBackendSearch &&
+      [tracksQ, trackGroupsQ, merchResults].some((q) => q.isFetching)) ||
     (!useBackendSearch && (collectionQ.isFetching || wishlistQ.isFetching));
 
   const hasCollection = (collectionQ.data?.length ?? 0) > 0;
@@ -270,6 +288,7 @@ const InsertMirloWidgetButton: React.FC<{
       { value: "all", label: tShared("kindAll") },
       { value: "track", label: tShared("categoryTracks") },
       { value: "trackGroup", label: tShared("categoryReleases") },
+      { value: "merch", label: tShared("categoryMerch") },
     ],
     onChange: (v: string) => setKind(v as Kind),
   });
@@ -290,7 +309,7 @@ const InsertMirloWidgetButton: React.FC<{
         placeholder={t("searchPlaceholder")}
         query={query}
         onQueryChange={setQuery}
-        sections={sections}
+        sections={[...sections, ...merchResults.sections]}
         isLoading={isLoading}
         filters={filters}
         footer={
