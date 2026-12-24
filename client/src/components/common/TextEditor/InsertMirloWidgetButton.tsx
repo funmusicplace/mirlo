@@ -98,7 +98,7 @@ const InsertMirloWidgetButton: React.FC<{
 
   const embedMerch = React.useCallback(
     (id: string) => {
-      addIframe({ src: widgetPath(id, "merch"), height: 200, width: 700 });
+      addIframe({ src: widgetPath(id, "merch"), height: 371, width: 700 });
       setView("closed");
     },
     [addIframe]

@@ -2962,7 +2962,7 @@
   },
   "merchWidget": {
     "merchDoesntExist": "That merch doesn't exist",
-    "viewMerch": "View merch"
+    "buyMerch": "Buy merch"
   },
   "billing": {
     "noPaymentFound": "No payment found",

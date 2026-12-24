@@ -18,7 +18,7 @@ const meta = {
   decorators: [
     noPageScroll,
     (Story) => (
-      <div className="h-[200px] w-[700px] max-w-full">
+      <div className="h-[371px] w-[700px] max-w-full">
         <Story />
       </div>
     ),
@@ -44,7 +44,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement }) => {
     const link = await within(canvasElement).findByRole("link", {
-      name: /view merch/i,
+      name: /buy merch/i,
     });
     await expect(link).toHaveAttribute("target", "_blank");
   },
