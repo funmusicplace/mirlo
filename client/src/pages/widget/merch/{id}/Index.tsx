@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import ImageWithPlaceholder from "components/common/ImageWithPlaceholder";
-import Money from "components/common/Money";
+import { ButtonAnchor } from "components/common/Button";
 import { WidgetWrapper } from "components/Widget/utils";
 import { queryMerch } from "queries/merch";
 import { useTranslation } from "react-i18next";
@@ -36,40 +35,50 @@ const Index = () => {
   const merchUrl = `${origin}${getMerchUrl(merch.artist, merch)}`;
   const artistUrl = `${origin}${getArtistUrl(merch.artist)}`;
 
+  const cover = merch.images?.[0]?.sizes?.[600];
+  const bgColor =
+    merch.artist.properties?.colors?.background || "var(--mi-background-color)";
+
   return (
     <WidgetWrapper
       artistColors={merch.artist.properties?.colors}
       embeddedInMirlo={embeddedInMirlo}
-      className="h-screen [&_a]:no-underline!"
+      className="h-screen w-screen relative [&_a]:no-underline!"
     >
-      <a href={merchUrl} {...newTab} className="shrink-0 h-full aspect-square">
-        <ImageWithPlaceholder
-          src={merch.images?.[0]?.sizes?.[600]}
-          alt={merch.title}
-          size={600}
-          square
-          objectFit="cover"
-        />
+      <a href={merchUrl} {...newTab} className="absolute inset-0">
+        {cover ? (
+          <img
+            src={cover}
+            alt={merch.title}
+            className="w-full h-full object-cover"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div className="w-full h-full bg-(--mi-darken-background-color)" />
+        )}
       </a>
-      <div className="flex flex-col justify-center gap-1 min-w-0 p-4 border-l border-current/20">
-        <a
-          href={merchUrl}
-          {...newTab}
-          className="text-xl font-bold truncate max-sm:text-base"
-        >
-          {merch.title}
-        </a>
-        <a href={artistUrl} {...newTab} className="truncate">
-          {merch.artist.name}
-        </a>
-        <Money amount={merch.minPrice / 100} currency={merch.currency} />
-        <a
-          href={merchUrl}
-          {...newTab}
-          className="mt-2 self-start rounded px-4 py-2 bg-(--mi-button-color) text-(--mi-button-text-color)!"
-        >
-          {t("viewMerch")}
-        </a>
+      <div
+        className="absolute inset-x-0 bottom-0 px-6 py-3 flex items-center gap-4"
+        style={{
+          background: `linear-gradient(to bottom, color-mix(in srgb, ${bgColor} 85%, transparent) 0%, ${bgColor} 100%)`,
+        }}
+      >
+        <div className="flex-1 min-w-0 flex flex-col">
+          <a
+            href={merchUrl}
+            {...newTab}
+            className="font-bold truncate hover:underline!"
+          >
+            {merch.title}
+          </a>
+          <a href={artistUrl} {...newTab} className="truncate hover:underline!">
+            {merch.artist.name}
+          </a>
+        </div>
+        <ButtonAnchor href={merchUrl} {...newTab} variant="pill">
+          {t("buyMerch")}
+        </ButtonAnchor>
       </div>
     </WidgetWrapper>
   );

@@ -46,7 +46,7 @@ describe("merch widget", () => {
 
     renderWidget();
 
-    const link = await screen.findByRole("link", { name: "viewMerch" });
+    const link = await screen.findByRole("link", { name: "buyMerch" });
     expect(link).toHaveAttribute("href", "/the-band/merch/tour-shirt");
     expect(link).toHaveAttribute("target", "_blank");
     expect(get).toHaveBeenCalledWith(
