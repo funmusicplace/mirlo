@@ -39,6 +39,31 @@ export function queryMerch(opts: { merchId: string; artistId: string }) {
   });
 }
 
+export type MerchListQueryOptions = {
+  skip?: number;
+  take?: number;
+  title?: string;
+};
+
+const fetchMerchList: QueryFunction<
+  { results: Merch[]; total?: number },
+  ["fetchMerchList", MerchListQueryOptions, ...unknown[]]
+> = ({ queryKey: [_, { skip, take, title }], signal }) => {
+  const params = new URLSearchParams();
+  if (skip) params.append("skip", String(skip));
+  if (take) params.append("take", String(take));
+  if (title) params.append("title", title);
+
+  return api.get(`v1/merch?${params}`, { signal });
+};
+
+export function queryMerchList(opts: MerchListQueryOptions) {
+  return queryOptions({
+    queryKey: ["fetchMerchList", opts, QUERY_KEY_MERCH],
+    queryFn: fetchMerchList,
+  });
+}
+
 async function createMerch(opts: {
   merch: Partial<Merch>;
 }): Promise<{ result: Merch }> {
