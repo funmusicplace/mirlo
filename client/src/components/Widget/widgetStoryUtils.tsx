@@ -8,8 +8,8 @@ import { reactRouterParameters } from "storybook-addon-remix-react-router";
 
 /** Router parameters for a widget page at /widget/:kind/:id?variant= */
 export const widgetRoute = (
-  kind: "trackGroup" | "track" | "post" | "label",
-  id: number,
+  kind: "trackGroup" | "track" | "post" | "label" | "merch",
+  id: number | string,
   variant?: string
 ) =>
   reactRouterParameters({

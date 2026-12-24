@@ -136,3 +136,18 @@ export const SubscriberDiscount: Story = {
     ).toBeVisible();
   },
 };
+
+/**
+ * With a $25 suggested price on the $18 tote, the price starts at $25:
+ * $30 with $5 shipping to Canada.
+ */
+export const SuggestedPrice: Story = {
+  args: { merch: { ...TOTE_WITH_EU_SHIPPING, suggestedPrice: 2500 } },
+  play: async ({ canvasElement }) => {
+    const canvas = await chooseDestination(
+      canvasElement,
+      `${MERCH_TOTE.id}-ship-0`
+    );
+    await expect(canvas.getByText(/Order total: \$30\.00/)).toBeVisible();
+  },
+};
