@@ -641,7 +641,7 @@ describe("subsonic", () => {
       assert.deepStrictEqual(envelope(response).albumList2.album, []);
     });
 
-    it("holds a pre-order back to its previews until release", async () => {
+    it("holds a pre-order back until release", async () => {
       const { buyer, profile, credential } = await setup();
       const preorder = { isPreorder: true };
       const upcoming = await createAlbum(
@@ -685,21 +685,14 @@ describe("subsonic", () => {
       const plays = () =>
         prisma.trackPlay.findMany({ where: { userId: buyer.id } });
 
-      assert.deepStrictEqual(await albumIds(), [`al-${upcoming.id}`]);
-      const album = await call("getAlbum", credential, {
-        id: `al-${upcoming.id}`,
-      });
-      assert.deepStrictEqual(
-        envelope(album).album.song.map((song: { id: string }) => song.id),
-        [`tr-${u1.id}`]
-      );
-      for (const track of [u2, t1]) {
+      assert.deepStrictEqual(await albumIds(), []);
+      for (const track of [u1, u2, t1]) {
         const response = await stream(track);
         const message = `${track.title} before release`;
         assert.equal(response.status, 404, message);
         assert.equal(envelope(response).error.code, 70, message);
       }
-      assertServesAudio(await withAudioBody(stream(u1)), "U1 before release");
+      await scrobble(u1);
       await scrobble(u2);
       await scrobble(t1);
       assert.deepStrictEqual(await plays(), []);
@@ -1029,6 +1022,19 @@ describe("subsonic", () => {
       assert(small.headers.location.includes("cover-x120"));
       assert(medium.headers.location.includes("cover-x600"));
       assert(huge.headers.location.includes("cover-x600"));
+    });
+
+    it("gives albums the address it redirects to", async () => {
+      const { buyer, profile, credential } = await setup();
+      const album = await createCoveredAlbum(profile.id);
+      await createUserTrackGroupPurchase(buyer.id, album.id);
+
+      const id = `al-${album.id}`;
+      const cover = await call("getCoverArt", credential, { id, size: 600 });
+      const list = await call("getAlbumList2", credential, { type: "newest" });
+
+      const [listed] = envelope(list).albumList2.album;
+      assert.equal(listed.coverArtUrl, cover.headers.location);
     });
 
     it("redirects to an artist avatar", async () => {
