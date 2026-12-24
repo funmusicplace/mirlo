@@ -10,5 +10,8 @@ table(data-type=type, data-id=id, role="presentation", width="100%", cellpadding
         if trackCount !== undefined
           |  &middot; #{trackCount} track#{trackCount === 1 ? "" : "s"} album
     td(width="48", style="padding: 16px 16px 16px 0; width: 48px; vertical-align: middle;")
-      a(href=url, target="_blank", rel="noopener noreferrer", style=`display: block; text-decoration: none; background: ${text}; color: ${background}; width: 48px; height: 48px; line-height: 48px; text-align: center; border-radius: 50%; font-size: 0;`)
-        span(style=`display: inline-block; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 15px solid ${background}; vertical-align: middle; margin-left: 4px;`)
+      a(href=url, target="_blank", rel="noopener noreferrer", style=`display: block; text-decoration: none; background: ${text}; color: ${background}; width: 48px; height: 48px; line-height: 48px; text-align: center; border-radius: 50%; font-size: ${type === "merch" ? "22px" : "0"};`)
+        if type === "merch"
+          | &rarr;
+        else
+          span(style=`display: inline-block; width: 0; height: 0; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 15px solid ${background}; vertical-align: middle; margin-left: 4px;`)

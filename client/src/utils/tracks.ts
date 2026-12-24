@@ -98,11 +98,13 @@ export const isTrackOwnedOrPreview = (
   return boughtTrack || boughtSingleTrack;
 };
 
-export const widgetPath = (trackId: number, type: "track" | "trackGroup") =>
-  `/widget/${type}/${trackId}`;
+type WidgetType = "track" | "trackGroup" | "merch";
 
-export const widgetUrl = (trackId: number, type: "track" | "trackGroup") => {
-  return CLIENT_ROOT + widgetPath(trackId, type);
+export const widgetPath = (id: number | string, type: WidgetType) =>
+  `/widget/${type}/${id}`;
+
+export const widgetUrl = (id: number | string, type: WidgetType) => {
+  return CLIENT_ROOT + widgetPath(id, type);
 };
 
 export const isWidgetUrl = (url: string) => {

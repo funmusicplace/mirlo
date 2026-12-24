@@ -136,6 +136,14 @@ const routes: RouteObject[] = [
         },
       },
       {
+        path: "widget/merch/:id",
+        async lazy() {
+          const { default: Component } =
+            await import("pages/widget/merch/{id}/Index");
+          return { Component };
+        },
+      },
+      {
         path: "widget/label/:id",
         async lazy() {
           const { default: Component } =
