@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.9.0](https://github.com/funmusicplace/mirlo/compare/v1.8.0...v1.9.0) (2026-12-24)
+
+
+### Features
+
+* **admin:** search merch, labels and subscriptions ([34da7a5](https://github.com/funmusicplace/mirlo/commit/34da7a5090ba0edd543e37f2b5f0aeba8b4b2bbb)), closes [#2620](https://github.com/funmusicplace/mirlo/issues/2620)
+* **merch:** add suggested price to merch items ([0f59ffc](https://github.com/funmusicplace/mirlo/commit/0f59ffc36ebb763e7ef16f970633b86b8328fa0d))
+
+
+### Bug Fixes
+
+* **admin:** apply list filters on the first click ([65ab354](https://github.com/funmusicplace/mirlo/commit/65ab3542aa5b078c2753a1dc8e7d5741badd1ce7))
+
 ## [1.8.0](https://github.com/funmusicplace/mirlo/compare/v1.7.0...v1.8.0) (2026-12-21)
 
 
