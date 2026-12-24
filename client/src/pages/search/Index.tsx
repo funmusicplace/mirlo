@@ -25,7 +25,8 @@ import usePagination from "utils/usePagination";
 
 import { bp } from "../../constants";
 
-import MerchAndFundraiserResults from "./MerchAndFundraiserResults";
+import FundraiserResults from "./FundraiserResults";
+import MerchResults from "./MerchResults";
 
 const pageSize = 40;
 
@@ -288,7 +289,8 @@ const Index: React.FC<{ limit?: number }> = ({ limit = pageSize }) => {
           </TrackgroupGrid>
         </div>
       </WidthContainer>
-      <MerchAndFundraiserResults search={search} />
+      <MerchResults search={search} />
+      <FundraiserResults search={search} />
       <SectionHeader>
         <WidthContainer
           variant="big"

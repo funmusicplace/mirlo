@@ -5,6 +5,8 @@ import CommandSearch, {
   CommandSearchFilter,
   CommandSearchSection,
 } from "components/common/CommandSearch/CommandSearch";
+import useFundraiserSearchSection from "components/common/CommandSearch/useFundraiserSearchSection";
+import useMerchSearchSection from "components/common/CommandSearch/useMerchSearchSection";
 import {
   queryArtists,
   queryTags,
@@ -20,13 +22,17 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuthContext } from "state/AuthContext";
 import { isTrackGroupPurchase, isTrackPurchase } from "types/typeguards";
 import { useDebounce } from "use-debounce";
+import { getFundraiserUrl, getMerchUrl } from "utils/artist";
 import { matchesTokens } from "utils/matchesTokens";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
 import { bp } from "../../constants";
 
 type Scope = "all" | "collection" | "wishlist";
-type Kind = "all" | "track" | "trackGroup" | "artist" | "label";
+type Kind =
+  "all" | "track" | "trackGroup" | "artist" | "label" | "merch" | "fundraiser";
+
+const everywhereOnlyKinds: Kind[] = ["artist", "label", "merch", "fundraiser"];
 
 type HeaderResultBase = {
   key: string;
@@ -95,6 +101,23 @@ const HeaderSearch: React.FC = () => {
     },
     [navigate]
   );
+
+  const merchResults = useMerchSearchSection({
+    query: trimmed,
+    kind,
+    searching: searchActive,
+    useBackendSearch,
+    onSelect: (merch) =>
+      merch.artist && navigateAndClose(getMerchUrl(merch.artist, merch)),
+  });
+  const fundraiserResults = useFundraiserSearchSection({
+    query: trimmed,
+    kind,
+    searching: searchActive,
+    useBackendSearch,
+    onSelect: (fundraiser) =>
+      navigateAndClose(getFundraiserUrl(fundraiser.artist, fundraiser)),
+  });
 
   const trackHref = (tr: Track) =>
     `/${tr.trackGroup.artist?.urlSlug ?? tr.trackGroup.artistId}/release/${tr.trackGroup.urlSlug ?? tr.trackGroupId}/tracks/${tr.id}`;
@@ -289,14 +312,19 @@ const HeaderSearch: React.FC = () => {
     trackArtist,
   ]);
 
-  const isLoading =
-    (useBackendSearch &&
-      (tracksQ.isFetching ||
-        trackGroupsQ.isFetching ||
-        artistsQ.isFetching ||
-        tagsQ.isFetching ||
-        labelsQ.isFetching)) ||
-    (!useBackendSearch && (collectionQ.isFetching || wishlistQ.isFetching));
+  const isLoading = (
+    useBackendSearch
+      ? [
+          tracksQ,
+          trackGroupsQ,
+          artistsQ,
+          tagsQ,
+          labelsQ,
+          merchResults,
+          fundraiserResults,
+        ]
+      : [collectionQ, wishlistQ]
+  ).some((q) => q.isFetching);
 
   const hasCollection = (collectionQ.data?.length ?? 0) > 0;
   const hasWishlist = !!wishlistQ.data?.some((w) => w.track || w.trackGroup);
@@ -325,7 +353,7 @@ const HeaderSearch: React.FC = () => {
       onChange: (v) => {
         const next = v as Scope;
         setScope(next);
-        if (next !== "all" && (kind === "artist" || kind === "label")) {
+        if (next !== "all" && everywhereOnlyKinds.includes(kind)) {
           setKind("all");
         }
       },
@@ -350,6 +378,8 @@ const HeaderSearch: React.FC = () => {
       : [
           { value: "artist", label: t("artists") },
           { value: "label", label: t("labels") },
+          { value: "merch", label: tShared("categoryMerch") },
+          { value: "fundraiser", label: tShared("categoryFundraisers") },
         ]),
   ];
   filters.push({
@@ -415,7 +445,11 @@ const HeaderSearch: React.FC = () => {
           navigate(`/search?search=${encodeURIComponent(value)}`);
           setOpen(false);
         }}
-        sections={sections}
+        sections={[
+          ...sections,
+          ...merchResults.sections,
+          ...fundraiserResults.sections,
+        ]}
         isLoading={isLoading}
         filters={filters}
         footer={

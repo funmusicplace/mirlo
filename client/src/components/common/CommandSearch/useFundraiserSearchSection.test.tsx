@@ -11,7 +11,7 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-import useMerchWidgetSection from "./useMerchWidgetSection";
+import useFundraiserSearchSection from "./useFundraiserSearchSection";
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <QueryClientProvider client={new QueryClient()}>
@@ -19,51 +19,45 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
   </QueryClientProvider>
 );
 
-describe("useMerchWidgetSection", () => {
-  it("lists matching merch and embeds the chosen item", async () => {
+const renderSection = (kind: string, onSelect = vi.fn()) =>
+  renderHook(
+    () =>
+      useFundraiserSearchSection({
+        query: "vinyl",
+        kind,
+        searching: true,
+        useBackendSearch: true,
+        onSelect,
+      }),
+    { wrapper }
+  );
+
+describe("useFundraiserSearchSection", () => {
+  it("lists matching fundraisers and passes on the chosen one", async () => {
     get.mockResolvedValue({
       results: [
-        { id: "m1", title: "Tour Shirt", artist: { name: "The Band" } },
+        { id: 4, name: "Press on vinyl", artist: { name: "The Band" } },
       ],
     });
     const onSelect = vi.fn();
 
-    const { result } = renderHook(
-      () =>
-        useMerchWidgetSection({
-          query: "shirt",
-          kind: "all",
-          searching: true,
-          useBackendSearch: true,
-          onSelect,
-        }),
-      { wrapper }
-    );
+    const { result } = renderSection("fundraiser", onSelect);
 
     await waitFor(() => expect(result.current.sections).toHaveLength(1));
     expect(get).toHaveBeenCalledWith(
-      "v1/merch?take=10&title=shirt",
+      "v1/fundraisers?take=10&name=vinyl",
       expect.anything()
     );
     const [item] = result.current.sections[0].items;
-    expect(item.node).toBe("The Band · Tour Shirt");
+    expect(item.node).toBe("The Band · Press on vinyl");
     item.onSelect();
-    expect(onSelect).toHaveBeenCalledWith("m1");
+    expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }));
   });
 
-  it("doesn't search when only tracks or releases are wanted", () => {
+  it("doesn't search when another kind is wanted", () => {
     get.mockClear();
-    const { result } = renderHook(
-      () =>
-        useMerchWidgetSection({
-          query: "shirt",
-          kind: "track",
-          searching: true,
-          useBackendSearch: true,
-          onSelect: vi.fn(),
-        }),
-      { wrapper }
-    );
+
+    const { result } = renderSection("merch");
 
     expect(get).not.toHaveBeenCalled();
     expect(result.current.sections).toEqual([]);
