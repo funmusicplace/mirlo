@@ -18,12 +18,12 @@ import { widgetPath } from "utils/tracks";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
 import Button from "../Button";
+import useMerchSearchSection from "../CommandSearch/useMerchSearchSection";
 import CommandSearch, {
   CommandSearchSection,
 } from "../CommandSearch/CommandSearch";
 
 import UploadMusicModal from "./UploadMusicModal";
-import useMerchWidgetSection from "./useMerchWidgetSection";
 
 type Scope = "all" | "collection" | "wishlist";
 type Kind = "all" | "track" | "trackGroup" | "merch";
@@ -97,14 +97,18 @@ const InsertMirloWidgetButton: React.FC<{
   );
 
   const embedMerch = React.useCallback(
-    (id: string) => {
-      addIframe({ src: widgetPath(id, "merch"), height: 371, width: 700 });
+    (merch: Merch) => {
+      addIframe({
+        src: widgetPath(merch.id, "merch"),
+        height: 371,
+        width: 700,
+      });
       setView("closed");
     },
     [addIframe]
   );
 
-  const merchResults = useMerchWidgetSection({
+  const merchResults = useMerchSearchSection({
     query: trimmed,
     kind,
     searching: searchActive,

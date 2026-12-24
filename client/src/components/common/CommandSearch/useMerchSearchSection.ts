@@ -2,9 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { queryMerchList } from "queries/merch";
 import { useTranslation } from "react-i18next";
 
-import { CommandSearchSection } from "../CommandSearch/CommandSearch";
+import { CommandSearchSection } from "./CommandSearch";
 
-const useMerchWidgetSection = ({
+const useMerchSearchSection = ({
   query,
   kind,
   searching,
@@ -15,7 +15,7 @@ const useMerchWidgetSection = ({
   kind: string;
   searching: boolean;
   useBackendSearch: boolean;
-  onSelect: (merchId: string) => void;
+  onSelect: (merch: Merch) => void;
 }) => {
   const enabled =
     searching && useBackendSearch && (kind === "all" || kind === "merch");
@@ -32,7 +32,7 @@ const useMerchWidgetSection = ({
           items: results.map((merch) => ({
             key: `merch-${merch.id}`,
             node: [merch.artist?.name, merch.title].filter(Boolean).join(" · "),
-            onSelect: () => onSelect(merch.id),
+            onSelect: () => onSelect(merch),
           })),
         },
       ]
@@ -41,4 +41,4 @@ const useMerchWidgetSection = ({
   return { sections, isFetching: enabled && isFetching };
 };
 
-export default useMerchWidgetSection;
+export default useMerchSearchSection;

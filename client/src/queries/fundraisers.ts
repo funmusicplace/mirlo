@@ -100,10 +100,14 @@ const fetchPublicFundraisers: QueryFunction<
   return api.get(`v1/fundraisers?${params}`, { signal });
 };
 
-export function queryPublicFundraisers(opts: FundraiserListQueryOptions) {
+export function queryPublicFundraisers(
+  opts: FundraiserListQueryOptions,
+  { enabled = true }: { enabled?: boolean } = {}
+) {
   return queryOptions({
     queryKey: ["fetchPublicFundraisers", opts, QUERY_KEY_FUNDRAISERS],
     queryFn: fetchPublicFundraisers,
+    enabled,
   });
 }
 
