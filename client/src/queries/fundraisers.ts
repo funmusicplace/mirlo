@@ -77,6 +77,36 @@ export function queryPublicFundraiser(opts: {
   });
 }
 
+export type PublicFundraiserListItem = Pick<
+  PublicFundraiser,
+  "id" | "name" | "urlSlug" | "goalAmount" | "endDate" | "status" | "images"
+> & { artist: Artist };
+
+export type FundraiserListQueryOptions = {
+  skip?: number;
+  take?: number;
+  name?: string;
+};
+
+const fetchPublicFundraisers: QueryFunction<
+  { results: PublicFundraiserListItem[]; total?: number },
+  ["fetchPublicFundraisers", FundraiserListQueryOptions, ...unknown[]]
+> = ({ queryKey: [_, { skip, take, name }], signal }) => {
+  const params = new URLSearchParams();
+  if (skip) params.append("skip", String(skip));
+  if (take) params.append("take", String(take));
+  if (name) params.append("name", name);
+
+  return api.get(`v1/fundraisers?${params}`, { signal });
+};
+
+export function queryPublicFundraisers(opts: FundraiserListQueryOptions) {
+  return queryOptions({
+    queryKey: ["fetchPublicFundraisers", opts, QUERY_KEY_FUNDRAISERS],
+    queryFn: fetchPublicFundraisers,
+  });
+}
+
 export function useInvalidateFundraisers() {
   const client = useQueryClient();
   return React.useCallback(
