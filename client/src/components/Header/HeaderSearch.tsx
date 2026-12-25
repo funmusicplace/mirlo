@@ -5,6 +5,15 @@ import CommandSearch, {
   CommandSearchFilter,
   CommandSearchSection,
 } from "components/common/CommandSearch/CommandSearch";
+import {
+  everywhereOnlyKinds,
+  filtersProfiles,
+  ProfileFilter,
+  profileFlags,
+  SearchKind,
+  searchPageHref,
+  useSearchFilterOptions,
+} from "components/common/CommandSearch/searchFilters";
 import useFundraiserSearchSection from "components/common/CommandSearch/useFundraiserSearchSection";
 import useMerchSearchSection from "components/common/CommandSearch/useMerchSearchSection";
 import {
@@ -29,10 +38,7 @@ import { useReleaseArtistName } from "utils/useReleaseArtistName";
 import { bp } from "../../constants";
 
 type Scope = "all" | "collection" | "wishlist";
-type Kind =
-  "all" | "track" | "trackGroup" | "artist" | "label" | "merch" | "fundraiser";
-
-const everywhereOnlyKinds: Kind[] = ["artist", "label", "merch", "fundraiser"];
+type Kind = SearchKind;
 
 type HeaderResultBase = {
   key: string;
@@ -47,6 +53,7 @@ const HeaderSearch: React.FC = () => {
   const { t: tShared } = useTranslation("translation", {
     keyPrefix: "commandSearch",
   });
+  const filterOptions = useSearchFilterOptions();
   const navigate = useNavigate();
   const location = useLocation();
   const isHome = location.pathname === "/";
@@ -55,6 +62,8 @@ const HeaderSearch: React.FC = () => {
   const [query, setQuery] = React.useState("");
   const [scope, setScope] = React.useState<Scope>("all");
   const [kind, setKind] = React.useState<Kind>("all");
+  const [profileFilter, setProfileFilter] =
+    React.useState<ProfileFilter>("any");
 
   const [debouncedQuery] = useDebounce(query, 300);
   const trimmed = debouncedQuery.trim();
@@ -66,6 +75,7 @@ const HeaderSearch: React.FC = () => {
   const wantArtists = kind === "all" || kind === "artist";
   const wantTags = kind === "all";
   const wantLabels = kind === "all" || kind === "label";
+  const flags = profileFlags(kind, profileFilter);
 
   const collectionQ = useQuery({
     ...queryUserCollection(user?.id),
@@ -82,11 +92,21 @@ const HeaderSearch: React.FC = () => {
     enabled: searchActive && useBackendSearch && wantTrackGroups,
   });
   const artistsQ = useQuery({
-    ...queryArtists({ name: trimmed, isLabel: false, take: 10 }),
+    ...queryArtists({
+      name: trimmed,
+      isLabel: false,
+      take: 10,
+      ...flags,
+    }),
     enabled: searchActive && useBackendSearch && wantArtists,
   });
   const labelsQ = useQuery({
-    ...queryArtists({ name: trimmed, isLabel: true, take: 10 }),
+    ...queryArtists({
+      name: trimmed,
+      isLabel: true,
+      take: 10,
+      ...flags,
+    }),
     enabled: searchActive && useBackendSearch && wantLabels,
   });
   const tagsQ = useQuery({
@@ -366,28 +386,30 @@ const HeaderSearch: React.FC = () => {
       setQuery("");
       setScope("all");
       setKind("all");
+      setProfileFilter("any");
     }
   }, [open]);
 
-  const kindOptions = [
-    { value: "all", label: tShared("kindAll") },
-    { value: "track", label: t("tracks") },
-    { value: "trackGroup", label: t("albums") },
-    ...(scopedToUserContent
-      ? []
-      : [
-          { value: "artist", label: t("artists") },
-          { value: "label", label: t("labels") },
-          { value: "merch", label: tShared("categoryMerch") },
-          { value: "fundraiser", label: tShared("categoryFundraisers") },
-        ]),
-  ];
   filters.push({
-    label: tShared("filterLabelKind"),
+    label: filterOptions.kindLabel,
     value: kind,
-    options: kindOptions,
+    options: filterOptions.kindOptions.filter(
+      (option) =>
+        !scopedToUserContent ||
+        !everywhereOnlyKinds.includes(option.value as Kind)
+    ),
     onChange: (v) => setKind(v as Kind),
   });
+  if (filtersProfiles(kind)) {
+    filters.push({
+      label: filterOptions.profileLabel,
+      value: profileFilter,
+      options: filterOptions.profileOptions,
+      onChange: (v) => setProfileFilter(v as ProfileFilter),
+    });
+  }
+  const resultsHref = (value: string) =>
+    searchPageHref(value, kind, profileFilter);
 
   return (
     <div role="search">
@@ -441,10 +463,7 @@ const HeaderSearch: React.FC = () => {
         placeholder={t("search")}
         query={query}
         onQueryChange={setQuery}
-        onEnter={(value) => {
-          navigate(`/search?search=${encodeURIComponent(value)}`);
-          setOpen(false);
-        }}
+        onEnter={(value) => navigateAndClose(resultsHref(value))}
         sections={[
           ...sections,
           ...merchResults.sections,
@@ -456,10 +475,7 @@ const HeaderSearch: React.FC = () => {
           trimmed.length >= 2 ? (
             <button
               type="button"
-              onClick={() => {
-                navigate(`/search?search=${encodeURIComponent(trimmed)}`);
-                setOpen(false);
-              }}
+              onClick={() => navigateAndClose(resultsHref(trimmed))}
               className={css`
                 background: none;
                 border: none;

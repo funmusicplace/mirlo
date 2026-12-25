@@ -28,7 +28,15 @@ import HeaderSearch from "./HeaderSearch";
 
 const artist = { id: 3, name: "The Band", urlSlug: "the-band" };
 
-const CurrentPath = () => <p data-testid="path">{useLocation().pathname}</p>;
+const CurrentPath = () => {
+  const location = useLocation();
+  return (
+    <p data-testid="path">
+      {location.pathname}
+      {location.search}
+    </p>
+  );
+};
 
 const renderSearch = () =>
   render(
@@ -99,6 +107,41 @@ describe("HeaderSearch", () => {
 
     expect(screen.getByTestId("path")).toHaveTextContent(
       "/the-band/fundraiser/vinyl"
+    );
+  });
+
+  test("filters artists by subscriptions and fundraisers", async () => {
+    renderSearch();
+    await search("tide");
+    expect(screen.queryByText("profileWithSubscriptions")).toBeNull();
+
+    await userEvent.click(screen.getByText("artists"));
+    await userEvent.click(screen.getByText("profileWithSubscriptions"));
+    await vi.waitFor(() =>
+      expect(get).toHaveBeenCalledWith(
+        expect.stringMatching(/^v1\/artists\?.*hasSubscriptions=true/),
+        expect.anything()
+      )
+    );
+
+    await userEvent.click(screen.getByText("profileHasFundraiser"));
+    await vi.waitFor(() =>
+      expect(get).toHaveBeenCalledWith(
+        expect.stringMatching(/^v1\/artists\?.*hasFundraiser=true/),
+        expect.anything()
+      )
+    );
+  });
+
+  test("takes its filters to the search page", async () => {
+    renderSearch();
+    await search("tide");
+    await userEvent.click(screen.getByText("labels"));
+    await userEvent.click(screen.getByText("profileHasFundraiser"));
+    await userEvent.type(screen.getByRole("searchbox"), "{Enter}");
+
+    expect(screen.getByTestId("path")).toHaveTextContent(
+      "/search?search=tide&kind=label&profile=fundraiser"
     );
   });
 });

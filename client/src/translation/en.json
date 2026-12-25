@@ -1223,6 +1223,10 @@
     "categoryReleases": "Releases",
     "categoryMerch": "Merch",
     "categoryFundraisers": "Fundraisers",
+    "filterLabelProfile": "Filter artists and labels",
+    "profileAny": "Any",
+    "profileWithSubscriptions": "With subscriptions",
+    "profileHasFundraiser": "Has fundraiser",
     "categoryArtists": "Artists"
   },
   "manageLicense": {
