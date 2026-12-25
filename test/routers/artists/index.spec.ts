@@ -9,7 +9,9 @@ import prisma from "@mirlo/prisma";
 
 import {
   clearTables,
+  createFundraiser,
   createProfile,
+  createTier,
   createTrack,
   createTrackGroup,
 } from "../../utils";
@@ -72,6 +74,49 @@ describe("artists", () => {
         .set("Accept", "application/json");
 
       assert.equal(response.body.results.length, 0);
+    });
+
+    it("filters to artists with a visible paid tier when hasSubscriptions=true", async () => {
+      const user = await prisma.user.create({ data: { email: "a@test.com" } });
+      const withTier = await createProfile(user.id, { name: "With tier" });
+      const freeOnly = await createProfile(user.id, { name: "Free only" });
+      const hidden = await createProfile(user.id, { name: "Hidden tier" });
+      for (const profile of [withTier, freeOnly, hidden]) {
+        await createTrack((await createTrackGroup(profile.id)).id);
+      }
+      await createTier(withTier.id, { minAmount: 500 });
+      await createTier(freeOnly.id, { isDefaultTier: true });
+      await createTier(hidden.id, { minAmount: 500, hiddenAt: new Date() });
+
+      const response = await request(baseURL)
+        .get("artists?hasSubscriptions=true")
+        .set("Accept", "application/json");
+
+      assert.deepEqual(
+        response.body.results.map((p: { name: string }) => p.name),
+        ["With tier"]
+      );
+    });
+
+    it("filters to artists with an active public fundraiser when hasFundraiser=true", async () => {
+      const user = await prisma.user.create({ data: { email: "a@test.com" } });
+      const active = await createProfile(user.id, { name: "Active" });
+      const privateOne = await createProfile(user.id, { name: "Private" });
+      const none = await createProfile(user.id, { name: "None" });
+      for (const profile of [active, privateOne, none]) {
+        await createTrack((await createTrackGroup(profile.id)).id);
+      }
+      await createFundraiser(active.id, { isPublic: true });
+      await createFundraiser(privateOne.id, { isPublic: false });
+
+      const response = await request(baseURL)
+        .get("artists?hasFundraiser=true")
+        .set("Accept", "application/json");
+
+      assert.deepEqual(
+        response.body.results.map((p: { name: string }) => p.name),
+        ["Active"]
+      );
     });
   });
   describe("RSS", () => {

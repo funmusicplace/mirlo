@@ -17,6 +17,22 @@ const profileTypeFilter = (
   return isLabel === "true" ? "LABEL" : "ARTIST";
 };
 
+const offeringFilter = ({
+  hasSubscriptions,
+  hasFundraiser,
+}: Request["query"]): Prisma.ProfileWhereInput => ({
+  ...(hasSubscriptions === "true" && {
+    subscriptionTiers: {
+      some: { isDefaultTier: false, hiddenAt: null, deletedAt: null },
+    },
+  }),
+  ...(hasFundraiser === "true" && {
+    fundraisers: {
+      some: { isPublic: true, status: "ACTIVE", deletedAt: null },
+    },
+  }),
+});
+
 export default function () {
   const operations = {
     GET,
@@ -39,6 +55,7 @@ export default function () {
       const isLabelListing = isLabel === "true";
       const where: Prisma.ProfileWhereInput = {
         type: profileTypeFilter(isLabel),
+        ...offeringFilter(req.query),
       };
       // When listing labels, hide any whose owner has turned off
       // Label/Collective mode (#1804).

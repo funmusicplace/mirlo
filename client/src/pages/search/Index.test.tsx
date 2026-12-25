@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import React from "react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 
@@ -64,5 +65,57 @@ describe("search page", () => {
       expect.stringContaining("v1/fundraisers?take=20&name=shirt"),
       expect.anything()
     );
+  });
+
+  describe("filters", () => {
+    beforeEach(() => {
+      get.mockReset();
+      get.mockResolvedValue({ results: [] });
+    });
+
+    const renderAt = (url: string) =>
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter initialEntries={[url]}>
+            <Index />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+    const urls = () => get.mock.calls.map(([url]) => url as string);
+
+    test("only searches the chosen kind", async () => {
+      renderAt("/search?search=tide&kind=merch");
+
+      await screen.findByText("noMerchFound");
+      expect(urls().every((url) => url.startsWith("v1/merch?"))).toBe(true);
+      expect(screen.queryByText("profileWithSubscriptions")).toBeNull();
+    });
+
+    test("filters artists by subscriptions and fundraisers", async () => {
+      renderAt("/search?search=tide&kind=artist&profile=subscriptions");
+
+      await screen.findByText("noArtistsFound");
+      expect(urls()).toEqual([
+        expect.stringMatching(
+          /^v1\/artists\?.*isLabel=false.*hasSubscriptions=true/
+        ),
+      ]);
+
+      await userEvent.click(screen.getByText("profileHasFundraiser"));
+      await vi.waitFor(() =>
+        expect(urls().at(-1)).toMatch(/hasFundraiser=true/)
+      );
+      expect(urls().at(-1)).not.toMatch(/hasSubscriptions/);
+    });
+
+    test("switching kind to labels keeps the profile filter", async () => {
+      renderAt("/search?search=tide&kind=artist&profile=fundraiser");
+
+      await userEvent.click(screen.getByText("labels"));
+      await vi.waitFor(() =>
+        expect(urls().at(-1)).toMatch(/isLabel=true.*hasFundraiser=true/)
+      );
+    });
   });
 });
