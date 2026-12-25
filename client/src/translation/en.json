@@ -152,6 +152,12 @@
     "tracksForSearch": "Tracks for '{{ search }}'",
     "recentTracks": "Recent tracks",
     "noTracksFound": "No tracks found for your search.",
+    "merchForSearch": "Merch for '{{ search }}'",
+    "recentMerch": "Recent merch",
+    "noMerchFound": "No merch found for your search.",
+    "fundraisersForSearch": "Fundraisers for '{{ search }}'",
+    "activeFundraisers": "Active fundraisers",
+    "noFundraisersFound": "No fundraisers found for your search.",
     "noTagsFound": "No tags matching your search.",
     "viewAllArtists": "Explore all artists",
     "featuredArtists": "Featured",
@@ -1215,6 +1221,12 @@
     "kindAll": "All",
     "categoryTracks": "Tracks",
     "categoryReleases": "Releases",
+    "categoryMerch": "Merch",
+    "categoryFundraisers": "Fundraisers",
+    "filterLabelProfile": "Filter artists and labels",
+    "profileAny": "Any",
+    "profileWithSubscriptions": "With subscriptions",
+    "profileHasFundraiser": "Has fundraiser",
     "categoryArtists": "Artists"
   },
   "manageLicense": {
@@ -2952,6 +2964,10 @@
   },
   "labelWidget": {
     "trackDoesntExist": "That track doesn't exist"
+  },
+  "merchWidget": {
+    "merchDoesntExist": "That merch doesn't exist",
+    "buyMerch": "Buy merch"
   },
   "billing": {
     "noPaymentFound": "No payment found",

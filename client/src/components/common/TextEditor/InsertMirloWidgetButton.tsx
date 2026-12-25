@@ -18,6 +18,7 @@ import { widgetPath } from "utils/tracks";
 import { useReleaseArtistName } from "utils/useReleaseArtistName";
 
 import Button from "../Button";
+import useMerchSearchSection from "../CommandSearch/useMerchSearchSection";
 import CommandSearch, {
   CommandSearchSection,
 } from "../CommandSearch/CommandSearch";
@@ -25,7 +26,7 @@ import CommandSearch, {
 import UploadMusicModal from "./UploadMusicModal";
 
 type Scope = "all" | "collection" | "wishlist";
-type Kind = "all" | "track" | "trackGroup";
+type Kind = "all" | "track" | "trackGroup" | "merch";
 
 const InsertMirloWidgetButton: React.FC<{
   artistId?: number;
@@ -94,6 +95,26 @@ const InsertMirloWidgetButton: React.FC<{
     },
     [addIframe]
   );
+
+  const embedMerch = React.useCallback(
+    (merch: Merch) => {
+      addIframe({
+        src: widgetPath(merch.id, "merch"),
+        height: 371,
+        width: 700,
+      });
+      setView("closed");
+    },
+    [addIframe]
+  );
+
+  const merchResults = useMerchSearchSection({
+    query: trimmed,
+    kind,
+    searching: searchActive,
+    useBackendSearch,
+    onSelect: embedMerch,
+  });
 
   const sections = React.useMemo<CommandSearchSection[]>(() => {
     if (!searchActive) return [];
@@ -233,7 +254,8 @@ const InsertMirloWidgetButton: React.FC<{
   ]);
 
   const isLoading =
-    (useBackendSearch && (tracksQ.isFetching || trackGroupsQ.isFetching)) ||
+    (useBackendSearch &&
+      [tracksQ, trackGroupsQ, merchResults].some((q) => q.isFetching)) ||
     (!useBackendSearch && (collectionQ.isFetching || wishlistQ.isFetching));
 
   const hasCollection = (collectionQ.data?.length ?? 0) > 0;
@@ -270,6 +292,7 @@ const InsertMirloWidgetButton: React.FC<{
       { value: "all", label: tShared("kindAll") },
       { value: "track", label: tShared("categoryTracks") },
       { value: "trackGroup", label: tShared("categoryReleases") },
+      { value: "merch", label: tShared("categoryMerch") },
     ],
     onChange: (v: string) => setKind(v as Kind),
   });
@@ -290,7 +313,7 @@ const InsertMirloWidgetButton: React.FC<{
         placeholder={t("searchPlaceholder")}
         query={query}
         onQueryChange={setQuery}
-        sections={sections}
+        sections={[...sections, ...merchResults.sections]}
         isLoading={isLoading}
         filters={filters}
         footer={

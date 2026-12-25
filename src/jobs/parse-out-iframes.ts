@@ -58,6 +58,42 @@ const isTrackGroupUnreachable = (tg: {
   );
 };
 
+const merchIframeRegex =
+  /<iframe[^>]*src=["']\/widget\/merch\/([0-9a-f-]+)[^"']*["'][^>]*><\/iframe>/gi;
+
+const replaceMerchIframes = async (content: string, applicationUrl: string) => {
+  const ids = Array.from(content.matchAll(merchIframeRegex), (m) => m[1]);
+  if (ids.length === 0) {
+    return content;
+  }
+  const merch = await prisma.merch.findMany({
+    where: { id: { in: ids }, isPublic: true },
+    include: {
+      profile: true,
+      images: { include: { image: true }, orderBy: { position: "asc" } },
+    },
+  });
+  const merchMap = Object.fromEntries(merch.map((m) => [m.id, m]));
+
+  return content.replace(merchIframeRegex, (_match, id) => {
+    const item = merchMap[id];
+    if (!item) {
+      return `<div data-type="merch" data-id="${id}"></div>`;
+    }
+    const artistUrl = `${applicationUrl}/${item.profile.urlSlug}`;
+    return renderWidgetCard({
+      type: "merch",
+      id,
+      ...cardColors(item.profile.properties),
+      cover: coverUrl(item.images[0]?.image),
+      title: item.title,
+      artistName: item.profile.name,
+      artistUrl,
+      url: `${artistUrl}/merch/${item.urlSlug ?? item.id}`,
+    });
+  });
+};
+
 export const parseOutIframes = async (
   content: string,
   fallbackUrl?: string
@@ -185,6 +221,7 @@ export const parseOutIframes = async (
         return `<div data-type="${type}" data-id="${id}"></div>`;
       }
     );
+    htmlContent = await replaceMerchIframes(htmlContent, applicationUrl);
   } catch (error) {
     logger.error(`parseOutIframes: failed to parse content`);
     logger.error(error);

@@ -136,10 +136,10 @@ export function useCreateListenerProfileMutation() {
   return useMutation({
     mutationFn: (body: { urlSlug: string }) =>
       api
-        .post<
-          typeof body,
-          { result: Artist }
-        >("v1/manage/listenerProfile", body)
+        .post<typeof body, { result: Artist }>(
+          "v1/manage/listenerProfile",
+          body
+        )
         .then((r) => r.result),
     async onSuccess() {
       await client.invalidateQueries({
@@ -430,6 +430,8 @@ export type ArtistQueryOptions = {
   isLabel?: boolean;
   locationSlug?: string;
   includeUnpublished?: boolean;
+  hasSubscriptions?: boolean;
+  hasFundraiser?: boolean;
 };
 
 const fetchArtists: QueryFunction<
@@ -438,7 +440,17 @@ const fetchArtists: QueryFunction<
 > = ({
   queryKey: [
     _,
-    { skip, take, orderBy, name, locationSlug, isLabel, includeUnpublished },
+    {
+      skip,
+      take,
+      orderBy,
+      name,
+      locationSlug,
+      isLabel,
+      includeUnpublished,
+      hasSubscriptions,
+      hasFundraiser,
+    },
   ],
   signal,
 }) => {
@@ -450,6 +462,8 @@ const fetchArtists: QueryFunction<
   if (locationSlug) params.append("locationSlug", locationSlug);
   if (isLabel !== undefined) params.append("isLabel", String(isLabel));
   if (includeUnpublished) params.append("includeUnpublished", "true");
+  if (hasSubscriptions) params.append("hasSubscriptions", "true");
+  if (hasFundraiser) params.append("hasFundraiser", "true");
 
   return api.get(`v1/artists?${params}`, { signal });
 };
