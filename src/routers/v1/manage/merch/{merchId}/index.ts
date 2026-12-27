@@ -9,13 +9,13 @@ import {
   userOrAppAuthenticated,
 } from "../../../../../auth/passport";
 import { serializeMerch } from "../../../../../serializers/merch";
-import {
-  whereForAllProfilesUserCanAddReleasesFor,
-  whereForAllProfilesUserCanEdit,
-} from "../../../../../utils/artist";
 import { AppError } from "../../../../../utils/error";
 import generateSlug from "../../../../../utils/generateSlug";
-import { deleteMerch, merchImagesInclude } from "../../../../../utils/merch";
+import {
+  assertMerchCanIncludeTrackGroup,
+  deleteMerch,
+  merchImagesInclude,
+} from "../../../../../utils/merch";
 
 type Params = {
   merchId: string;
@@ -104,30 +104,12 @@ export default function () {
       });
 
       if (newValues.includePurchaseTrackGroupId) {
-        // check that the artist who owns this merch also
-        // owns this trackgroup, or that the logged-in user
-        // is the label owner of the trackgroup
         assertLoggedIn(req);
-        const user = req.user;
-        const trackGroup = await prisma.trackGroup.findFirst({
-          where: {
-            id: Number(newValues.includePurchaseTrackGroupId),
-            OR: [
-              { profileId: merch?.profileId },
-              { paymentToUserId: user.id },
-              { profile: whereForAllProfilesUserCanEdit(user.id) },
-              { profile: whereForAllProfilesUserCanAddReleasesFor(user.id) },
-            ],
-          },
-        });
-
-        if (!trackGroup) {
-          throw new AppError({
-            httpCode: 400,
-            description:
-              "The includePurchaseTrackGroupId must belong to the merch's artist",
-          });
-        }
+        await assertMerchCanIncludeTrackGroup(
+          Number(newValues.includePurchaseTrackGroupId),
+          merch?.profileId,
+          req.user.id
+        );
       }
 
       await prisma.merch.updateMany({

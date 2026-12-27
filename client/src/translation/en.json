@@ -1620,7 +1620,11 @@
     "releaseMoved": "Release moved",
     "releaseMoveFailed": "We couldn't move that release",
     "coverCredit": "Artwork credit",
-    "coverCreditHint": "Credit the artist or photographer who made the cover art. Shown under the cover on the release page."
+    "coverCreditHint": "Credit the artist or photographer who made the cover art. Shown under the cover on the release page.",
+    "releaseMerch": "Merch",
+    "releaseMerchDescription": "Merch that comes with a download of this release.",
+    "untitledMerch": "Untitled merch",
+    "createReleaseMerch": "Create merch for this release"
   },
   "artistForm": {
     "allowDirectMessages": "Allow direct messages from listeners",

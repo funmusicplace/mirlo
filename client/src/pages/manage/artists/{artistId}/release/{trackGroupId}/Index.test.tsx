@@ -63,6 +63,12 @@ vi.mock(
     default: () => null,
   })
 );
+vi.mock(
+  "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/ReleaseMerch",
+  () => ({
+    default: () => null,
+  })
+);
 vi.mock("components/ManageArtist/ManageTrackGroup/BulkTrackUpload", () => ({
   default: () => null,
 }));

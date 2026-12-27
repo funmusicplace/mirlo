@@ -8,6 +8,10 @@ import {
   Prisma,
 } from "@mirlo/prisma/client";
 
+import {
+  whereForAllProfilesUserCanAddReleasesFor,
+  whereForAllProfilesUserCanEdit,
+} from "./artist";
 import { deleteDownloadableContent } from "./content";
 import countryCodesCurrencies from "./country-codes-currencies";
 import { AppError } from "./error";
@@ -16,6 +20,32 @@ import {
   deleteStoredImages,
   storedImageVariantUrl,
 } from "./images";
+
+export const assertMerchCanIncludeTrackGroup = async (
+  trackGroupId: number,
+  merchProfileId: number | undefined,
+  userId: number
+) => {
+  const trackGroup = await prisma.trackGroup.findFirst({
+    where: {
+      id: trackGroupId,
+      OR: [
+        { profileId: merchProfileId },
+        { paymentToUserId: userId },
+        { profile: whereForAllProfilesUserCanEdit(userId) },
+        { profile: whereForAllProfilesUserCanAddReleasesFor(userId) },
+      ],
+    },
+  });
+
+  if (!trackGroup) {
+    throw new AppError({
+      httpCode: 400,
+      description:
+        "The includePurchaseTrackGroupId must belong to the merch's artist",
+    });
+  }
+};
 
 export const merchImagesInclude = {
   include: { image: true },

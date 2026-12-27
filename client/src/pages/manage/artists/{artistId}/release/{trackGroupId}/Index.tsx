@@ -11,6 +11,7 @@ import BackToArtistLink from "components/ManageArtist/BackToArtistLink";
 import ManageSectionWrapper from "components/ManageArtist/ManageSectionWrapper";
 import ManageTrackDefaults from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/ManageTrackDefaults";
 import MoveReleaseToArtist from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/MoveReleaseToArtist";
+import ReleaseMerch from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/ReleaseMerch";
 import RecommendedTrackGroups from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/RecommendedTrackGroups";
 import BulkTrackUpload from "components/ManageArtist/ManageTrackGroup/BulkTrackUpload";
 import ManageTrackTable from "components/ManageArtist/ManageTrackGroup/ManageTrackTable";
@@ -171,6 +172,9 @@ const Index: React.FC<{}> = () => {
           item={trackGroup}
           itemType="release"
         />
+      </FormSection>
+      <FormSection>
+        <ReleaseMerch artist={artist} trackGroup={trackGroup} />
       </FormSection>
       <FormSection>
         <RecommendedTrackGroups trackGroupId={trackGroup.id} />

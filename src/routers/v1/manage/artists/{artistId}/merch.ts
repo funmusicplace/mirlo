@@ -11,7 +11,10 @@ import {
 } from "../../../../../auth/passport";
 import { serializeMerch } from "../../../../../serializers/merch";
 import { getPlatformFeeForProfile } from "../../../../../utils/artist";
-import { merchImagesInclude } from "../../../../../utils/merch";
+import {
+  assertMerchCanIncludeTrackGroup,
+  merchImagesInclude,
+} from "../../../../../utils/merch";
 import { getUserCountry } from "../../../../../utils/user";
 
 export default function () {
@@ -83,18 +86,29 @@ export default function () {
 
   async function POST(req: Request, res: Response, next: NextFunction) {
     const artistId = Number(req.params.artistId);
-    const { title, description } = req.body;
+    const { title, description, includePurchaseTrackGroupId } = req.body;
     assertLoggedIn(req);
     const user = req.user;
 
     try {
+      if (includePurchaseTrackGroupId) {
+        await assertMerchCanIncludeTrackGroup(
+          Number(includePurchaseTrackGroupId),
+          artistId,
+          user.id
+        );
+      }
+
       const result = await prisma.merch.create({
         data: {
           title,
           description: description ?? "",
-          profile: { connect: { id: artistId } },
+          profileId: artistId,
           minPrice: 0,
           isPublic: false,
+          includePurchaseTrackGroupId: includePurchaseTrackGroupId
+            ? Number(includePurchaseTrackGroupId)
+            : undefined,
           platformPercent: await getPlatformFeeForProfile(artistId),
         },
       });
