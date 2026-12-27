@@ -197,6 +197,7 @@ export default defineConfig({
           minPrice?: number;
           isPublic?: boolean;
           quantityRemaining?: number;
+          includePurchaseTrackGroupId?: number;
         }) => {
           return pkg.createMerch(query.artistId, query);
         },

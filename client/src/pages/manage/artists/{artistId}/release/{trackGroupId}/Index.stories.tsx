@@ -100,6 +100,17 @@ const trackGroupHandlers = (trackGroup: TrackGroup) => [
       totalPledges: 0,
     })
   ),
+  http.get("*/v1/manage/artists/:artistId/merch", () =>
+    HttpResponse.json({
+      results: [
+        {
+          id: "release-tote",
+          title: "Release Tote",
+          includePurchaseTrackGroupId: trackGroup.id,
+        },
+      ],
+    })
+  ),
   http.get("*/v1/licenses", () => HttpResponse.json({ results: LICENSES })),
   http.get("*/v1/tags", () => HttpResponse.json({ results: [] })),
   http.get("*/v1/manage/tracks/:trackId", ({ params }) =>

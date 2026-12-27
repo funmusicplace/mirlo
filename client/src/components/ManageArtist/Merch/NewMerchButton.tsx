@@ -9,6 +9,7 @@ import { ArtistButton } from "components/Artist/ArtistButtons";
 
 interface NewAlbumButtonProps extends React.PropsWithChildren {
   artist: Pick<Artist, "id" | "userId">;
+  trackGroup?: Pick<TrackGroup, "id" | "title">;
 }
 
 export function NewMerchButton(props: NewAlbumButtonProps) {
@@ -21,8 +22,9 @@ export function NewMerchButton(props: NewAlbumButtonProps) {
     once(async () => {
       const newMerch = await createMerch({
         merch: {
-          title: "",
+          title: props.trackGroup?.title ?? "",
           artistId: props.artist.id,
+          includePurchaseTrackGroupId: props.trackGroup?.id,
         },
       });
 
