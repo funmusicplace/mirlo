@@ -5,6 +5,7 @@ import { set } from "lodash";
 
 import { userLoggedInWithoutRedirect } from "../../../auth/passport";
 import { processSingleTrackGroup } from "../../../serializers/trackGroup";
+import { merchImagesInclude, publicMerchArgs } from "../../../utils/merch";
 import { trackGroupArtistsInclude } from "../../../utils/releaseArtists";
 import { turnItemsIntoRSS } from "../../../utils/rss";
 import { getInstanceName } from "../../../utils/settings";
@@ -145,25 +146,23 @@ export default function () {
             : [];
           where.AND = [
             ...existingAnd,
-            ...tokens.map(
-              (token): Prisma.TrackGroupWhereInput => ({
-                OR: [
-                  { title: { contains: token, mode: "insensitive" } },
-                  {
-                    profile: {
-                      name: { contains: token, mode: "insensitive" },
+            ...tokens.map((token): Prisma.TrackGroupWhereInput => ({
+              OR: [
+                { title: { contains: token, mode: "insensitive" } },
+                {
+                  profile: {
+                    name: { contains: token, mode: "insensitive" },
+                  },
+                },
+                {
+                  trackGroupArtists: {
+                    some: {
+                      artistName: { contains: token, mode: "insensitive" },
                     },
                   },
-                  {
-                    trackGroupArtists: {
-                      some: {
-                        artistName: { contains: token, mode: "insensitive" },
-                      },
-                    },
-                  },
-                ],
-              })
-            ),
+                },
+              ],
+            })),
           ];
         }
       }
@@ -257,6 +256,10 @@ export default function () {
               }
             : {}),
           fundraiser: true,
+          merch: {
+            where: publicMerchArgs.where,
+            include: { images: merchImagesInclude },
+          },
           tracks: {
             orderBy: { order: "asc" },
             where: { deletedAt: null },

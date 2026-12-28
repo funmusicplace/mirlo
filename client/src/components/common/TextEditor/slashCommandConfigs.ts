@@ -89,6 +89,31 @@ const SLASH_COMMANDS: SlashCommandConfig[] = [
     },
   },
   {
+    trigger: "merch",
+    get noResultsLabel() {
+      return i18n.t("textEditor.noMerchFound");
+    },
+    search: async (query) => {
+      const response = await api.getMany<Merch>("merch", {
+        title: query,
+        take: "10",
+      });
+      return response.results.map((r) => ({
+        id: r.id,
+        label: [r.artist?.name, r.title].filter(Boolean).join(" - "),
+      }));
+    },
+    onSelect: (item, chain) => {
+      chain
+        .addIframe({
+          src: widgetPath(item.id, "merch"),
+          height: 371,
+          width: 700,
+        })
+        .run();
+    },
+  },
+  {
     trigger: "artist",
     noResultsLabel: "No artists found",
     search: async (query) => {

@@ -87,6 +87,9 @@ const exportedPlayer = (
   src: string,
   tracks: Map<number, PlayerTrack>
 ): ExportedPlayer | null => {
+  if (type === "merch") {
+    return null;
+  }
   if (type === "trackGroup") {
     return { type, src, releaseId: id };
   }

@@ -8,7 +8,7 @@ import {
   useRemirror,
 } from "@remirror/react";
 import React, { useEffect, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
 import {
   PlaceholderExtension,
   TableExtension,
@@ -308,6 +308,15 @@ const TextEditor: React.FC<{
           />
         )}
       </Remirror>
+      {!basicStyles && (
+        <div className="text-sm opacity-75 mt-1">
+          <Trans
+            t={t}
+            i18nKey="slashCommandHint"
+            components={{ code: <code /> }}
+          />
+        </div>
+      )}
     </div>
   );
 };

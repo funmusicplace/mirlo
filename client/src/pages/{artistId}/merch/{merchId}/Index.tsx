@@ -14,6 +14,7 @@ import MerchButtonPopUp from "components/Merch/MerchButtonPopUp";
 import MerchDownloadableContent from "components/Merch/MerchDownloadableContent";
 import WishlistMerch from "components/Merch/WishlistMerch";
 import ImageWrapper from "components/TrackGroup/ImageWrapper";
+import { MerchEmbed } from "components/TrackGroup/TrackGroupEmbed";
 import { ItemViewTitle } from "components/TrackGroup/ItemViewTitle";
 import { ImageAndDetailsWrapper } from "pages/{artistId}/release/{trackGroupId}/Index";
 import { queryArtist, queryMerch, queryUserStripeStatus } from "queries";
@@ -152,7 +153,8 @@ function Index() {
               <ImageWrapper>
                 <ImageGallery images={merch.images} alt={merch.title} />
               </ImageWrapper>
-              <div className="flex justify-end my-2 max-md:mt-1">
+              <div className="flex justify-end items-center my-2 max-md:mt-1">
+                <MerchEmbed merch={merch} />
                 <WishlistMerch merch={merch} />
               </div>
             </ImageAndDetailsWrapper>

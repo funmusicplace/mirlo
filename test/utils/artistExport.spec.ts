@@ -20,6 +20,7 @@ import {
   createPostImage,
   createProfile,
   createProfileImage,
+  createMerch,
   createTier,
   createTrackGroup,
   createUser,
@@ -609,6 +610,7 @@ describe("utils/artistExport", () => {
     });
     const friends = await createTier(profile.id, { name: "Friends" });
     const gone = await createTier(profile.id, { name: "Gone" });
+    const merch = await createMerch(profile.id, { title: "Shirt" });
     const base = (process.env.API_DOMAIN ?? "").replace(/\/+$/, "");
     const post = await createPost(profile.id, {
       title: "Players",
@@ -618,7 +620,8 @@ describe("utils/artistExport", () => {
       content:
         `<iframe src="/widget/trackGroup/${release.id}"></iframe>` +
         `<iframe src="${base}/widget/track/${track.id}"></iframe>` +
-        `<iframe src="https://other.example/widget/track/${track.id}"></iframe>`,
+        `<iframe src="https://other.example/widget/track/${track.id}"></iframe>` +
+        `<iframe src="/widget/merch/${merch.id}"></iframe>`,
     });
     await prisma.post.update({
       where: { id: post.id },
@@ -663,6 +666,9 @@ describe("utils/artistExport", () => {
         title: "Two",
       },
     ]);
+    assert.ok(
+      exported.content.includes(`src="${base}/widget/merch/${merch.id}"`)
+    );
     const page = fileNamed(files, "posts/2025-07-01 Players/index.md");
     assert.ok(page.includes('audience: ["Gone","Friends"]'));
   });

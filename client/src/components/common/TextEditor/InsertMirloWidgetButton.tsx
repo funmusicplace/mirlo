@@ -97,7 +97,7 @@ const InsertMirloWidgetButton: React.FC<{
   );
 
   const embedMerch = React.useCallback(
-    (merch: Merch) => {
+    (merch: Pick<Merch, "id">) => {
       addIframe({
         src: widgetPath(merch.id, "merch"),
         height: 371,
@@ -120,7 +120,11 @@ const InsertMirloWidgetButton: React.FC<{
     if (!searchActive) return [];
     const out: CommandSearchSection[] = [];
     let tracks: { id: number; name: string }[] = [];
-    let albums: { id: number; name: string }[] = [];
+    let albums: {
+      id: number;
+      name: string;
+      merch?: Pick<Merch, "id" | "title">[];
+    }[] = [];
 
     if (useBackendSearch) {
       tracks = (tracksQ.data?.results ?? []).map((r) => ({
@@ -130,6 +134,7 @@ const InsertMirloWidgetButton: React.FC<{
       albums = (trackGroupsQ.data?.results ?? []).map((r) => ({
         id: r.id,
         name: [releaseArtist(r), r.title].filter(Boolean).join(" · "),
+        merch: r.merch,
       }));
     } else if (scope === "collection") {
       (collectionQ.data ?? []).forEach((p) => {
@@ -226,11 +231,22 @@ const InsertMirloWidgetButton: React.FC<{
     if (wantTrackGroups && albums.length > 0) {
       out.push({
         category: tShared("categoryReleases"),
-        items: albums.map((tg) => ({
-          key: `trackGroup-${tg.id}`,
-          node: tg.name,
-          onSelect: () => embedTrackGroup(tg.id),
-        })),
+        items: albums.flatMap((tg) => [
+          {
+            key: `trackGroup-${tg.id}`,
+            node: tg.name,
+            onSelect: () => embedTrackGroup(tg.id),
+          },
+          ...(tg.merch ?? []).map((merch) => ({
+            key: `merch-${merch.id}`,
+            node: (
+              <span className="pl-4">
+                {t("releaseMerchItem", { title: merch.title })}
+              </span>
+            ),
+            onSelect: () => embedMerch(merch),
+          })),
+        ]),
       });
     }
     return out;
@@ -248,6 +264,8 @@ const InsertMirloWidgetButton: React.FC<{
     wishlistQ.data,
     embedTrack,
     embedTrackGroup,
+    embedMerch,
+    t,
     tShared,
     releaseArtist,
     trackArtist,
