@@ -18,6 +18,19 @@ import {
   generateUniqueTierSlug,
 } from "../../../../../../../utils/subscriptionTier";
 
+const assertTierHasNoMerch = async (tierId: number) => {
+  const merchCount = await prisma.subscriptionTierMerch.count({
+    where: { tierId, merch: { deletedAt: null } },
+  });
+  if (merchCount > 0) {
+    throw new AppError({
+      httpCode: 400,
+      description:
+        "Remove this tier's merch before turning off collecting addresses",
+    });
+  }
+};
+
 export default function () {
   const operations = {
     PUT: [
@@ -123,6 +136,10 @@ export default function () {
         }
       }
 
+      if (req.body.collectAddress === false) {
+        await assertTierHasNoMerch(subscriptionTier.id);
+      }
+
       const nameChanged =
         typeof req.body.name === "string" &&
         req.body.name !== subscriptionTier.name;
@@ -143,7 +160,7 @@ export default function () {
           description: req.body.description,
           allowVariable: req.body.allowVariable,
           interval: req.body.interval ?? "MONTH",
-          collectAddress: req.body.collectAddress ?? false,
+          collectAddress: req.body.collectAddress,
           platformPercent:
             Number(req.body.platformPercent) ??
             artist?.defaultPlatformFee ??

@@ -333,7 +333,9 @@ describe("subscription", () => {
     });
 
     const setUpTierMerch = async () => {
-      sinon.stub(sendMailQueueModule.sendMailQueue, "add").resolves();
+      const mail = sinon
+        .stub(sendMailQueueModule.sendMailQueue, "add")
+        .resolves();
       const { user: artistUser } = await createUser({
         email: "artist@artist.com",
       });
@@ -356,8 +358,11 @@ describe("subscription", () => {
           shippingAddress: { city: "Montreal" },
         },
       });
-      return { subscriber, merch };
+      return { subscriber, merch, mail };
     };
+
+    const templatesSent = (mail: sinon.SinonStub) =>
+      mail.getCalls().map((call) => call.args[1].template);
 
     const payTierMerchInvoice = (billingReason: string) =>
       manageSubscriptionReceipt({
@@ -373,9 +378,12 @@ describe("subscription", () => {
       });
 
     it("creates an order for the tier's merch on a subscription's first payment", async () => {
-      const { subscriber, merch } = await setUpTierMerch();
+      const { subscriber, merch, mail } = await setUpTierMerch();
 
       await payTierMerchInvoice("subscription_create");
+
+      assert.ok(templatesSent(mail).includes("merch-reward-order"));
+      assert.ok(templatesSent(mail).includes("artist-merch-reward-order"));
 
       const orders = await prisma.merchPurchase.findMany({
         where: { userId: subscriber.id },
@@ -386,12 +394,15 @@ describe("subscription", () => {
       assert.equal(orders[0].fulfillmentStatus, "NO_PROGRESS");
       assert.deepEqual(orders[0].shippingAddress, { city: "Montreal" });
       assert.equal(orders[0].transactionId, null);
+      assert.notEqual(orders[0].profileUserSubscriptionId, null);
     });
 
     it("doesn't create merch orders when a subscription renews", async () => {
-      const { subscriber } = await setUpTierMerch();
+      const { subscriber, mail } = await setUpTierMerch();
 
       await payTierMerchInvoice("subscription_cycle");
+
+      assert.ok(!templatesSent(mail).includes("merch-reward-order"));
 
       const orders = await prisma.merchPurchase.findMany({
         where: { userId: subscriber.id },

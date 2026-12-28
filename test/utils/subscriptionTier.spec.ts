@@ -8,12 +8,14 @@ import prisma from "@mirlo/prisma";
 
 import {
   grantReleaseToExistingSubscribers,
+  grantSubscriptionTierMerch,
   grantSubscriptionTierReleases,
   registerSubscription,
 } from "../../src/utils/subscriptionTier";
 import {
   clearTables,
   createArtist,
+  createMerch,
   createTier,
   createTrackGroup,
   createUser,
@@ -288,5 +290,45 @@ describe("granting tier releases", () => {
       await prisma.userWishlistItem.count({ where: { userId: fan.id } }),
       0
     );
+  });
+});
+
+describe("granting tier merch", () => {
+  beforeEach(async () => {
+    await clearTables();
+  });
+
+  it("creates one order per subscription, however often it's called", async () => {
+    const { user: artistUser } = await createUser({
+      email: "artist@example.com",
+    });
+    const { user: fan } = await createUser({ email: "fan@example.com" });
+    const artist = await createArtist(artistUser.id);
+    const tier = await createTier(artist.id, { collectAddress: true });
+    const merch = await createMerch(artist.id);
+    await prisma.subscriptionTierMerch.create({
+      data: { tierId: tier.id, merchId: merch.id },
+    });
+    const subscription = await prisma.profileUserSubscription.create({
+      data: {
+        userId: fan.id,
+        profileSubscriptionTierId: tier.id,
+        amount: 400,
+        shippingAddress: { city: "Montreal" },
+      },
+    });
+
+    const first = await grantSubscriptionTierMerch(subscription.id);
+    const second = await grantSubscriptionTierMerch(subscription.id);
+
+    assert.deepEqual(
+      first.map((m) => m.id),
+      [merch.id]
+    );
+    assert.deepEqual(second, []);
+    const orders = await prisma.merchPurchase.findMany();
+    assert.equal(orders.length, 1);
+    assert.equal(orders[0].profileUserSubscriptionId, subscription.id);
+    assert.deepEqual(orders[0].shippingAddress, { city: "Montreal" });
   });
 });

@@ -1,0 +1,9 @@
+extends ../layout.pug
+include ../mixins.pug
+
+block content
+  p= t("emails.artistMerchRewardOrder.intro", { name: supporterName || t("emails.common.aSupporter"), email: supporterEmail, tierName })
+  ul
+    each title in merchTitles
+      li= title
+  p!= tHtml("emails.artistMerchRewardOrder.fulfill", { url: `${client}/fulfillment` })

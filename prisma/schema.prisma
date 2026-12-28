@@ -744,6 +744,7 @@ model ProfileUserSubscription {
   receiveEmail                   Boolean                         @default(true) // Whether the user still wants post-notification emails; toggled off via the email "stop receiving emails" link
   keepFollowingOnCancel          Boolean                         @default(false) // If true, when this paid subscription's Stripe subscription ends, convert to the artist's default (free) tier instead of deleting
   expiresAt                      DateTime?
+  merchPurchases                 MerchPurchase[]
 
   @@unique([userId, profileSubscriptionTierId])
 }
@@ -853,24 +854,26 @@ model MerchOption {
 }
 
 model MerchPurchase {
-  id                String            @id @default(uuid()) @db.Uuid
-  createdAt         DateTime          @default(now())
-  updatedAt         DateTime          @default(now()) @updatedAt
-  merch             Merch             @relation(fields: [merchId], references: [id])
-  merchId           String            @db.Uuid
-  userId            Int?
-  quantity          Int
-  message           String?
-  user              User?             @relation(fields: [userId], references: [id])
-  shippingAddress   Json?
-  billingAddress    Json?
-  fulfillmentStatus FulfillmentStatus
-  options           MerchOption[]
-  trackingNumber    String?
-  trackingWebsite   String?
-  orderDetails      String? // JSON string with order details
-  transactionId     String?
-  transaction       UserTransaction?  @relation(fields: [transactionId], references: [id])
+  id                        String                   @id @default(uuid()) @db.Uuid
+  createdAt                 DateTime                 @default(now())
+  updatedAt                 DateTime                 @default(now()) @updatedAt
+  merch                     Merch                    @relation(fields: [merchId], references: [id])
+  merchId                   String                   @db.Uuid
+  userId                    Int?
+  quantity                  Int
+  message                   String?
+  user                      User?                    @relation(fields: [userId], references: [id])
+  shippingAddress           Json?
+  billingAddress            Json?
+  fulfillmentStatus         FulfillmentStatus
+  options                   MerchOption[]
+  trackingNumber            String?
+  trackingWebsite           String?
+  orderDetails              String? // JSON string with order details
+  transactionId             String?
+  transaction               UserTransaction?         @relation(fields: [transactionId], references: [id])
+  profileUserSubscriptionId Int?
+  profileUserSubscription   ProfileUserSubscription? @relation(fields: [profileUserSubscriptionId], references: [id])
 }
 
 enum FulfillmentStatus {

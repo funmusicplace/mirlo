@@ -139,6 +139,7 @@ export const manageSubscriptionReceipt = async ({
     );
   }
   if (profileUserSubscription) {
+    let rewardMerch: { title: string }[] = [];
     const transaction = await prisma.$transaction(async (tx) => {
       const transaction = await tx.userTransaction.create({
         data: {
@@ -184,19 +185,10 @@ export const manageSubscriptionReceipt = async ({
         }
 
         if (isNewSubscription) {
-          const merchCount = await grantSubscriptionTierMerch(
-            {
-              userId: profileUserSubscription.userId,
-              tierId: profileUserSubscription.profileSubscriptionTierId,
-              shippingAddress: profileUserSubscription.shippingAddress,
-            },
+          rewardMerch = await grantSubscriptionTierMerch(
+            profileUserSubscription.id,
             tx
           );
-          if (merchCount > 0) {
-            logger.info(
-              `invoice.paid: ${processorPaymentReferenceId} created ${merchCount} merch reward orders`
-            );
-          }
         }
       }
       return transaction;
@@ -303,6 +295,7 @@ export const manageSubscriptionReceipt = async ({
           } as ArtistNewSubscriberAnnounceEmailType,
         });
       }
+      await sendMerchRewardEmails(profileUserSubscription.id, rewardMerch);
     } else if (urlParams && status === "FAILED") {
       await sendMailQueue.add("send-mail", {
         template: "charge-failure",
@@ -323,4 +316,44 @@ export const manageSubscriptionReceipt = async ({
       });
     }
   }
+};
+
+export const sendMerchRewardEmails = async (
+  profileUserSubscriptionId: number,
+  merch: { title: string }[]
+) => {
+  if (merch.length === 0) {
+    return;
+  }
+  const subscription = await prisma.profileUserSubscription.findUniqueOrThrow({
+    where: { id: profileUserSubscriptionId },
+    include: {
+      user: true,
+      profileSubscriptionTier: {
+        include: { profile: { include: { user: true, paymentToUser: true } } },
+      },
+    },
+  });
+  const { profile, name: tierName } = subscription.profileSubscriptionTier;
+  const payee = resolvePayee({ artist: profile });
+  const client = await getClient();
+  const locals = {
+    artistName: profile.name,
+    artistUrlSlug: profile.urlSlug,
+    tierName,
+    merchTitles: merch.map((m) => m.title),
+    supporterName: subscription.user.name,
+    supporterEmail: subscription.user.email,
+    client: client.applicationUrl,
+  };
+  await sendMailQueue.add("send-mail", {
+    template: "merch-reward-order",
+    message: { to: subscription.user.email },
+    locals,
+  });
+  await sendMailQueue.add("send-mail", {
+    template: "artist-merch-reward-order",
+    message: { to: payee.email, cc: payee.accountingEmail },
+    locals,
+  });
 };

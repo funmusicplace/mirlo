@@ -226,31 +226,34 @@ export const grantSubscriptionTierReleases = async (
 };
 
 export const grantSubscriptionTierMerch = async (
-  {
-    userId,
-    tierId,
-    shippingAddress,
-  }: {
-    userId: number;
-    tierId: number;
-    shippingAddress: unknown;
-  },
+  profileUserSubscriptionId: number,
   tx: PrismaTransactionClient = prisma
 ) => {
-  const tierMerch = await tx.subscriptionTierMerch.findMany({
-    where: { tierId, merch: { deletedAt: null } },
+  const subscription = await tx.profileUserSubscription.findUniqueOrThrow({
+    where: { id: profileUserSubscriptionId },
   });
-  const { count } = await tx.merchPurchase.createMany({
+  const tierMerch = await tx.subscriptionTierMerch.findMany({
+    where: {
+      tierId: subscription.profileSubscriptionTierId,
+      merch: {
+        deletedAt: null,
+        purchases: { none: { profileUserSubscriptionId } },
+      },
+    },
+    include: { merch: true },
+  });
+  await tx.merchPurchase.createMany({
     data: tierMerch.map(({ merchId }) => ({
       merchId,
-      userId,
+      userId: subscription.userId,
+      profileUserSubscriptionId,
       quantity: 1,
       fulfillmentStatus: "NO_PROGRESS",
-      shippingAddress: (shippingAddress ?? undefined) as
+      shippingAddress: (subscription.shippingAddress ?? undefined) as
         Prisma.InputJsonValue | undefined,
     })),
   });
-  return count;
+  return tierMerch.map(({ merch }) => merch);
 };
 
 export const grantReleaseToExistingSubscribers = async (
