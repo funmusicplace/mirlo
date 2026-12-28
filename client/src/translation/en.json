@@ -1178,7 +1178,7 @@
     "subscriptionTierReleasesHint": "Select albums that subscribers will automatically receive",
     "releaseSelectionUpdated": "Release selection updated",
     "subscriptionTierMerch": "Merch included with subscription",
-    "subscriptionTierMerchHint": "New subscribers get an order for each item, once, which shows up in your merch fulfillment list.",
+    "subscriptionTierMerchHint": "Everyone who joins this tier gets one order for each item, which shows up in your merch fulfillment list.",
     "subscriptionTierMerchNeedsAddress": "Turn on collecting the supporter's address and save the tier to include merch.",
     "subscriptionTierMerchHasOptions": "Has options, so it can't be included",
     "noMerch": "No merch yet",
@@ -3198,6 +3198,16 @@
     "trackShipment": "Track your shipment: <a href=\"{{trackingUrl}}\">{{trackingWebsite}}</a>",
     "seePurchases": "You can see all your purchases on <a href=\"{{url}}\">your {{instanceName}} profile</a>.",
     "contactArtist": "If you have questions about your order, you can contact the artist from your purchases page."
+  },
+  "emails.merchRewardOrder": {
+    "subject": "{{instanceName}}: merch from {{artistName}} is on its way",
+    "includes": "Your {{tierName}} subscription to <a href=\"{{artistUrl}}\">{{artistName}}</a> includes:",
+    "shipping": "{{artistName}} will send it to the address you gave when you subscribed."
+  },
+  "emails.artistMerchRewardOrder": {
+    "subject": "{{instanceName}}: merch to send to {{name}}",
+    "intro": "{{name}} ({{email}}) gets this merch with their {{tierName}} subscription:",
+    "fulfill": "You'll find the order on <a href=\"{{url}}\">your fulfillment page</a>, with their address."
   },
   "emails.fundraiserSuccess": {
     "subject": "Fundraiser successful: {{fundraiserName}} has been funded!",

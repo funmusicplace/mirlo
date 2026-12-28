@@ -14,7 +14,10 @@ import { serializeProfileUserSubscription } from "../../../../../serializers/pro
 import { findProfileIdForURLSlug } from "../../../../../utils/artist";
 import { downloadCSVFile } from "../../../../../utils/download";
 import { AppError } from "../../../../../utils/error";
-import { grantSubscriptionTierReleases } from "../../../../../utils/subscriptionTier";
+import {
+  grantSubscriptionTierMerch,
+  grantSubscriptionTierReleases,
+} from "../../../../../utils/subscriptionTier";
 import { canProfileImportSubscribers } from "../../../../../utils/trustLevel";
 
 type SubscriberRow = {
@@ -357,6 +360,7 @@ export default function () {
                 userId: created.id,
                 tierId: tier.id,
               });
+              await grantSubscriptionTierMerch(found.id);
             } else if (
               found &&
               !found.stripeSubscriptionKey &&
@@ -378,7 +382,7 @@ export default function () {
 
             if (!found) {
               try {
-                await prisma.profileUserSubscription.create({
+                const added = await prisma.profileUserSubscription.create({
                   data: {
                     userId: created.id,
                     profileSubscriptionTierId: tier.id,
@@ -397,6 +401,7 @@ export default function () {
                   userId: created.id,
                   tierId: tier.id,
                 });
+                await grantSubscriptionTierMerch(added.id);
               } catch (e) {
                 log.error(`subscribers error code: ${(e as any).code} ${e}`);
                 if ((e as any).code === "P2002") {

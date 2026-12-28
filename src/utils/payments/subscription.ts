@@ -15,7 +15,9 @@ import {
 import { AppError } from "../error";
 import { calculatePlatformPercent } from "../processingPayments";
 import { getDefaultCurrency } from "../settings";
+import { sendMerchRewardEmails } from "../subscription";
 import {
+  grantSubscriptionTierMerch,
   registerSubscription,
   retireOtherTierSubscriptions,
 } from "../subscriptionTier";
@@ -311,6 +313,10 @@ export const switchSubscriptionTier = async (
     tierId: tier.id,
     profileId,
   });
+  await sendMerchRewardEmails(
+    moved.id,
+    await grantSubscriptionTierMerch(moved.id)
+  );
 
   return prisma.profileUserSubscription.findUniqueOrThrow({
     where: { id: moved.id },

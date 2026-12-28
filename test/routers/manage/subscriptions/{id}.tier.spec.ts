@@ -8,6 +8,7 @@ import { describe, it } from "mocha";
 import {
   clearTables,
   createArtist,
+  createMerch,
   createTier,
   createUser,
 } from "../../../utils";
@@ -96,5 +97,46 @@ describe("PUT manage/subscriptions/{subscriptionId}/tier", () => {
     assert.equal(after?.profileSubscriptionTierId, newTier.id);
     assert.equal(after?.amount, 1000);
     assert.equal(after?.stripeSubscriptionKey, "sub_switch_tier_ok");
+  });
+
+  it("creates an order for the new tier's merch", async () => {
+    const { user: artistUser } = await createUser({
+      email: "artist@test.com",
+      stripeAccountId: "acct_switch_tier_merch",
+    });
+    const { user: buyer, accessToken } = await createUser({
+      email: "buyer@test.com",
+    });
+    const artist = await createArtist(artistUser.id);
+    const tier = await createTier(artist.id, { minAmount: 1000 });
+    const merchTier = await createTier(artist.id, {
+      minAmount: 500,
+      collectAddress: true,
+    });
+    const merch = await createMerch(artist.id);
+    await prisma.subscriptionTierMerch.create({
+      data: { tierId: merchTier.id, merchId: merch.id },
+    });
+    const subscription = await prisma.profileUserSubscription.create({
+      data: {
+        profileSubscriptionTierId: tier.id,
+        userId: buyer.id,
+        amount: 1000,
+        stripeSubscriptionKey: "sub_switch_tier_merch",
+        shippingAddress: { city: "Montreal" },
+      },
+    });
+
+    const response = await requestApp
+      .put(`manage/subscriptions/${subscription.id}/tier`)
+      .send({ tierId: merchTier.id })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 200);
+    const orders = await prisma.merchPurchase.findMany();
+    assert.equal(orders.length, 1);
+    assert.equal(orders[0].merchId, merch.id);
+    assert.equal(orders[0].profileUserSubscriptionId, response.body.result.id);
   });
 });

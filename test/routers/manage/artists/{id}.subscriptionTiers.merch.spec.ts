@@ -106,4 +106,41 @@ describe("manage/artists/{artistId}/subscriptionTiers/{tierId}/merch", () => {
     assert.equal(response.statusCode, 200);
     assert.equal(await prisma.subscriptionTierMerch.count(), 0);
   });
+
+  const saveTier = (
+    { accessToken, artist, tier }: Awaited<ReturnType<typeof setUp>>,
+    body: object
+  ) =>
+    requestApp
+      .put(`manage/artists/${artist.id}/subscriptionTiers/${tier.id}`)
+      .send({ name: tier.name, minAmount: 500, ...body })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+  it("refuses to stop collecting addresses while the tier has merch", async () => {
+    const ctx = await setUp();
+    await prisma.subscriptionTierMerch.create({
+      data: { tierId: ctx.tier.id, merchId: ctx.merch.id },
+    });
+
+    const response = await saveTier(ctx, { collectAddress: false });
+
+    assert.equal(response.statusCode, 400);
+    const tier = await prisma.profileSubscriptionTier.findUnique({
+      where: { id: ctx.tier.id },
+    });
+    assert.equal(tier?.collectAddress, true);
+  });
+
+  it("keeps collecting addresses when a save leaves it out", async () => {
+    const ctx = await setUp();
+
+    const response = await saveTier(ctx, {});
+
+    assert.equal(response.statusCode, 200);
+    const tier = await prisma.profileSubscriptionTier.findUnique({
+      where: { id: ctx.tier.id },
+    });
+    assert.equal(tier?.collectAddress, true);
+  });
 });

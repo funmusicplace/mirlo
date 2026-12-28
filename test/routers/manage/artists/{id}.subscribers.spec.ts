@@ -7,6 +7,7 @@ import { describe, it } from "mocha";
 import {
   clearTables,
   createArtist,
+  createMerch,
   createProfileImage,
   createTier,
   createUser,
@@ -312,6 +313,34 @@ describe("manage/artists/{artistId}/subscribers", () => {
       });
 
       assert.notEqual(subscription, null);
+    });
+
+    it("should give an uploaded subscriber the tier's merch", async () => {
+      const { user, accessToken } = await createUser({
+        email: "test@testcom",
+        trustLevel: 1,
+      });
+      const artist = await createArtist(user.id);
+      const tier = await createTier(artist.id, { collectAddress: true });
+      const merch = await createMerch(artist.id);
+      await prisma.subscriptionTierMerch.create({
+        data: { tierId: tier.id, merchId: merch.id },
+      });
+
+      const response = await requestApp
+        .post(`manage/artists/${artist.id}/subscribers`)
+        .send({
+          confirmedNoSpam: true,
+          artistSubscriptionTierId: tier.id,
+          subscribers: [{ email: "subscriber1@email.com" }],
+        })
+        .set("Cookie", [`jwt=${accessToken}`])
+        .set("Accept", "application/json");
+
+      assert.equal(response.statusCode, 200);
+      const orders = await prisma.merchPurchase.findMany();
+      assert.equal(orders.length, 1);
+      assert.equal(orders[0].merchId, merch.id);
     });
 
     it("should add a named free subscription that expires", async () => {
