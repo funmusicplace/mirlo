@@ -196,6 +196,7 @@ const routes = [
   "admin/artists/{id}",
   "admin/subscriptions",
   "admin/merch",
+  "admin/fundraisers",
   "admin/purchases",
   "admin/settings",
   "admin/settings/logo/{kind}",

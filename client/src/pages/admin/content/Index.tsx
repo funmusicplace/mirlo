@@ -28,6 +28,9 @@ export const Index: React.FC = () => {
         <li>
           <NavLink to="merch">{t("merch")}</NavLink>
         </li>
+        <li>
+          <NavLink to="fundraisers">{t("fundraisers")}</NavLink>
+        </li>
       </SectionNav>
       <AdminPageContainer>
         <Outlet />

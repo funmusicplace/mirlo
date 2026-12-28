@@ -1,106 +1,86 @@
 import prisma from "@mirlo/prisma";
-import { Request, Response, NextFunction } from "express";
+import { Prisma } from "@mirlo/prisma/client";
+import { NextFunction, Request, Response } from "express";
 
-import { userHasPermission } from "../../../auth/passport";
+import { userAuthenticated, userHasPermission } from "../../../auth/passport";
 import { serializeFundraiser } from "../../../serializers/fundraiser";
-import { trackGroupArtistsInclude } from "../../../utils/releaseArtists";
 
 export default function () {
   const operations = {
-    GET: [userHasPermission("admin"), GET],
+    GET: [userAuthenticated, userHasPermission("admin"), GET],
   };
 
   async function GET(req: Request, res: Response, next: NextFunction) {
+    const { skip, take, name, artistName } = req.query as {
+      skip?: string;
+      take?: string;
+      name?: string;
+      artistName?: string;
+    };
+
     try {
-      const { limit = 999 } = req.query;
+      const where: Prisma.FundraiserWhereInput = {};
 
-      const pageSize = Math.min(1000, parseInt(limit as string) || 999);
+      if (name) {
+        where.name = { contains: name, mode: "insensitive" };
+      }
+      if (artistName) {
+        where.profile = { name: { contains: artistName, mode: "insensitive" } };
+      }
 
+      const total = await prisma.fundraiser.count({ where });
       const fundraisers = await prisma.fundraiser.findMany({
+        where,
+        skip: skip ? Number(skip) : undefined,
+        take: take ? Number(take) : undefined,
         include: {
-          trackGroups: {
+          profile: {
             select: {
               id: true,
-              title: true,
-              trackGroupArtists: trackGroupArtistsInclude,
-              profile: {
-                select: {
-                  id: true,
-                  name: true,
-                  urlSlug: true,
-                },
-              },
+              name: true,
+              urlSlug: true,
+              user: { select: { currency: true } },
             },
           },
         },
-        orderBy: {
-          createdAt: "desc",
-        },
-        take: pageSize,
+        orderBy: { createdAt: "desc" },
       });
 
       res.json({
-        result: fundraisers.map((fundraiser) =>
+        results: fundraisers.map((fundraiser) =>
           serializeFundraiser(fundraiser)
         ),
+        total,
       });
-    } catch (error) {
-      next(error);
+    } catch (e) {
+      next(e);
     }
   }
 
   GET.apiDoc = {
-    summary: "Get list of fundraisers for admin filtering",
+    summary: "Returns all fundraisers",
     parameters: [
-      {
-        name: "limit",
-        in: "query",
-        description: "Max items to return (default: 999, max: 1000)",
-        schema: { type: "integer", minimum: 1, maximum: 1000 },
-      },
+      { in: "query", name: "skip", type: "number", required: false },
+      { in: "query", name: "take", type: "number", required: false },
+      { in: "query", name: "name", type: "string", required: false },
+      { in: "query", name: "artistName", type: "string", required: false },
     ],
     responses: {
       200: {
-        description: "List of fundraisers",
-        content: {
-          "application/json": {
-            schema: {
-              type: "object",
-              properties: {
-                result: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: {
-                      id: { type: "integer" },
-                      title: { type: "string" },
-                      profile: {
-                        type: "object",
-                        properties: {
-                          id: { type: "integer" },
-                          name: { type: "string" },
-                        },
-                      },
-                      trackGroup: {
-                        type: "object",
-                        properties: {
-                          id: { type: "integer" },
-                          title: { type: "string" },
-                        },
-                      },
-                    },
-                  },
-                },
-              },
-            },
+        description: "A list of fundraisers",
+        schema: {
+          type: "object",
+          properties: {
+            results: { type: "array", items: { type: "object" } },
+            total: { type: "number" },
           },
         },
       },
-      401: {
-        description: "Unauthorized",
-      },
-      403: {
-        description: "Forbidden - admin access required",
+      default: {
+        description: "An error occurred",
+        schema: {
+          additionalProperties: true,
+        },
       },
     },
   };
