@@ -20,76 +20,18 @@ import {
 import { getSiteSettings } from "../src/utils/settings";
 import { storageClient, uploadAudioHlsFile } from "../src/utils/storage";
 
-const TRUNCATE_TABLES_SQL = `
-  TRUNCATE TABLE
-    "ActivityPubProfileFollowers",
-    "ArtistLabel",
-    "ArtistTourDate",
-    "Checkout",
-    "Client",
-    "ContentFlag",
-    "DataMigration",
-    "DownloadableContent",
-    "EmailVerification",
-    "Font",
-    "FontFile",
-    "Fundraiser",
-    "FundraiserImage",
-    "FundraiserPledge",
-    "Image",
-    "InstanceLogo",
-    "Invite",
-    "License",
-    "LocationTag",
-    "Merch",
-    "MerchDownloadableContent",
-    "MerchImage",
-    "MerchItemType",
-    "MerchOption",
-    "MerchOptionType",
-    "MerchPurchase",
-    "MerchShippingDestination",
-    "Notification",
-    "PaymentAccount",
-    "OAuthPayload",
-    "PendingImage",
-    "Post",
-    "PostImage",
-    "PostSubscriptionTier",
-    "PostTrack",
-    "Profile",
-    "ProfileLocationTag",
-    "ProfileManager",
-    "ProfileSubscriptionTier",
-    "ProfileTipTier",
-    "ProfileUserSubscription",
-    "ProfileUserSubscriptionCharge",
-    "ProfileUserSubscriptionConfirmation",
-    "RecommendedTrackGroup",
-    "Settings",
-    "SubscriptionTierImage",
-    "SubscriptionTierMerch",
-    "SubscriptionTierRelease",
-    "Tag",
-    "Track",
-    "TrackArtist",
-    "TrackAudio",
-    "TrackGroup",
-    "TrackGroupDownload",
-    "TrackGroupDownloadableContent",
-    "TrackGroupDownloadCodes",
-    "TrackGroupTag",
-    "TrackPlay",
-    "User",
-    "UserProfileNotificationSetting",
-    "UserProfileTip",
-    "UserTrackGroupPurchase",
-    "UserTrackPurchase",
-    "UserTransaction",
-    "UserTrustLevelChange",
-    "UserWishlistItem",
-    "YearGrid"
-  CASCADE
+const CLEAR_TABLES_SQL = `
+  DO $$
+  DECLARE t text;
+  BEGIN
+    FOR t IN
+      SELECT tablename FROM pg_tables
+      WHERE schemaname = 'public'
+        AND tablename NOT IN ('_prisma_migrations', 'OAuthKey')
+    LOOP
+      EXECUTE format('DELETE FROM %I', t);
+    END LOOP;
+  END $$
 `;
 
 export const clearTables = async () => {
@@ -98,7 +40,10 @@ export const clearTables = async () => {
     try {
       await prisma.$transaction([
         prisma.$executeRawUnsafe(`SET LOCAL lock_timeout = '2000'`),
-        prisma.$executeRawUnsafe(TRUNCATE_TABLES_SQL),
+        prisma.$executeRawUnsafe(
+          `SET LOCAL session_replication_role = replica`
+        ),
+        prisma.$executeRawUnsafe(CLEAR_TABLES_SQL),
       ]);
       return;
     } catch (e) {
