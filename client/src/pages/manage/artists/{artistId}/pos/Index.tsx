@@ -18,7 +18,10 @@ import {
   queryManagedArtistTrackGroups,
   queryUserStripeStatus,
 } from "queries";
-import { useStripePublishableKey } from "queries/instanceSettings";
+import {
+  useDefaultCurrency,
+  useStripePublishableKey,
+} from "queries/instanceSettings";
 import React from "react";
 import { useParams } from "react-router-dom";
 import api from "services/api";
@@ -36,8 +39,8 @@ type PurchaseResponse = {
   redirectUrl?: string;
 };
 
-const formatPrice = (cents?: number, currency?: string) =>
-  `${((cents ?? 0) / 100).toFixed(2)} ${(currency ?? "usd").toUpperCase()}`;
+const formatPrice = (cents: number | undefined, currency: string) =>
+  `${((cents ?? 0) / 100).toFixed(2)} ${currency.toUpperCase()}`;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -134,6 +137,7 @@ const OnlinePaymentWrapper: React.FC<{
  * be exercised in one place.
  */
 const Index: React.FC = () => {
+  const defaultCurrency = useDefaultCurrency();
   const { artistId } = useParams();
   const numericArtistId = Number(artistId);
 
@@ -369,7 +373,8 @@ const Index: React.FC = () => {
         {(trackGroups?.results ?? []).map((tg) => (
           <div className={rowClass} key={tg.id}>
             <span>
-              {tg.title ?? "Untitled"} — {formatPrice(tg.minPrice, tg.currency)}
+              {tg.title ?? "Untitled"} —{" "}
+              {formatPrice(tg.minPrice, tg.currency ?? defaultCurrency)}
             </span>
             <ChargeButton
               disabled={isCharging}
@@ -390,7 +395,8 @@ const Index: React.FC = () => {
         {(merch?.results ?? []).map((m) => (
           <div className={rowClass} key={m.id}>
             <span>
-              {m.title} — {formatPrice(m.minPrice, m.currency)}
+              {m.title} —{" "}
+              {formatPrice(m.minPrice, m.currency ?? defaultCurrency)}
             </span>
             <ChargeButton
               disabled={isCharging}
@@ -415,7 +421,11 @@ const Index: React.FC = () => {
         {(tiers?.results ?? []).map((tier) => (
           <div className={rowClass} key={tier.id}>
             <span>
-              {tier.name} — {formatPrice(tier.minAmount, artist.user?.currency)}{" "}
+              {tier.name} —{" "}
+              {formatPrice(
+                tier.minAmount,
+                artist.user?.currency ?? defaultCurrency
+              )}{" "}
               / {tier.interval.toLowerCase()}
             </span>
             <ChargeButton

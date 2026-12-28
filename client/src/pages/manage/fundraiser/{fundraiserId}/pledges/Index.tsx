@@ -5,6 +5,7 @@ import { Select } from "components/common/Select";
 import Table from "components/common/Table";
 import { formatDate } from "components/TrackGroup/ReleaseDate";
 import { queryManagedFundraiser } from "queries/fundraisers";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import { queryFundraiserPledges } from "queries/trackGroups";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,7 @@ const Index: React.FC = () => {
   const { fundraiserId } = useParams<{
     fundraiserId: string;
   }>();
+  const defaultCurrency = useDefaultCurrency();
   const [includeCancelled, setIncludeCancelled] = React.useState(false);
 
   const { data: fundraiser, isPending: fundraiserLoading } = useQuery(
@@ -37,7 +39,7 @@ const Index: React.FC = () => {
 
   const pledges = pledgesData?.results || [];
   const currency =
-    fundraiser?.trackGroups?.[0]?.artist?.user?.currency || "usd";
+    fundraiser?.trackGroups?.[0]?.artist?.user?.currency || defaultCurrency;
   const releaseTitle = fundraiser?.trackGroups?.[0]?.title || "Unknown Release";
 
   const totalAmount = pledges.reduce(

@@ -3,6 +3,7 @@ import AdminFilters from "components/Admin/AdminFilters";
 import Money from "components/common/Money";
 import Table from "components/common/Table";
 import { formatDate } from "components/TrackGroup/ReleaseDate";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -34,6 +35,7 @@ export const Index: React.FC = () => {
     keyPrefix: "admin",
   });
   const [searchParams] = useSearchParams();
+  const defaultCurrency = useDefaultCurrency();
   const { page, PaginationComponent } = usePagination({ pageSize });
 
   const callback = React.useCallback(async () => {
@@ -58,7 +60,8 @@ export const Index: React.FC = () => {
   }, [callback]);
 
   const total = results.reduce((aggr, r) => {
-    const currency = r.artistSubscriptionTier.artist.user?.currency ?? "usd";
+    const currency =
+      r.artistSubscriptionTier.artist.user?.currency ?? defaultCurrency;
     if (aggr[currency]) {
       aggr[currency] += r.amount;
     } else {
@@ -131,7 +134,8 @@ export const Index: React.FC = () => {
                   <Money
                     amount={sub.amount / 100}
                     currency={
-                      sub.artistSubscriptionTier.artist.user?.currency ?? "usd"
+                      sub.artistSubscriptionTier.artist.user?.currency ??
+                      defaultCurrency
                     }
                   />
                 </td>

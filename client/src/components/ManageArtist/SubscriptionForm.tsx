@@ -5,6 +5,7 @@ import FormError from "components/common/FormError";
 import FormSection from "components/common/FormSection";
 import { SelectEl } from "components/common/Select";
 import { pick } from "lodash";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -57,6 +58,7 @@ const SubscriptionForm: React.FC<{
   });
 
   const { user } = useAuthContext();
+  const defaultCurrency = useDefaultCurrency();
   const snackbar = useSnackbar();
   const errorHandler = useErrorHandler();
   const [isSaving, setIsSaving] = React.useState(false);
@@ -193,7 +195,9 @@ const SubscriptionForm: React.FC<{
                 min={0}
               />
               <span className="whitespace-nowrap" id="unit-minimum-amount">
-                {t("inCurrency", { currency: user?.currency ?? "usd" })}
+                {t("inCurrency", {
+                  currency: user?.currency ?? defaultCurrency,
+                })}
               </span>
             </div>
             {formState.errors.minAmount && (

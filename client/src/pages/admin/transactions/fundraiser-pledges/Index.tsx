@@ -3,19 +3,20 @@ import AdminFilters from "components/Admin/AdminFilters";
 import Money from "components/common/Money";
 import Pill from "components/common/Pill";
 import Table from "components/common/Table";
-import React from "react";
-import { useSearchParams } from "react-router-dom";
-import usePagination from "utils/usePagination";
-
 import {
   useFundraiserPledgesQuery,
   type FundraiserPledgesFilters,
 } from "queries/admin";
+import { useDefaultCurrency } from "queries/instanceSettings";
+import React from "react";
+import { useSearchParams } from "react-router-dom";
+import usePagination from "utils/usePagination";
 
 const pageSize = 50;
 
 export default function Index() {
   const [searchParams] = useSearchParams();
+  const defaultCurrency = useDefaultCurrency();
   const { page, PaginationComponent } = usePagination({ pageSize });
 
   // Convert searchParams to filters for the API
@@ -76,7 +77,9 @@ export default function Index() {
                   <Money
                     amount={pledge.amount / 100}
                     currency={
-                      pledge.fundraiser?.[0]?.artist?.user?.currency ?? "usd"
+                      pledge.currency ??
+                      pledge.fundraiser?.trackGroups?.[0]?.currency ??
+                      defaultCurrency
                     }
                   />
                 </td>

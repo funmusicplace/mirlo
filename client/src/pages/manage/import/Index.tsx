@@ -6,6 +6,7 @@ import ProfileImportReview, {
   ImportChoices,
 } from "components/ManageArtist/ProfileImport/ProfileImportReview";
 import ProfileImportSource from "components/ManageArtist/ProfileImport/ProfileImportSource";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import {
   QUERY_KEY_ARTISTS,
   QUERY_KEY_AUTH,
@@ -53,6 +54,7 @@ const preventLeaving = (event: BeforeUnloadEvent) => {
 function Index() {
   const { t } = useTranslation("translation", { keyPrefix: "profileImport" });
   const { user } = useAuthContext();
+  const defaultCurrency = useDefaultCurrency();
   const queryClient = useQueryClient();
   const { ask } = useConfirm();
   const [plan, setPlan] = React.useState<ImportPlan>();
@@ -175,7 +177,7 @@ function Index() {
           deleted={deleted}
           canGrantToSubscribers={canGrantToSubscribers}
           initialChoices={lastChoices}
-          currency={user?.currency}
+          currency={user?.currency ?? defaultCurrency}
           onBack={() => {
             setCameBack(true);
             setLastChoices(undefined);

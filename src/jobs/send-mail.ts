@@ -14,9 +14,11 @@ import { isValidEmail } from "../utils/email";
 import { getEmailLocals } from "../utils/emailTranslation";
 import { escapeLikePattern } from "../utils/likePattern";
 import {
+  DEFAULT_CURRENCY,
   DEFAULT_INSTANCE_NAME,
   getSiteSettings,
   resolveContactEmail,
+  resolveDefaultCurrency,
   resolveFromEmail,
   resolveInstanceName,
   resolveSupportEmail,
@@ -237,12 +239,14 @@ async function getEmailContext(): Promise<{
   instanceName: string;
   contactEmail: string | null;
   supportEmail: string | null;
+  defaultCurrency: string;
 }> {
   try {
     const settings = await getSiteSettings();
     const instanceName = resolveInstanceName(settings);
     const contactEmail = resolveContactEmail(settings);
     const supportEmail = resolveSupportEmail(settings);
+    const defaultCurrency = resolveDefaultCurrency(settings);
 
     const configuredFromEmail = resolveFromEmail(settings);
     if (!configuredFromEmail) {
@@ -260,10 +264,17 @@ async function getEmailContext(): Promise<{
         instanceName,
         contactEmail,
         supportEmail,
+        defaultCurrency,
       };
     }
 
-    return { fromEmail, instanceName, contactEmail, supportEmail };
+    return {
+      fromEmail,
+      instanceName,
+      contactEmail,
+      supportEmail,
+      defaultCurrency,
+    };
   } catch (err) {
     logger.error("Error getting from email, using default", err);
     return {
@@ -271,6 +282,7 @@ async function getEmailContext(): Promise<{
       instanceName: DEFAULT_INSTANCE_NAME,
       contactEmail: null,
       supportEmail: null,
+      defaultCurrency: DEFAULT_CURRENCY,
     };
   }
 }
@@ -340,8 +352,13 @@ export const sendMail = async <T>(job: {
   logger.info(`sendMail: sending: ${job.data.template}`);
   try {
     const transport = await createTransport();
-    const { fromEmail, instanceName, contactEmail, supportEmail } =
-      await getEmailContext();
+    const {
+      fromEmail,
+      instanceName,
+      contactEmail,
+      supportEmail,
+      defaultCurrency,
+    } = await getEmailContext();
     const message = dedupeRecipients(job.data.message);
 
     const email = new Email({
@@ -372,6 +389,7 @@ export const sendMail = async <T>(job: {
       instanceName,
       contactEmail,
       supportEmail,
+      defaultCurrency,
       ...getEmailLocals(
         job.data.language ?? (await getRecipientLanguage(message))
       ),

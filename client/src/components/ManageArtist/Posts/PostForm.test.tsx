@@ -14,6 +14,10 @@ vi.mock("react-router-dom", () => ({
   useNavigate: () => vi.fn(),
 }));
 
+vi.mock("queries/instanceSettings", () => ({
+  useDefaultCurrency: () => "eur",
+}));
+
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: { results: [] } }),
 }));

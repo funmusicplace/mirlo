@@ -1,6 +1,7 @@
 import { ArtistButtonLink } from "components/Artist/ArtistButtons";
 import FundraiserProgressCircle from "components/common/FundraiserProgressCircle";
 import { moneyDisplay } from "components/common/Money";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaPen } from "react-icons/fa";
@@ -9,7 +10,9 @@ const ManageFundraisersList: React.FC<{
   artistId: number;
   fundraisers: FundraiserSummary[];
   currency?: string;
-}> = ({ artistId, fundraisers, currency }) => {
+}> = ({ artistId, fundraisers, currency: givenCurrency }) => {
+  const defaultCurrency = useDefaultCurrency();
+  const currency = givenCurrency ?? defaultCurrency;
   const { t } = useTranslation("translation", {
     keyPrefix: "manageFundraiser",
   });
