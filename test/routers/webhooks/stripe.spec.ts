@@ -899,6 +899,7 @@ describe("Stripe Webhooks - Failed Payments", () => {
         .resolves({
           type: "invoice.payment_failed",
           account: "acct_1234",
+          livemode: false,
           data: {
             object: {
               id: "in_webhook_test",
@@ -953,6 +954,7 @@ describe("Stripe Webhooks - Failed Payments", () => {
         .resolves({
           type: "customer.subscription.deleted",
           account: "acct_1234",
+          livemode: false,
           data: {
             object: {
               id: "sub_webhook_del",
@@ -992,6 +994,7 @@ describe("Stripe Webhooks - Failed Payments", () => {
         .resolves({
           type: "payment_intent.payment_failed",
           account: "acct_1234",
+          livemode: false,
           data: {
             object: {
               id: "pi_webhook_test",
@@ -1036,6 +1039,32 @@ describe("Stripe Webhooks - Failed Payments", () => {
 
       // Assert response was sent
       assert.equal(mockResponse.send.calledOnce, true);
+    });
+
+    it("acknowledges but ignores events from the other mode than the platform key", async () => {
+      sinon.stub(stripeUtils, "verifyStripeSignature").resolves({
+        id: "evt_other_mode",
+        type: "payment_intent.succeeded",
+        account: "acct_attacker",
+        livemode: true,
+        data: {
+          object: {
+            id: "pi_other_mode",
+            status: "succeeded",
+            metadata: { purchaseType: "trackGroup", checkoutId: "abc" },
+          },
+        },
+      } as unknown as Stripe.Event);
+      const handlePaymentIntentSucceededStub = sinon.stub(
+        stripeUtils,
+        "handlePaymentIntentSucceeded"
+      );
+      const res = { send: sinon.stub() } as unknown as Response;
+
+      await stripeConnectWebhook().POST({} as Request, res, () => {});
+
+      assert.equal(handlePaymentIntentSucceededStub.called, false);
+      assert.equal((res.send as sinon.SinonStub).calledOnce, true);
     });
   });
 

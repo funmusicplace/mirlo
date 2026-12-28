@@ -67,7 +67,8 @@ const envStripeKey = () => process.env.STRIPE_KEY ?? "";
 const envWebhookConnectSigningSecret = () =>
   process.env.STRIPE_WEBHOOK_CONNECT_SIGNING_SECRET ?? "";
 
-let stripeClient = new Stripe(envStripeKey(), stripeConfig);
+let stripeApiKey = envStripeKey();
+let stripeClient = new Stripe(stripeApiKey, stripeConfig);
 let webhookConnectSigningSecret = envWebhookConnectSigningSecret();
 
 type StripeSettings = {
@@ -88,6 +89,7 @@ export const refreshStripeClient = async (): Promise<string> => {
       dbStripe.webhookConnectSigningSecret.trim()
         ? dbStripe.webhookConnectSigningSecret
         : envWebhookConnectSigningSecret();
+    stripeApiKey = apiKey;
     stripeClient = new Stripe(apiKey, stripeConfig);
     return apiKey;
   } catch (e) {
@@ -118,6 +120,9 @@ export const stripeKeyMode = (
   const match = key.match(SECRET_KEY_MODE_REGEX);
   return match ? (match[1] as "test" | "live") : null;
 };
+
+export const isEventInKeyMode = (event: Stripe.Event) =>
+  event.livemode === (stripeKeyMode({ key: stripeApiKey }) === "live");
 
 export const stripe = new Proxy({} as Stripe, {
   get(_target, prop) {

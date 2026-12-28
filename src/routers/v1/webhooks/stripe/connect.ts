@@ -4,6 +4,7 @@ import Stripe from "stripe";
 import logger from "../../../../logger";
 import {
   getStripeWebhookConnectSigningSecret,
+  isEventInKeyMode,
   verifyStripeSignature,
 } from "../../../../utils/stripe";
 import { stripeConnectEventHandlers } from "../../../../utils/stripe/webhooks";
@@ -34,6 +35,14 @@ export default function () {
         getStripeWebhookConnectSigningSecret()
       );
       log.info(`stripe-connect: event for stripe account ${event.account}`);
+
+      if (!isEventInKeyMode(event)) {
+        log.warn(
+          `stripe-connect: ignoring ${event.type} ${event.id} from ${event.account}: livemode ${event.livemode} doesn't match the platform key`
+        );
+        res.send();
+        return;
+      }
 
       const handler =
         stripeConnectEventHandlers[
