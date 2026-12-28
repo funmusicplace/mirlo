@@ -3,7 +3,7 @@ import { Response } from "express";
 import jwt from "jsonwebtoken";
 
 export async function hashPassword(password: string) {
-  return await bcrypt.hash(password, 12);
+  return await bcrypt.hash(password, Number(process.env.BCRYPT_ROUNDS) || 12);
 }
 
 type TokenUser = { email: string; id: number; tokenVersion: number };
