@@ -1,7 +1,10 @@
 import prisma from "@mirlo/prisma";
 
 import logger from "../../logger";
-import { recordPaymentAccountStatus } from "../../utils/paymentAccountStatus";
+import {
+  disableUnlistedPaymentAccounts,
+  recordPaymentAccountStatus,
+} from "../../utils/paymentAccountStatus";
 import {
   getPaymentProcessors,
   PaymentProcessor,
@@ -11,7 +14,9 @@ type Summary = { matched: number; updated: number };
 
 const syncProcessor = async (processor: PaymentProcessor, summary: Summary) => {
   await processor.refresh();
+  const listed = new Set<string>();
   for await (const status of processor.listAccountStatuses()) {
+    listed.add(status.accountId);
     const { found, updated } = await recordPaymentAccountStatus(
       processor.name,
       status.accountId,
@@ -20,6 +25,10 @@ const syncProcessor = async (processor: PaymentProcessor, summary: Summary) => {
     summary.matched += found ? 1 : 0;
     summary.updated += updated ? 1 : 0;
   }
+  summary.updated += await disableUnlistedPaymentAccounts(
+    processor.name,
+    listed
+  );
 };
 
 const syncPaymentAccountStatuses = async () => {

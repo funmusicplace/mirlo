@@ -4,7 +4,6 @@ import { serializeProfile } from "../serializers/artist";
 import { serializePost } from "../serializers/post";
 import { processSingleTrack } from "../serializers/track";
 import { processSingleTrackGroup } from "../serializers/trackGroup";
-import { payeePayments } from "../utils/payments/payee";
 
 /**
  * JSON.stringify, with "<" escaped so a value containing "</script>" can't
@@ -124,23 +123,17 @@ export const registerProfileHydration = (
 ) => {
   if (options?.partial) {
     registerHydration(hydrations, "__MIRLO_ARTIST__", profile.urlSlug, {
-      artist: {
-        ...serializeProfile({
-          ...profile,
-          trackGroups: [],
-          merch: [],
-          posts: [],
-        }),
-        payments: payeePayments({ profile }),
-      },
+      artist: serializeProfile({
+        ...profile,
+        trackGroups: [],
+        merch: [],
+        posts: [],
+      }),
       partial: true,
     });
     return;
   }
   registerHydration(hydrations, "__MIRLO_ARTIST__", profile.urlSlug, {
-    artist: {
-      ...serializeProfile(profile),
-      payments: payeePayments({ profile }),
-    },
+    artist: serializeProfile(profile),
   });
 };

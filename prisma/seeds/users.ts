@@ -15,7 +15,6 @@ export const users: Prisma.UserCreateInput[] = [
     emailConfirmationExpiration: null,
     passwordResetConfirmationExpiration: null,
     passwordResetConfirmationToken: null,
-    stripeAccountId: null,
   },
   {
     email: "label@admin.example",
@@ -31,7 +30,6 @@ export const users: Prisma.UserCreateInput[] = [
     emailConfirmationExpiration: null,
     passwordResetConfirmationExpiration: null,
     passwordResetConfirmationToken: null,
-    stripeAccountId: null,
     isLabelAccount: true,
   },
   {
@@ -48,7 +46,6 @@ export const users: Prisma.UserCreateInput[] = [
     emailConfirmationExpiration: null,
     passwordResetConfirmationExpiration: null,
     passwordResetConfirmationToken: null,
-    stripeAccountId: null,
     isLabelAccount: false,
   },
   {
@@ -65,7 +62,6 @@ export const users: Prisma.UserCreateInput[] = [
     emailConfirmationExpiration: null,
     passwordResetConfirmationExpiration: null,
     passwordResetConfirmationToken: null,
-    stripeAccountId: null,
     isLabelAccount: false,
   },
 ];

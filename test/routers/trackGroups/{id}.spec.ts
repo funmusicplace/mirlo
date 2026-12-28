@@ -30,7 +30,7 @@ describe("trackGroups/{id}", () => {
   });
 
   describe("/", () => {
-    it("reports payments from the release's own payee", async () => {
+    it("reports one-off payments from the release's payee and recurring ones from the profile's", async () => {
       const { user } = await createUser({
         email: "rob@test.com",
         stripeAccountId: "acct_rob",
@@ -49,7 +49,7 @@ describe("trackGroups/{id}", () => {
 
       assert.deepEqual(response.body.result.payments, {
         oneOff: false,
-        recurring: false,
+        recurring: true,
       });
       assert.doesNotMatch(JSON.stringify(response.body), /acct_/);
     });

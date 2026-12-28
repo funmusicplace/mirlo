@@ -1,12 +1,12 @@
 import prisma from "@mirlo/prisma";
 
+import type { PayeeAccount } from "../payments/payee";
+import { getPaymentProcessor } from "../payments/PaymentProcessor";
 import { getDefaultCurrency } from "../settings";
-
-import stripe from ".";
 
 export const getCurrency = async (
   profileId: number,
-  stripeAccountId?: string
+  account?: PayeeAccount | null
 ): Promise<string> => {
   const profile = await prisma.profile.findUnique({
     where: {
@@ -24,18 +24,14 @@ export const getCurrency = async (
       return user.currency.toLowerCase();
     }
   }
-  if (!stripeAccountId) {
+  if (!account) {
     return getDefaultCurrency();
   }
-  try {
-    const account = await stripe.accounts.retrieve(stripeAccountId);
-    if (account.default_currency) {
-      return account.default_currency;
-    }
-  } catch {
-    // Fall through to the instance default
-  }
-  return getDefaultCurrency();
+  return (
+    (await getPaymentProcessor(account.processor)
+      .getAccountCurrency(account.accountId)
+      .catch(() => null)) ?? getDefaultCurrency()
+  );
 };
 
 const stripeMinimumCharges: Record<string, number> = {

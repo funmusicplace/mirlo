@@ -24,11 +24,7 @@ import {
 } from "react-router-dom";
 import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
-import {
-  acceptsPayments,
-  getPaidTierCount,
-  isTipOnlyArtist,
-} from "utils/artist";
+import { acceptsPayments, hasSupportTab, isTipOnlyArtist } from "utils/artist";
 import {
   TabConfig,
   TabId,
@@ -110,7 +106,6 @@ function Index() {
     artist.properties?.titles?.support || t("support", { artist: artist.name });
   const rosterTitle = artist.properties?.titles?.roster || t("roster");
 
-  const paidTierCount = getPaidTierCount(artist);
   const isTipOnly = isTipOnlyArtist(artist);
 
   const allTabs: TabConfig[] = [
@@ -139,7 +134,7 @@ function Index() {
     {
       id: "support",
       label: supportTitle,
-      visible: !!canReceivePayments && (paidTierCount > 0 || isTipOnly),
+      visible: hasSupportTab(artist),
       to: isTipOnly ? "" : "support",
       onClick: isTipOnly ? openTipModal : undefined,
     },

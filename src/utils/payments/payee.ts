@@ -1,5 +1,7 @@
+import { PaymentProcessorName } from "@mirlo/prisma/client";
+
 import {
-  accountIdOf,
+  PaymentAccountFlags,
   WithPaymentAccounts,
   WithPaymentFlags,
 } from "./paymentAccount";
@@ -41,42 +43,84 @@ type Payees<User> = {
   releasePaymentToUser?: User | null;
 };
 
-export type PaymentPurpose = "oneOff" | "recurring" | "terminal";
+export type PaymentPurpose =
+  "oneOff" | "recurring" | "terminal" | "terminalRecurring";
 
-const processorsFor = (purpose: PaymentPurpose) =>
+const capabilitiesFor: Record<PaymentPurpose, ("recurring" | "terminal")[]> = {
+  oneOff: [],
+  recurring: ["recurring"],
+  terminal: ["terminal"],
+  terminalRecurring: ["terminal", "recurring"],
+};
+
+const accountsFor = <Account extends PaymentAccountFlags>(
+  payee: { paymentAccounts?: Account[] } | null | undefined,
+  purpose: PaymentPurpose
+) =>
   getPaymentProcessors()
-    .filter((processor) => purpose === "oneOff" || processor[purpose])
-    .map((processor) => processor.name);
+    .filter((processor) =>
+      capabilitiesFor[purpose].every((capability) => processor[capability])
+    )
+    .flatMap(
+      (processor) =>
+        payee?.paymentAccounts?.find(
+          (account) => account.processor === processor.name
+        ) ?? []
+    );
+
+export type PayeeAccount = {
+  processor: PaymentProcessorName;
+  accountId: string;
+};
 
 export const payeeAccount = (
   payees: Payees<WithPaymentAccounts>,
   purpose: PaymentPurpose
-) => {
-  const payee = resolvePayee(payees);
-  for (const processor of processorsFor(purpose)) {
-    const accountId = accountIdOf(payee, processor);
-    if (accountId) {
-      return { processor, accountId };
-    }
-  }
-  return null;
+): PayeeAccount | null => {
+  const accounts = accountsFor(resolvePayee(payees), purpose);
+  const account =
+    accounts.find((candidate) => candidate.canReceivePayments) ?? accounts[0];
+  return account
+    ? { processor: account.processor, accountId: account.accountId }
+    : null;
 };
 
 export type PayeePayments = { oneOff: boolean; recurring: boolean };
 
 const canReceive = (payee: WithPaymentFlags, purpose: PaymentPurpose) =>
-  processorsFor(purpose).some((processor) =>
-    payee?.paymentAccounts?.some(
-      (account) => account.processor === processor && account.canReceivePayments
-    )
-  );
+  accountsFor(payee, purpose).some((account) => account.canReceivePayments);
 
-export const payeePayments = (
-  payees: Payees<WithPaymentFlags>
-): PayeePayments => {
-  const payee = resolvePayee(payees);
+type PayeeOwner = {
+  paymentToUserId?: number | null;
+  paymentToUser?: WithPaymentFlags;
+};
+
+const payeeNotLoaded = (owner?: PayeeOwner) =>
+  !!owner?.paymentToUserId && owner.paymentToUser === undefined;
+
+export const payeePaymentsField = (
+  profile: (PayeeOwner & { user?: WithPaymentFlags }) | null | undefined,
+  release?: PayeeOwner
+): { payments?: PayeePayments } => {
+  if (!profile || payeeNotLoaded(profile) || payeeNotLoaded(release)) {
+    return {};
+  }
+  const owner = { user: profile.user, paymentToUser: profile.paymentToUser };
+  const profilePayee = resolvePayee({ profile: owner });
+  const releasePayee = resolvePayee({
+    profile: owner,
+    releasePaymentToUser: release?.paymentToUser,
+  });
+  if (
+    profilePayee?.paymentAccounts === undefined ||
+    releasePayee?.paymentAccounts === undefined
+  ) {
+    return {};
+  }
   return {
-    oneOff: canReceive(payee, "oneOff"),
-    recurring: canReceive(payee, "recurring"),
+    payments: {
+      oneOff: canReceive(releasePayee, "oneOff"),
+      recurring: canReceive(profilePayee, "recurring"),
+    },
   };
 };

@@ -9,6 +9,7 @@ import logger from "../../../../../../../logger";
 import { AppError, HttpCode } from "../../../../../../../utils/error";
 import {
   findAccountId,
+  paymentAccountResetCode,
   processorFromParam,
   setPaymentAccount,
 } from "../../../../../../../utils/payments/paymentAccount";
@@ -114,7 +115,9 @@ export default function () {
         });
       }
 
-      if (!codeMatches(user, normalizedCode)) {
+      if (
+        !codeMatches(user, paymentAccountResetCode(processor, normalizedCode))
+      ) {
         throw new AppError({
           httpCode: HttpCode.UNAUTHORIZED,
           description: "Invalid or expired verification code",

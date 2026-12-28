@@ -8,7 +8,11 @@ import { userAuthenticated } from "../../../../../../../auth/passport";
 import logger from "../../../../../../../logger";
 import { sendMailQueue } from "../../../../../../../queues/send-mail-queue";
 import { AppError, HttpCode } from "../../../../../../../utils/error";
-import { processorFromParam } from "../../../../../../../utils/payments/paymentAccount";
+import {
+  paymentAccountResetCode,
+  processorDisplayNames,
+  processorFromParam,
+} from "../../../../../../../utils/payments/paymentAccount";
 
 type Params = {
   userId: string;
@@ -71,7 +75,7 @@ export default function () {
       await prisma.user.update({
         where: { id: user.id },
         data: {
-          userConfirmationCode: code,
+          userConfirmationCode: paymentAccountResetCode(processor, code),
           userConfirmationCodeExpiration: expiration,
         },
       });
@@ -81,9 +85,9 @@ export default function () {
       );
 
       await sendMailQueue.add("send-mail", {
-        template: "stripe-reset-code",
+        template: "payment-account-reset-code",
         message: { to: user.email },
-        locals: { code },
+        locals: { code, processorName: processorDisplayNames[processor] },
       });
 
       return res.json({ result: { sent: true } });

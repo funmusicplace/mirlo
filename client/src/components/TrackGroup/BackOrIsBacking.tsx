@@ -14,9 +14,7 @@ const BackOrIsBacking: React.FC<{ trackGroup: TrackGroup; artist: Artist }> = ({
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "trackGroupCard" });
   const { data: stripeAccountStatus, isFetching } = useQuery(
-    queryUserStripeStatus(
-      trackGroup.paymentToUserId ?? artist.paymentToUserId ?? artist.userId
-    )
+    queryUserStripeStatus(artist.paymentToUserId ?? artist.userId)
   );
   const [isLoading, setIsLoading] = React.useState<boolean>(true);
   const [paymentStatus, setPaymentStatus] = React.useState<string | null>(null);

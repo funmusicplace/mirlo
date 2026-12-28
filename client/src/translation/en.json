@@ -3378,12 +3378,12 @@
     "review": "Review the invite",
     "ignore": "If you weren't expecting this, you can ignore this email."
   },
-  "emails.stripeResetCode": {
-    "subject": "Reset your Stripe account on {{instanceName}}, code: {{code}}",
-    "intro": "You (or someone with access to your {{instanceName}} account) requested to reset the Stripe payment account linked to your {{instanceName}} account.",
+  "emails.paymentAccountResetCode": {
+    "subject": "Reset your {{processorName}} account on {{instanceName}}, code: {{code}}",
+    "intro": "You (or someone with access to your {{instanceName}} account) requested to reset the {{processorName}} payment account linked to your {{instanceName}} account.",
     "enterCode": "To continue, enter the following code in the browser:",
     "expires": "This code will expire in 15 minutes.",
-    "ignore": "If you didn't request this, you can safely ignore this email — your Stripe account won't be touched without the code."
+    "ignore": "If you didn't request this, you can safely ignore this email — your {{processorName}} account won't be touched without the code."
   },
   "emails.oauthApprovalRequested": {
     "subject": "An app is asking to connect to {{instanceName}}",

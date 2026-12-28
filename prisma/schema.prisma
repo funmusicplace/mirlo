@@ -193,8 +193,6 @@ model User {
   emailConfirmationExpiration         DateTime?                        @default(dbgenerated("(NOW() + '00:20:00'::interval)"))
   passwordResetConfirmationToken      String?
   passwordResetConfirmationExpiration DateTime?
-  stripeAccountId                     String?
-  canReceivePayments                  Boolean                          @default(false)
   spamStrikes                         Int                              @default(0)
   urlSlug                             String?
   receiveMailingList                  Boolean                          @default(false)
@@ -272,12 +270,11 @@ model PaymentAccount {
   processor          PaymentProcessorName
   accountId          String
   canReceivePayments Boolean              @default(false)
-  currency           String?
   createdAt          DateTime             @default(now())
   updatedAt          DateTime             @updatedAt
 
   @@unique([userId, processor])
-  @@unique([processor, accountId])
+  @@index([processor, accountId])
 }
 
 model WebAuthnCredential {

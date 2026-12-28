@@ -14,9 +14,10 @@ import { useLocation, useOutletContext } from "react-router-dom";
 import useErrorHandler from "services/useErrorHandler";
 import { useAuthContext } from "state/AuthContext";
 import {
-  acceptsPayments,
+  canSeeSupportPage,
   canUserEditArtist,
   isTipOnlyArtist,
+  visiblePaidTiers,
 } from "utils/artist";
 import useArtistQuery from "utils/useArtistQuery";
 
@@ -102,7 +103,9 @@ const Index: React.FC = () => {
     return null;
   }
 
-  if (!acceptsPayments(artist) && !canUserEditArtist(user, artist)) {
+  const isOwner = canUserEditArtist(user, artist);
+
+  if (!canSeeSupportPage(artist, isOwner)) {
     return (
       <div
         className={css`
@@ -118,10 +121,9 @@ const Index: React.FC = () => {
     return <Box />;
   }
 
-  const paidTiers = artist.subscriptionTiers.filter((p) => !p.isDefaultTier);
+  const paidTiers = visiblePaidTiers(artist, isOwner);
   const paidTierCount = paidTiers.length;
   const isScrollable = paidTierCount > 3;
-  const isOwner = canUserEditArtist(user, artist);
   const subscribedTier =
     !isOwner && !showAllTiers ? userSubscriptionTier : undefined;
 

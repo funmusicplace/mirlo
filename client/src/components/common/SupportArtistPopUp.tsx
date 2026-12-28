@@ -10,19 +10,20 @@ import SupportArtistButton from "./SupportArtistButton";
 const SupportArtistPopUp: React.FC<{
   artist: Pick<
     Artist,
-    "id" | "name" | "userId" | "urlSlug" | "subscriptionTiers"
+    "id" | "name" | "userId" | "urlSlug" | "subscriptionTiers" | "payments"
   >;
   prefaceText?: string;
 }> = ({ artist, prefaceText }) => {
   const { data: artistData } = useQuery(
-    queryArtist({ artistSlug: `${artist.id}` })
+    queryArtist({ artistSlug: artist.urlSlug })
   );
+  const supportable = artistData ?? (artist.payments ? artist : undefined);
 
-  if (!artistData) {
+  if (!supportable) {
     return null;
   }
 
-  if (!canSupportArtist(artistData)) {
+  if (!canSupportArtist(supportable)) {
     return (
       <div
         className={css`

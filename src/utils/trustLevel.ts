@@ -111,6 +111,13 @@ export const applyTrustSignal = (
     if (!user || user.trustLevel >= targetLevel) {
       return null;
     }
+    const alreadyApplied = await db.userTrustLevelChange.findFirst({
+      where: { userId, reason: signal },
+      select: { id: true },
+    });
+    if (alreadyApplied) {
+      return null;
+    }
     return changeTrustLevel(db, userId, targetLevel, signal, options);
   });
 

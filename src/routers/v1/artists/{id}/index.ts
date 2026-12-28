@@ -10,7 +10,6 @@ import {
   singleInclude,
   whereForVisibleProfile,
 } from "../../../../utils/artist";
-import { payeePayments } from "../../../../utils/payments/payee";
 import {
   canUserSeePostContent,
   getUserSubscriptionsForProfiles,
@@ -61,7 +60,6 @@ export default function () {
         return res.json({
           result: {
             ...serializeProfile(profileWithoutPosts, loggedInUser?.id),
-            payments: payeePayments({ profile: profileWithoutPosts }),
             posts: posts?.map((post: any) =>
               serializePost(
                 post,

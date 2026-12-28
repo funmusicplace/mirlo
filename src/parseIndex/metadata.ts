@@ -7,6 +7,7 @@ import {
   whereForPublicFundraiser,
 } from "../utils/fundraiser";
 import { merchImagesInclude } from "../utils/merch";
+import { paymentFlagsSelect } from "../utils/payments/paymentAccount";
 import { postImagesForContent } from "../utils/postContent";
 import { trackGroupArtistsInclude } from "../utils/releaseArtists";
 import { trackGroupPublishedObject } from "../utils/trackGroup";
@@ -38,7 +39,13 @@ export async function fetchAlbumMetadata(
       profile: { urlSlug: profileSlug, ...whereForVisibleProfile() },
     },
     include: {
-      profile: true,
+      profile: {
+        include: {
+          user: { select: { currency: true, ...paymentFlagsSelect } },
+          paymentToUser: { select: paymentFlagsSelect },
+        },
+      },
+      paymentToUser: { select: { currency: true, ...paymentFlagsSelect } },
       cover: true,
       trackGroupArtists: trackGroupArtistsInclude,
       tracks: {

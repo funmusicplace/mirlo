@@ -1,5 +1,5 @@
 import prisma from "@mirlo/prisma";
-import { Prisma, PaymentProcessorName } from "@mirlo/prisma/client";
+import { Prisma } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
 
 import {
@@ -40,7 +40,7 @@ export default function () {
         where.name = { contains: name, mode: "insensitive" };
       }
       if (acceptPayments) {
-        where.user = hasPaymentAccount(PaymentProcessorName.STRIPE);
+        where.user = hasPaymentAccount;
       }
       if (email && typeof email === "string") {
         if (!where.user) {

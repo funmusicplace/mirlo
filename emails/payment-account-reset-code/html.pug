@@ -1,0 +1,11 @@
+extends ../layout.pug
+include ../mixins.pug
+
+block content
+    +greeting()
+    p= t("emails.paymentAccountResetCode.intro", { instanceName, processorName })
+    p= t("emails.paymentAccountResetCode.enterCode")
+    p
+      strong #{code}
+    p= t("emails.paymentAccountResetCode.expires")
+    p= t("emails.paymentAccountResetCode.ignore", { processorName })

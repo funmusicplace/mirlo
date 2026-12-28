@@ -7,6 +7,7 @@ import {
   userOrAppAuthenticated,
 } from "../../../../auth/passport";
 import { AppError } from "../../../../utils/error";
+import { storedStripeAccount } from "../../../../utils/payments/paymentAccount";
 import { getCurrency, minimumPledge } from "../../../../utils/stripe/currency";
 
 const closedFundraiserError = () =>
@@ -113,7 +114,7 @@ export default function () {
         pledge.currency ??
         (await getCurrency(
           pledge.fundraiser.profileId,
-          pledge.stripeAccountId ?? undefined
+          storedStripeAccount(pledge.stripeAccountId)
         ));
       if (amount < minimumPledge(pledge.fundraiser.minPledge, currency)) {
         throw new AppError({

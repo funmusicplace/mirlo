@@ -50,6 +50,26 @@ describe("handleAccountUpdate", () => {
     assert.equal(changes[0].reason, "PAYMENT_ACCOUNT_VERIFIED");
   });
 
+  it("turns payments off when the account is gone from Stripe", async () => {
+    const { user } = await createUser({
+      email: "artist@test.com",
+      stripeAccountId: "acct_gone",
+      canReceivePayments: true,
+    });
+    sinon.stub(stripeUtils.stripe.accounts, "retrieve").rejects(
+      new Stripe.errors.StripePermissionError({
+        type: "invalid_request_error",
+        message: "gone",
+      })
+    );
+
+    await stripeUtils.handleAccountUpdate({
+      id: "acct_gone",
+    } as Stripe.Account);
+
+    assert.equal(await stripeCanReceivePayments(user.id), false);
+  });
+
   it("leaves the user untouched while charges are not enabled", async () => {
     const { user } = await createUser({
       email: "artist@test.com",

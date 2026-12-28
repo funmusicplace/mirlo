@@ -1,5 +1,4 @@
 import prisma from "@mirlo/prisma";
-import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { uniq } from "lodash";
 
 import { AppError } from "../error";
@@ -7,7 +6,7 @@ import { calculateAppFee } from "../processingPayments";
 import { getCurrency } from "../stripe/currency";
 
 import { saveResolvedItems } from "./checkout";
-import { payeeAccount, PaymentPurpose } from "./payee";
+import { payeeAccount, PayeeAccount, PaymentPurpose } from "./payee";
 import { paymentAccountsSelect } from "./paymentAccount";
 import { getPaymentCapability, getPaymentProcessor } from "./PaymentProcessor";
 
@@ -23,13 +22,13 @@ export type ResolvedItem = {
   platformPercent?: number | null;
 };
 
-// Fetches the profile and resolves the connected Stripe account + currency used
+// Fetches the profile and resolves the connected account + currency used
 // for all payment operations. Shared by initiatePayment and the subscription
 // lifecycle functions in ./subscription.ts.
 export const resolveProfilePaymentContext = async (
   profileId: number,
   purpose: PaymentPurpose,
-  stripeAccountIdOverride?: string
+  accountOverride?: PayeeAccount
 ) => {
   const profile = await prisma.profile.findFirst({
     where: { id: profileId, enabled: true },
@@ -43,12 +42,7 @@ export const resolveProfilePaymentContext = async (
     throw new Error(`Artist ${profileId} not found`);
   }
 
-  const account = stripeAccountIdOverride
-    ? {
-        processor: PaymentProcessorName.STRIPE,
-        accountId: stripeAccountIdOverride,
-      }
-    : payeeAccount({ profile }, purpose);
+  const account = accountOverride ?? payeeAccount({ profile }, purpose);
 
   if (!account) {
     throw new AppError({
@@ -57,7 +51,7 @@ export const resolveProfilePaymentContext = async (
     });
   }
 
-  const currency = await getCurrency(profileId, account.accountId);
+  const currency = await getCurrency(profileId, account);
 
   return {
     profile,
@@ -76,7 +70,7 @@ export const initiatePayment = async ({
   userEmail,
   userId,
   clientId,
-  stripeAccountId: stripeAccountIdOverride,
+  account: accountOverride,
   checkoutId,
 }: {
   readerId?: string;
@@ -86,7 +80,7 @@ export const initiatePayment = async ({
   userEmail: string;
   userId?: string;
   clientId?: number;
-  stripeAccountId?: string;
+  account?: PayeeAccount;
   checkoutId: string;
 }): Promise<
   | { paymentIntentId: string; stripeAccountId: string }
@@ -100,7 +94,7 @@ export const initiatePayment = async ({
     await resolveProfilePaymentContext(
       profileId,
       readerId ? "terminal" : "oneOff",
-      stripeAccountIdOverride
+      accountOverride
     );
 
   const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);

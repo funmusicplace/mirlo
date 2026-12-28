@@ -10,7 +10,7 @@ import prisma from "@mirlo/prisma";
 import syncPaymentAccountStatuses from "../../src/jobs/tasks/sync-payment-account-statuses";
 import { PaymentAccountStatus } from "../../src/utils/payments/PaymentProcessor";
 import { StripePaymentProcessor } from "../../src/utils/payments/stripeProcessor";
-import { clearTables, createUser } from "../utils";
+import { clearTables, createUser, stripeCanReceivePayments } from "../utils";
 
 const stubAccountList = (
   accounts: { id: string; charges_enabled: boolean }[]
@@ -107,6 +107,45 @@ describe("syncPaymentAccountStatuses", () => {
       trustLevel: 0,
       canReceivePayments: false,
     });
+  });
+
+  it("turns payments off for an enabled account the processor no longer lists", async () => {
+    const { user: disconnected } = await createUser({
+      email: "disconnected@test.com",
+      stripeAccountId: "acct_disconnected",
+      canReceivePayments: true,
+    });
+    const { user: listed } = await createUser({
+      email: "listed@test.com",
+      stripeAccountId: "acct_listed",
+      canReceivePayments: true,
+    });
+    stubAccountList([{ id: "acct_listed", charges_enabled: true }]);
+
+    const summary = await syncPaymentAccountStatuses();
+
+    assert.deepEqual(summary, { accounts: 2, matched: 1, updated: 1 });
+    assert.equal(await stripeCanReceivePayments(disconnected.id), false);
+    assert.equal(await stripeCanReceivePayments(listed.id), true);
+  });
+
+  it("keeps the flags when listing fails partway", async () => {
+    const { user } = await createUser({
+      email: "enabled@test.com",
+      stripeAccountId: "acct_enabled",
+      canReceivePayments: true,
+    });
+    sinon
+      .stub(StripePaymentProcessor.prototype, "listAccountStatuses")
+      .callsFake(async function* (): AsyncIterable<PaymentAccountStatus> {
+        yield { accountId: "acct_other", canReceivePayments: true };
+        throw new Error("rate limited");
+      });
+
+    const summary = await syncPaymentAccountStatuses();
+
+    assert.ok(summary.error?.includes("rate limited"));
+    assert.equal(await stripeCanReceivePayments(user.id), true);
   });
 
   it("reports the failure in the summary when the processor call fails", async () => {

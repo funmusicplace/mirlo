@@ -121,7 +121,14 @@ export const createClient = async (clientKey: string) => {
   return client;
 };
 
-export const createUser = async (data: Prisma.UserCreateArgs["data"]) => {
+export const createUser = async ({
+  stripeAccountId,
+  canReceivePayments,
+  ...data
+}: Prisma.UserCreateArgs["data"] & {
+  stripeAccountId?: string | null;
+  canReceivePayments?: boolean;
+}) => {
   const createData: Prisma.UserCreateArgs["data"] = {
     ...data,
     password: data.password ? await hashPassword(data.password) : undefined,
@@ -131,13 +138,13 @@ export const createUser = async (data: Prisma.UserCreateArgs["data"]) => {
     data: createData,
   });
 
-  if (data.stripeAccountId) {
+  if (stripeAccountId) {
     await prisma.paymentAccount.create({
       data: {
         userId: user.id,
         processor: "STRIPE",
-        accountId: data.stripeAccountId,
-        canReceivePayments: data.canReceivePayments ?? false,
+        accountId: stripeAccountId,
+        canReceivePayments: canReceivePayments ?? false,
       },
     });
   }
