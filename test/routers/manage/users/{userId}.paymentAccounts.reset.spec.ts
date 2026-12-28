@@ -270,7 +270,7 @@ describe("manage/users/{userId}/paymentAccounts/{processor}/reset", () => {
       "acct_orphaned"
     );
     // Stored code preserved so the user can retry with the right one
-    assert.equal(refreshed?.userConfirmationCode, "111111");
+    assert.equal(refreshed?.userConfirmationCode, "STRIPE:111111");
   });
 
   it("rejects an expired code", async () => {
