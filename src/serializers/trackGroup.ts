@@ -9,11 +9,12 @@ import {
 } from "@mirlo/prisma/client";
 
 import { addSizesToStoredImage } from "../utils/artist";
+import { storedImageVariantUrl } from "../utils/images";
+import { PayeePayments, payeePaymentsField } from "../utils/payments/payee";
 import {
   WithPaymentFlags,
   withoutPaymentAccounts,
 } from "../utils/payments/paymentAccount";
-import { storedImageVariantUrl } from "../utils/images";
 import { resolveFundraiserDescription } from "../utils/postContent";
 import {
   ArtistLink,
@@ -108,6 +109,7 @@ export const processSingleTrackGroup = <T extends TrackGroupInput>(
   tags: string[];
   releaseArtists: ArtistLink[];
   releaseArtistsSource: ReleaseArtistsSource;
+  payments?: PayeePayments;
 } => {
   const {
     _count,
@@ -128,6 +130,7 @@ export const processSingleTrackGroup = <T extends TrackGroupInput>(
   );
   return {
     ...rest,
+    ...payeePaymentsField(owner, tg),
     paymentToUser: withoutPaymentAccounts(tg.paymentToUser),
     artistId: profileId ?? owner?.id,
     trackGroupArtists: serializeTrackGroupArtists(tg.trackGroupArtists),
@@ -188,9 +191,9 @@ export const processSingleTrackGroup = <T extends TrackGroupInput>(
       ...dc,
       downloadableContent: {
         ...dc.downloadableContent,
-        downloadUrl:
-          process.env.API_DOMAIN +
-          `/v1/downloadableContent/${dc.downloadableContentId}`,
+        downloadUrl: `${
+          process.env.API_DOMAIN
+        }/v1/downloadableContent/${dc.downloadableContentId}`,
       },
     })),
   } as Serialized<T> & {

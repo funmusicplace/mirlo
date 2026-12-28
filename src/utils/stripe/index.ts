@@ -25,8 +25,11 @@ import {
   findCheckoutMessages,
   findResolvedItems,
 } from "../payments/checkout";
-import { payeeAccount } from "../payments/payee";
-import { payeeInclude } from "../payments/paymentAccount";
+import {
+  payeeInclude,
+  payeeStripeAccountId,
+  storedStripeAccount,
+} from "../payments/paymentAccount";
 import {
   calculateAppFee,
   calculatePlatformPercent,
@@ -123,6 +126,10 @@ export const stripeKeyMode = (
 
 export const isEventInKeyMode = (event: Stripe.Event) =>
   event.livemode === (stripeKeyMode({ key: stripeApiKey }) === "live");
+
+export const isMissingAccount = (e: unknown) =>
+  e instanceof Stripe.errors.StripePermissionError ||
+  (e instanceof Stripe.errors.StripeError && e.code === "account_invalid");
 
 export const stripe = new Proxy({} as Stripe, {
   get(_target, prop) {
@@ -513,9 +520,7 @@ const findPayeeAccount = async ({
       : { subscriptionTiers: { some: { id: Number(tierId) } } },
     include: payeeInclude,
   });
-  return profile
-    ? payeeAccount({ profile }, "recurring")?.accountId
-    : undefined;
+  return profile ? payeeStripeAccountId({ profile }) : undefined;
 };
 
 export const handleSetupIntentSucceeded = async (
@@ -915,7 +920,7 @@ type ChargeablePledge = Prisma.FundraiserPledgeGetPayload<{
 
 const pledgeAccountId = (pledge: ChargeablePledge) =>
   pledge.stripeAccountId ??
-  payeeAccount({ profile: pledge.fundraiser.profile }, "recurring")?.accountId;
+  payeeStripeAccountId({ profile: pledge.fundraiser.profile });
 
 export const chargePledgePayments = async (
   pledge: Prisma.FundraiserPledgeGetPayload<{
@@ -936,7 +941,8 @@ export const chargePledgePayments = async (
   }
 
   const currency =
-    pledge.currency ?? (await getCurrency(profile.id, stripeAccountId));
+    pledge.currency ??
+    (await getCurrency(profile.id, storedStripeAccount(stripeAccountId)));
   // The charge confirms immediately, so its webhook can arrive before
   // create() returns. The transaction has to exist first.
   const transaction = await handleFundraiserPledge(pledge, currency);
@@ -1380,47 +1386,50 @@ export const handlePaymentIntentSucceeded = async (
 };
 
 export const handleAccountUpdate = async (account: Stripe.Account) => {
+  logger.info(`account.update: received update for ${account.id}`);
+  let stripeAccount: Stripe.Account;
   try {
-    const stripeAccount = await stripe.accounts.retrieve(account.id);
-    const user = (
-      await prisma.paymentAccount.findUnique({
-        where: {
-          processor_accountId: {
-            processor: PaymentProcessorName.STRIPE,
-            accountId: account.id,
-          },
-        },
-        select: { user: true },
-      })
-    )?.user;
-    if (user && stripeAccount.default_currency && !user.currency) {
-      updateCurrencies(user.id, stripeAccount.default_currency);
-    }
-    try {
-      await recordPaymentAccountStatus(
-        PaymentProcessorName.STRIPE,
-        account.id,
-        !!stripeAccount.charges_enabled
-      );
-    } catch (e) {
-      logger.error(
-        `account.update: could not record payment account status for ${account.id}`,
-        e
-      );
-    }
-  } catch (e: any) {
-    if (e?.code === "account_invalid" || e?.type === "StripePermissionError") {
-      logger.warn(
-        `Stripe permission error retrieving account '${account.id}': The API key may not have access to this account or the account may have been deleted.`
-      );
-    } else {
+    stripeAccount = await stripe.accounts.retrieve(account.id);
+  } catch (e) {
+    if (!isMissingAccount(e)) {
       logger.error(
         `Error retrieving Stripe account information for account '${account.id}'`,
         e
       );
+      return;
+    }
+    logger.warn(
+      `account.update: Stripe account '${account.id}' is gone or no longer connected`
+    );
+    await recordPaymentAccountStatus(
+      PaymentProcessorName.STRIPE,
+      account.id,
+      false
+    );
+    return;
+  }
+  if (stripeAccount.default_currency) {
+    const users = await prisma.user.findMany({
+      where: {
+        currency: null,
+        paymentAccounts: {
+          some: {
+            processor: PaymentProcessorName.STRIPE,
+            accountId: account.id,
+          },
+        },
+      },
+      select: { id: true },
+    });
+    for (const user of users) {
+      await updateCurrencies(user.id, stripeAccount.default_currency);
     }
   }
-  logger.info(`account.update: received update for ${account.id}`);
+  await recordPaymentAccountStatus(
+    PaymentProcessorName.STRIPE,
+    account.id,
+    !!stripeAccount.charges_enabled
+  );
 };
 
 export default stripe;

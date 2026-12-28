@@ -8,16 +8,22 @@ import { describe, it } from "mocha";
 
 import {
   findAccountId,
+  paymentAccountResetCode,
   setPaymentAccount,
 } from "../../../../src/utils/payments/paymentAccount";
 import { clearTables, createUser } from "../../../utils";
 import { requestApp } from "../../utils";
 
-const seedCode = async (userId: number, code: string, offsetMs = 0) => {
+const seedCode = async (
+  userId: number,
+  code: string,
+  offsetMs = 0,
+  processor: PaymentProcessorName = PaymentProcessorName.STRIPE
+) => {
   await prisma.user.update({
     where: { id: userId },
     data: {
-      userConfirmationCode: code,
+      userConfirmationCode: paymentAccountResetCode(processor, code),
       userConfirmationCodeExpiration: new Date(Date.now() + offsetMs),
     },
   });
@@ -32,7 +38,7 @@ describe("manage/users/{userId}/paymentAccounts/{processor}/resetCode", () => {
     }
   });
 
-  it("stores a 6-digit code on the user (#2085 PR feedback)", async () => {
+  it("stores a 6-digit code for the processor on the user (#2085 PR feedback)", async () => {
     const { user, accessToken } = await createUser({
       email: "send-code@artist.com",
       emailConfirmationToken: null,
@@ -51,7 +57,7 @@ describe("manage/users/{userId}/paymentAccounts/{processor}/resetCode", () => {
     });
     assert.ok(
       refreshed?.userConfirmationCode &&
-        /^\d{6}$/.test(refreshed.userConfirmationCode),
+        /^STRIPE:\d{6}$/.test(refreshed.userConfirmationCode),
       `expected a 6-digit code on the user, got: ${refreshed?.userConfirmationCode}`
     );
     assert.ok(
@@ -140,7 +146,12 @@ describe("manage/users/{userId}/paymentAccounts/{processor}/reset", () => {
     });
     await setPaymentAccount(user.id, PaymentProcessorName.STRIPE, "acct_keep");
     await setPaymentAccount(user.id, PaymentProcessorName.PAYPAL, "MERCHANT1");
-    await seedCode(user.id, "424242", 15 * 60 * 1000);
+    await seedCode(
+      user.id,
+      "424242",
+      15 * 60 * 1000,
+      PaymentProcessorName.PAYPAL
+    );
 
     const response = await requestApp
       .post(`manage/users/${user.id}/paymentAccounts/paypal/reset`)
@@ -157,6 +168,29 @@ describe("manage/users/{userId}/paymentAccounts/{processor}/reset", () => {
     assert.equal(
       await findAccountId(user.id, PaymentProcessorName.STRIPE),
       "acct_keep"
+    );
+  });
+
+  it("rejects a code that was sent for another processor", async () => {
+    const password = "test1234";
+    const { user, accessToken } = await createUser({
+      email: "wrong-processor@artist.com",
+      password,
+      emailConfirmationToken: null,
+    });
+    await setPaymentAccount(user.id, PaymentProcessorName.PAYPAL, "MERCHANT1");
+    await seedCode(user.id, "424242", 15 * 60 * 1000);
+
+    const response = await requestApp
+      .post(`manage/users/${user.id}/paymentAccounts/paypal/reset`)
+      .send({ password, code: "424242" })
+      .set("Cookie", [`jwt=${accessToken}`])
+      .set("Accept", "application/json");
+
+    assert.equal(response.statusCode, 401);
+    assert.equal(
+      await findAccountId(user.id, PaymentProcessorName.PAYPAL),
+      "MERCHANT1"
     );
   });
 
@@ -180,7 +214,7 @@ describe("manage/users/{userId}/paymentAccounts/{processor}/reset", () => {
       where: { id: user.id },
       omit: { userConfirmationCode: false },
     });
-    assert.equal(refreshed?.userConfirmationCode, "424242");
+    assert.equal(refreshed?.userConfirmationCode, "STRIPE:424242");
   });
 
   it("accepts a code with spaces (matches the EmailVerification UI's display format)", async () => {

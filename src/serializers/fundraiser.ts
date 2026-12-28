@@ -1,5 +1,10 @@
 import { addSizesToStoredImage } from "../utils/artist";
 import { FundraiserImageWithImage } from "../utils/fundraiser";
+import { payeePaymentsField } from "../utils/payments/payee";
+import {
+  WithPaymentFlags,
+  withoutPaymentAccounts,
+} from "../utils/payments/paymentAccount";
 import { resolveFundraiserDescription } from "../utils/postContent";
 import { ReleaseArtistRow } from "../utils/releaseArtists";
 import { videoEmbedUrl } from "../utils/videoEmbed";
@@ -24,11 +29,19 @@ export const serializeFundraiserImage = (
 });
 
 const serializeFundraiserArtist = (profile: object) => {
-  const { avatar, ...rest } = profile as {
+  const { avatar, user, paymentToUser, ...rest } = profile as {
     avatar?: Parameters<typeof addSizesToStoredImage>[0];
+    user?: WithPaymentFlags;
+    paymentToUser?: WithPaymentFlags;
+    paymentToUserId?: number | null;
   };
   return {
     ...omitPrivateProfileFields(rest),
+    ...payeePaymentsField({ ...rest, user, paymentToUser }),
+    ...(user !== undefined ? { user: withoutPaymentAccounts(user) } : {}),
+    ...(paymentToUser !== undefined
+      ? { paymentToUser: withoutPaymentAccounts(paymentToUser) }
+      : {}),
     ...(avatar !== undefined ? { avatar: addSizesToStoredImage(avatar) } : {}),
   };
 };

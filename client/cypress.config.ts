@@ -33,7 +33,7 @@ export default defineConfig({
         createClient: async ({ key: clientKey }) => {
           return pkg.createClient(clientKey);
         },
-        createUser: async (data: Prisma.UserCreateArgs["data"]) => {
+        createUser: async (data: Parameters<typeof pkg.createUser>[0]) => {
           return pkg.createUser(data);
         },
         createArtist: async (data: { userId: number; name: string }) => {

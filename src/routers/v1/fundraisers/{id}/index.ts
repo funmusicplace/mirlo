@@ -9,7 +9,7 @@ import {
   getFundraiserTotals,
   whereForPublicFundraiser,
 } from "../../../../utils/fundraiser";
-import { payeeAccount, payeePayments } from "../../../../utils/payments/payee";
+import { payeeAccount } from "../../../../utils/payments/payee";
 import { paymentAccountsSelect } from "../../../../utils/payments/paymentAccount";
 import { trackGroupArtistsInclude } from "../../../../utils/releaseArtists";
 import { getCurrency, minimumPledge } from "../../../../utils/stripe/currency";
@@ -76,18 +76,13 @@ export default function () {
       const { pledges, profile, ...rest } = fundraiser;
       const currency = await getCurrency(
         fundraiser.profileId,
-        payeeAccount({ profile }, "recurring")?.accountId
+        payeeAccount({ profile }, "recurring")
       );
       res.json({
         result: {
           ...serializeFundraiser({
             ...rest,
-            profile: {
-              ...profile,
-              payments: payeePayments({ profile }),
-              user: { currency: profile.user.currency },
-              paymentToUser: undefined,
-            },
+            profile,
           }),
           currency,
           recentPledges: pledges,

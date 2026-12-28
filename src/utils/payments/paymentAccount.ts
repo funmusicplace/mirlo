@@ -13,12 +13,17 @@ export const paymentFlagsSelect = {
   },
 } satisfies Prisma.UserSelect;
 
+export const payeeFlagsInclude = {
+  user: { select: paymentFlagsSelect },
+  paymentToUser: { select: paymentFlagsSelect },
+} satisfies Prisma.ProfileInclude;
+
 export const payeeInclude = {
   user: { select: paymentAccountsSelect },
   paymentToUser: { select: paymentAccountsSelect },
 } satisfies Prisma.ProfileInclude;
 
-type PaymentAccountFlags = {
+export type PaymentAccountFlags = {
   processor: PaymentProcessorName;
   canReceivePayments?: boolean;
 };
@@ -42,12 +47,33 @@ export const processorFromParam = (
     (name) => name === param?.toUpperCase()
   );
 
+export const processorDisplayNames: Record<PaymentProcessorName, string> = {
+  STRIPE: "Stripe",
+  PAYPAL: "PayPal",
+};
+
+export const paymentAccountResetCode = (
+  processor: PaymentProcessorName,
+  code: string
+) => `${processor}:${code}`;
+
 export const accountIdOf = (
   user: WithPaymentAccounts,
   processor: PaymentProcessorName
 ) =>
   user?.paymentAccounts?.find((account) => account.processor === processor)
     ?.accountId ?? null;
+
+export const storedStripeAccount = (accountId: string | null | undefined) =>
+  accountId ? { processor: PaymentProcessorName.STRIPE, accountId } : undefined;
+
+export const payeeStripeAccountId = (payees: {
+  profile: { user: WithPaymentAccounts; paymentToUser?: WithPaymentAccounts };
+}) =>
+  accountIdOf(
+    payees.profile.paymentToUser ?? payees.profile.user,
+    PaymentProcessorName.STRIPE
+  );
 
 export const withoutPaymentAccounts = <T extends WithPaymentFlags>(user: T) => {
   if (!user) {
@@ -88,12 +114,6 @@ export const setPaymentAccount = (
     } else {
       await tx.paymentAccount.delete({ where });
     }
-    if (processor === PaymentProcessorName.STRIPE) {
-      await tx.user.update({
-        where: { id: userId },
-        data: { stripeAccountId: accountId, canReceivePayments: false },
-      });
-    }
   });
 
 export const withStripeAccountId = <T extends WithPaymentAccounts & object>(
@@ -109,7 +129,6 @@ export const withStripeAccountId = <T extends WithPaymentAccounts & object>(
   };
 };
 
-export const hasPaymentAccount = (processor: PaymentProcessorName) =>
-  ({
-    paymentAccounts: { some: { processor } },
-  }) satisfies Prisma.UserWhereInput;
+export const hasPaymentAccount = {
+  paymentAccounts: { some: {} },
+} satisfies Prisma.UserWhereInput;

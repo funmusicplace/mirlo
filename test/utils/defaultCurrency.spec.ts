@@ -19,6 +19,8 @@ import {
   createUser,
 } from "../utils";
 
+const stripeAccount = { processor: "STRIPE" as const, accountId: "acct_1" };
+
 const owner = (currency?: string) => ({
   id: 4,
   name: "Artist",
@@ -103,7 +105,7 @@ describe("instance default currency as a fallback", () => {
     it("prefers the user's currency", async () => {
       const { user, profile } = await setup("gbp");
 
-      assert.equal(await getCurrency(profile.id, "acct_1"), "gbp");
+      assert.equal(await getCurrency(profile.id, stripeAccount), "gbp");
       assert.equal(await getUserCurrencyString(user.id), "gbp");
     });
 
@@ -113,14 +115,14 @@ describe("instance default currency as a fallback", () => {
         .stub(stripe.accounts, "retrieve")
         .resolves({ default_currency: "sek" } as never);
 
-      assert.equal(await getCurrency(profile.id, "acct_1"), "sek");
+      assert.equal(await getCurrency(profile.id, stripeAccount), "sek");
     });
 
     it("uses the instance default when Stripe can't be reached", async () => {
       const { profile } = await setup();
       sinon.stub(stripe.accounts, "retrieve").rejects(new Error("offline"));
 
-      assert.equal(await getCurrency(profile.id, "acct_1"), "eur");
+      assert.equal(await getCurrency(profile.id, stripeAccount), "eur");
     });
   });
 });

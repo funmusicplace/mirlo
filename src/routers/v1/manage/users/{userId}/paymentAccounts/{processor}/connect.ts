@@ -1,33 +1,30 @@
 import prisma from "@mirlo/prisma";
 import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { Request, Response, NextFunction } from "express";
-import Stripe from "stripe";
 
-import { assertLoggedIn } from "../../../../../../auth/getLoggedInUser";
-import { siteUserAuthenticated } from "../../../../../../auth/passport";
-import logger from "../../../../../../logger";
-import { AppError, HttpCode } from "../../../../../../utils/error";
+import { assertLoggedIn } from "../../../../../../../auth/getLoggedInUser";
+import { siteUserAuthenticated } from "../../../../../../../auth/passport";
+import logger from "../../../../../../../logger";
+import { AppError, HttpCode } from "../../../../../../../utils/error";
 import {
   accountIdOf,
   paymentAccountsSelect,
+  processorFromParam,
   setPaymentAccount,
-} from "../../../../../../utils/payments/paymentAccount";
-import stripe from "../../../../../../utils/stripe";
+} from "../../../../../../../utils/payments/paymentAccount";
+import stripe, { isMissingAccount } from "../../../../../../../utils/stripe";
 const { API_DOMAIN } = process.env;
 
 type Params = {
   userId: string;
+  processor: string;
 };
-
-const isInaccessibleAccountError = (e: unknown) =>
-  e instanceof Stripe.errors.StripePermissionError ||
-  (e instanceof Stripe.errors.StripeError && e.code === "account_invalid");
 
 const assertAccountReachable = async (accountId: string) => {
   try {
     await stripe.accounts.retrieve(accountId);
   } catch (e) {
-    if (isInaccessibleAccountError(e)) {
+    if (isMissingAccount(e)) {
       throw new AppError({
         httpCode: HttpCode.FORBIDDEN,
         description:
@@ -49,7 +46,7 @@ export default function () {
 
   async function GET(req: Request, res: Response, next: NextFunction) {
     const log = req.logger ?? logger;
-    const { userId } = req.params as unknown as Params;
+    const { userId, processor } = req.params as unknown as Params;
     assertLoggedIn(req);
     const loggedInUser = req.user;
 
@@ -57,7 +54,14 @@ export default function () {
       if (Number(userId) !== Number(loggedInUser.id)) {
         throw new AppError({
           httpCode: HttpCode.UNAUTHORIZED,
-          description: "Can only connect your own Stripe account",
+          description: "Can only connect your own payment account",
+        });
+      }
+
+      if (processorFromParam(processor) !== PaymentProcessorName.STRIPE) {
+        throw new AppError({
+          httpCode: HttpCode.NOT_FOUND,
+          description: "This payment processor can't be connected here",
         });
       }
 
@@ -98,8 +102,8 @@ export default function () {
 
       const accountLink = await stripe.accountLinks.create({
         account: accountId,
-        refresh_url: `${API_DOMAIN}/v1/manage/users/${userId}/stripe/connect`,
-        return_url: `${API_DOMAIN}/v1/manage/users/${userId}/stripe/connectComplete`,
+        refresh_url: `${API_DOMAIN}/v1/manage/users/${userId}/paymentAccounts/stripe/connect`,
+        return_url: `${API_DOMAIN}/v1/manage/users/${userId}/paymentAccounts/stripe/connectComplete`,
         type: "account_onboarding", // FIXME: is it ever possible to pass "account_update" here?
       });
 

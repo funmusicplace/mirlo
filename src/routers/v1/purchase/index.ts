@@ -1,7 +1,7 @@
 import prisma from "@mirlo/prisma";
 import { PaymentProcessorName } from "@mirlo/prisma/client";
 import { NextFunction, Request, Response } from "express";
-import { uniq } from "lodash";
+import { uniqBy } from "lodash";
 
 import {
   profileEditableByUser,
@@ -24,7 +24,11 @@ import {
   resolveMerchOptionIds,
 } from "../../../utils/merch";
 import { createCheckout, findCheckout } from "../../../utils/payments/checkout";
-import { payeeAccount } from "../../../utils/payments/payee";
+import {
+  payeeAccount,
+  PayeeAccount,
+  PaymentPurpose,
+} from "../../../utils/payments/payee";
 import {
   payeeInclude,
   paymentAccountsSelect,
@@ -156,6 +160,7 @@ export const resolveDigitalPurchaseItem = async <
   releaseId,
   quoteOnly,
   handleFreePurchase,
+  purpose = "oneOff",
 }: {
   type: T;
   id: number;
@@ -170,14 +175,15 @@ export const resolveDigitalPurchaseItem = async <
   releaseId: number;
   quoteOnly?: boolean;
   handleFreePurchase?: () => Promise<unknown>;
+  purpose?: PaymentPurpose;
 }): Promise<
   | { kind: "free"; redirectUrl: string }
-  | { kind: "paid"; stripeAccountId?: string; item: ResolvedItem }
+  | { kind: "paid"; account: PayeeAccount | null; item: ResolvedItem }
 > => {
-  const stripeAccountId = payeeAccount(
+  const account = payeeAccount(
     { profile, releasePaymentToUser: paymentToUser },
-    "oneOff"
-  )?.accountId;
+    purpose
+  );
 
   const { isPriceZero, priceNumber } = determinePrice(price, minPrice);
   const isFreeClaim = isPriceZero && !!handleFreePurchase;
@@ -220,7 +226,7 @@ export const resolveDigitalPurchaseItem = async <
 
   return {
     kind: "paid",
-    stripeAccountId,
+    account,
     item: {
       type,
       id: String(id),
@@ -629,19 +635,20 @@ export default function () {
       const resolvedItems: ResolvedItem[] = [];
       // Every item's payee account. A PaymentIntent is a direct charge on one
       // connected account, so the cart can only pay one of them.
-      const payeeAccountIds: (string | null)[] = [];
-      let profilePayeeAccountId: string | null | undefined;
-      const resolveProfilePayeeAccountId = async () => {
-        if (profilePayeeAccountId === undefined) {
+      const payeeAccounts: (PayeeAccount | null)[] = [];
+      const purpose: PaymentPurpose = readerId ? "terminal" : "oneOff";
+      let profilePayeeAccount: PayeeAccount | null | undefined;
+      const resolveProfilePayeeAccount = async () => {
+        if (profilePayeeAccount === undefined) {
           const profile = await prisma.profile.findFirst({
             where: { id: profileId },
             include: payeeInclude,
           });
-          profilePayeeAccountId = profile
-            ? (payeeAccount({ profile }, "oneOff")?.accountId ?? null)
+          profilePayeeAccount = profile
+            ? payeeAccount({ profile }, purpose)
             : null;
         }
-        return profilePayeeAccountId;
+        return profilePayeeAccount;
       };
       let requiresShipping = false;
       let allowedCountries: string[] | undefined;
@@ -685,6 +692,7 @@ export default function () {
             releaseUrlSlug: tg.urlSlug,
             releaseId: tg.id,
             quoteOnly,
+            purpose,
             handleFreePurchase: canBeFree
               ? () => handleTrackGroupPurchase(buyer!.id, tg.id)
               : undefined,
@@ -693,7 +701,7 @@ export default function () {
           if (result.kind === "free") {
             return res.status(200).json({ redirectUrl: result.redirectUrl });
           }
-          payeeAccountIds.push(result.stripeAccountId ?? null);
+          payeeAccounts.push(result.account);
           resolvedItems.push(result.item);
         } else if (item.type === "track") {
           const track = await prisma.track.findFirst({
@@ -737,6 +745,7 @@ export default function () {
             releaseUrlSlug: track.trackGroup.urlSlug,
             releaseId: track.trackGroup.id,
             quoteOnly,
+            purpose,
             handleFreePurchase: canBeFree
               ? () => handleTrackPurchase(buyer!.id, track.id)
               : undefined,
@@ -745,7 +754,7 @@ export default function () {
           if (result.kind === "free") {
             return res.status(200).json({ redirectUrl: result.redirectUrl });
           }
-          payeeAccountIds.push(result.stripeAccountId ?? null);
+          payeeAccounts.push(result.account);
           resolvedItems.push(result.item);
         } else if (item.type === "merch") {
           const merch: MerchWithOptionsAndShipping | null =
@@ -784,7 +793,7 @@ export default function () {
             Math.max(0, ...discounts.map((d) => d.merchDiscountPercent)),
             pointOfSale
           );
-          payeeAccountIds.push(await resolveProfilePayeeAccountId());
+          payeeAccounts.push(await resolveProfilePayeeAccount());
           resolvedItems.push(resolved.item);
           requiresShipping = requiresShipping || resolved.requiresShipping;
           if (resolved.requiresShipping) {
@@ -797,7 +806,7 @@ export default function () {
               description: "Tip amount must be greater than 0",
             });
           }
-          payeeAccountIds.push(await resolveProfilePayeeAccountId());
+          payeeAccounts.push(await resolveProfilePayeeAccount());
           resolvedItems.push({
             type: "tip",
             quantity: 1,
@@ -840,7 +849,7 @@ export default function () {
             });
           }
 
-          payeeAccountIds.push(await resolveProfilePayeeAccountId());
+          payeeAccounts.push(await resolveProfilePayeeAccount());
           resolvedItems.push({
             type: "catalogue",
             quantity: 1,
@@ -850,16 +859,18 @@ export default function () {
         }
       }
 
-      const cartAccountIds = uniq(payeeAccountIds);
-      if (cartAccountIds.length > 1) {
+      const cartAccounts = uniqBy(payeeAccounts, (account) =>
+        account ? `${account.processor}:${account.accountId}` : ""
+      );
+      if (cartAccounts.length > 1) {
         throw new AppError({
           httpCode: 400,
           description:
             "Items in one cart must all be paid to the same account; buy them separately",
         });
       }
-      const [payeeAccountId] = cartAccountIds;
-      if (!payeeAccountId) {
+      const [cartAccount] = cartAccounts;
+      if (!cartAccount) {
         throw new AppError({
           httpCode: 400,
           description: "Artist is not set up with a payment processor",
@@ -886,13 +897,13 @@ export default function () {
         const { currency } = await resolveProfilePaymentContext(
           profileId,
           "oneOff",
-          payeeAccountId
+          cartAccount
         );
         return respondDeferred({
           mode: "payment",
           amount: totalAmount,
           currency,
-          stripeAccountId: payeeAccountId,
+          stripeAccountId: cartAccount.accountId,
           requiresShipping,
           allowedCountries,
         });
@@ -909,7 +920,7 @@ export default function () {
         items: resolvedItems,
         ...resolveBuyer({ buyer, email }),
         clientId,
-        stripeAccountId: payeeAccountId,
+        account: cartAccount,
         checkoutId,
       });
 

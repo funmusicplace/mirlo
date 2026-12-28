@@ -12,7 +12,11 @@ import {
 import { apActorUrl } from "../activityPub/utils";
 import { addSizesToStoredImage } from "../utils/artist";
 import { storedImageVariantUrl } from "../utils/images";
-import { payeeAccount } from "../utils/payments/payee";
+import {
+  payeeAccount,
+  PayeePayments,
+  payeePaymentsField,
+} from "../utils/payments/payee";
 import {
   WithPaymentAccounts,
   WithPaymentFlags,
@@ -79,6 +83,7 @@ export interface LocalProfile extends Profile {
 type SerializedProfileExtras<T> = Serialized<T> & {
   apActorUrl?: string;
   capabilities?: ProfileCapability[];
+  payments?: PayeePayments;
 };
 
 export const serializeProfile = <T extends LocalProfile>(
@@ -92,6 +97,7 @@ export const serializeProfile = <T extends LocalProfile>(
     ...("type" in profile
       ? { capabilities: capabilitiesForProfileType(profile.type) }
       : {}),
+    ...payeePaymentsField(profile),
     paymentToUser: withoutPaymentAccounts(profile.paymentToUser),
     artistLabels: profile.artistLabels?.map((al) =>
       serializeArtistLabel(

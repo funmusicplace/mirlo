@@ -59,6 +59,10 @@ import { getClient } from "./utils/getClient";
 import { storedImageFileUrl, storedImageVariantUrl } from "./utils/images";
 import { merchImageUrl } from "./utils/merch";
 import {
+  payeeFlagsInclude,
+  paymentFlagsSelect,
+} from "./utils/payments/paymentAccount";
+import {
   getCanUserSeePostContent,
   loadPurchasesForPostTracks,
 } from "./utils/postAccess";
@@ -938,6 +942,7 @@ const handleTrackWidget: RouteHandler<TrackWidgetParams> = async ({
     include: {
       avatar: true,
       background: true,
+      ...payeeFlagsInclude,
     },
   });
 
@@ -970,8 +975,10 @@ const handleTrackGroupWidget: RouteHandler<TrackGroupWidgetParams> = async ({
       profile: {
         include: {
           avatar: true,
+          ...payeeFlagsInclude,
         },
       },
+      paymentToUser: { select: paymentFlagsSelect },
       cover: true,
       tags: { include: { tag: true } },
       fundraiser: true,
@@ -984,6 +991,7 @@ const handleTrackGroupWidget: RouteHandler<TrackGroupWidgetParams> = async ({
     include: {
       avatar: true,
       background: true,
+      ...payeeFlagsInclude,
     },
   });
   registerTrackGroupHydration(hydrations, trackGroup);

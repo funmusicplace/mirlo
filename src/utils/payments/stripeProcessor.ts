@@ -10,6 +10,7 @@ import stripe, {
   findActiveSubscription,
   findOrCreateStripeCustomer,
   hasStripeCredentials,
+  isMissingAccount,
   refreshStripeClient,
   repriceStripeSubscription,
 } from "../stripe";
@@ -108,6 +109,29 @@ export class StripePaymentProcessor implements PaymentProcessor {
         accountId: account.id,
         canReceivePayments: !!account.charges_enabled,
       };
+    }
+  }
+
+  async getAccountStatus(
+    accountId: string
+  ): Promise<PaymentAccountStatus | null> {
+    try {
+      const account = await stripe.accounts.retrieve(accountId);
+      return { accountId, canReceivePayments: !!account.charges_enabled };
+    } catch (e) {
+      if (isMissingAccount(e)) {
+        return null;
+      }
+      throw e;
+    }
+  }
+
+  async getAccountCurrency(accountId: string): Promise<string | null> {
+    try {
+      const account = await stripe.accounts.retrieve(accountId);
+      return account.default_currency ?? null;
+    } catch {
+      return null;
     }
   }
 

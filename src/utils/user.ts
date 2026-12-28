@@ -118,7 +118,6 @@ export const anonymiseDeletedUser = async (userId: number) => {
       pendingEmailExpiration: null,
       emailBounceReason: null,
       stripeCustomerId: null,
-      stripeAccountId: null,
     },
   });
   await prisma.paymentAccount.deleteMany({ where: { userId } });

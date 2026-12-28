@@ -22,8 +22,11 @@ import {
   retireOtherTierSubscriptions,
 } from "../subscriptionTier";
 
-import { payeeAccount } from "./payee";
-import { payeeInclude } from "./paymentAccount";
+import {
+  payeeInclude,
+  payeeStripeAccountId,
+  storedStripeAccount,
+} from "./paymentAccount";
 import {
   getPaymentCapability,
   type DeferredQuote,
@@ -132,7 +135,7 @@ export const initiateSubscription = async ({
 
   const { processor, accountId, currency } = await resolveProfilePaymentContext(
     profileId,
-    "recurring"
+    "terminalRecurring"
   );
 
   const { setupIntentId } = await getPaymentCapability(
@@ -290,7 +293,7 @@ export const switchSubscriptionTier = async (
   const { processor, accountId, currency } = await resolveProfilePaymentContext(
     profileId,
     "recurring",
-    subscription.stripeAccountId ?? undefined
+    storedStripeAccount(subscription.stripeAccountId)
   );
 
   const { nextBillingDate } = await getPaymentCapability(
@@ -351,7 +354,7 @@ export const initiateSubscriptionPaymentMethodUpdate = async (
   const { processor, accountId } = await resolveProfilePaymentContext(
     subscription.profileSubscriptionTier.profileId,
     "recurring",
-    subscription.stripeAccountId ?? undefined
+    storedStripeAccount(subscription.stripeAccountId)
   );
 
   const { clientSecret } = await getPaymentCapability(
@@ -383,7 +386,7 @@ export const cancelUserSubscription = async (
   });
   const stripeAccountId =
     subscription.stripeAccountId ??
-    (profile ? payeeAccount({ profile }, "recurring")?.accountId : null);
+    (profile ? payeeStripeAccountId({ profile }) : null);
 
   if (subscription.stripeSubscriptionKey) {
     if (stripeAccountId) {

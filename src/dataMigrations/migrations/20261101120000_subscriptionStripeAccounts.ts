@@ -5,7 +5,12 @@ import Stripe from "stripe";
 import type { DataMigration } from "..";
 import logger from "../../logger";
 import { resolvePayee } from "../../utils/payments/payee";
+import { accountIdOf } from "../../utils/payments/paymentAccount";
 import stripe from "../../utils/stripe";
+
+const stripeAccountSelect = {
+  select: { paymentAccounts: { where: { processor: "STRIPE" as const } } },
+};
 
 const isNotOnAccount = (e: unknown) =>
   e instanceof Stripe.errors.StripeInvalidRequestError ||
@@ -23,10 +28,10 @@ const subscriptionStripeAccounts: DataMigration = {
           select: {
             profile: {
               select: {
-                user: { select: { stripeAccountId: true } },
-                paymentToUser: { select: { stripeAccountId: true } },
+                user: stripeAccountSelect,
+                paymentToUser: stripeAccountSelect,
                 artistLabels: {
-                  select: { labelUser: { select: { stripeAccountId: true } } },
+                  select: { labelUser: stripeAccountSelect },
                 },
               },
             },
@@ -40,9 +45,11 @@ const subscriptionStripeAccounts: DataMigration = {
       const { profile } = subscription.profileSubscriptionTier;
       const candidates = uniq(
         compact([
-          resolvePayee({ profile }).stripeAccountId,
-          profile.user.stripeAccountId,
-          ...profile.artistLabels.map((al) => al.labelUser.stripeAccountId),
+          accountIdOf(resolvePayee({ profile }), "STRIPE"),
+          accountIdOf(profile.user, "STRIPE"),
+          ...profile.artistLabels.map((al) =>
+            accountIdOf(al.labelUser, "STRIPE")
+          ),
         ])
       );
       for (const stripeAccountId of candidates) {

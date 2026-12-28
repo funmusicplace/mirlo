@@ -180,7 +180,7 @@ const APIInstance = (apiRoot: string, mirloApiKey: string) => {
     root: api,
     paymentProcessor: {
       stripeConnect: (userId: number) =>
-        `${api}manage/users/${userId}/stripe/connect`,
+        `${api}manage/users/${userId}/paymentAccounts/stripe/connect`,
       paypalConnect: (userId: number) =>
         `${api}manage/users/${userId}/paypal/connect`,
     },

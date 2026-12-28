@@ -20,8 +20,12 @@ import generateSlug from "./generateSlug";
 import { getClient } from "./getClient";
 import { convertURLArrayToSizes, storedImageVariantUrl } from "./images";
 import { deleteMerch, merchImagesInclude, publicMerchArgs } from "./merch";
-import { payeeAccount, resolvePayee } from "./payments/payee";
-import { payeeInclude, paymentFlagsSelect } from "./payments/paymentAccount";
+import { resolvePayee } from "./payments/payee";
+import {
+  payeeInclude,
+  payeeStripeAccountId,
+  paymentFlagsSelect,
+} from "./payments/paymentAccount";
 import { clearImageSlot } from "./pendingImage";
 import { postImagesForContent } from "./postContent";
 import { trackGroupArtistsInclude } from "./releaseArtists";
@@ -591,10 +595,9 @@ export const deleteStripeSubscriptions = async (
       if (sub.stripeSubscriptionKey) {
         const stripeAccountId =
           sub.stripeAccountId ??
-          payeeAccount(
-            { profile: sub.profileSubscriptionTier.profile },
-            "recurring"
-          )?.accountId;
+          payeeStripeAccountId({
+            profile: sub.profileSubscriptionTier.profile,
+          });
         try {
           if (stripeAccountId) {
             await stripe.subscriptions.cancel(sub.stripeSubscriptionKey, {

@@ -4,8 +4,9 @@ import { NextFunction, Request, Response } from "express";
 
 import { userLoggedInWithoutRedirect } from "../../../../../auth/passport";
 import { AppError, HttpCode } from "../../../../../utils/error";
+import { recordPaymentAccountStatus } from "../../../../../utils/paymentAccountStatus";
 import { findAccountId } from "../../../../../utils/payments/paymentAccount";
-import stripe from "../../../../../utils/stripe";
+import stripe, { isMissingAccount } from "../../../../../utils/stripe";
 
 type Params = {
   userId: string;
@@ -47,8 +48,12 @@ export default function () {
       try {
         account = await stripe.accounts.retrieve(accountId);
       } catch (e) {
-        const { code, type } = e as { code?: string; type?: string };
-        if (code === "account_invalid" || type === "StripePermissionError") {
+        if (isMissingAccount(e)) {
+          await recordPaymentAccountStatus(
+            PaymentProcessorName.STRIPE,
+            accountId,
+            false
+          );
           throw new AppError({
             httpCode: HttpCode.FORBIDDEN,
             description:
@@ -61,6 +66,11 @@ export default function () {
             "Failed to retrieve Stripe account information. Please try again later.",
         });
       }
+      await recordPaymentAccountStatus(
+        PaymentProcessorName.STRIPE,
+        accountId,
+        !!account.charges_enabled
+      );
       res.status(200).json({
         result: {
           chargesEnabled: account?.charges_enabled ?? false,

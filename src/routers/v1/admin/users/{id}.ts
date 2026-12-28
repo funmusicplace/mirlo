@@ -7,8 +7,10 @@ import {
   userAuthenticated,
   userHasPermission,
 } from "../../../../auth/passport";
+import logger from "../../../../logger";
 import { serializeUser } from "../../../../serializers/user";
 import { AppError } from "../../../../utils/error";
+import { refreshPaymentAccountStatus } from "../../../../utils/paymentAccountStatus";
 import {
   paymentAccountsSelect,
   setPaymentAccount,
@@ -22,11 +24,20 @@ const setStripeAccount = async (
   userId: number,
   stripeAccountId: string | null | undefined
 ) => {
-  if (stripeAccountId !== undefined) {
-    await setPaymentAccount(
-      userId,
-      PaymentProcessorName.STRIPE,
-      stripeAccountId?.trim() || null
+  if (stripeAccountId === undefined) {
+    return;
+  }
+  await setPaymentAccount(
+    userId,
+    PaymentProcessorName.STRIPE,
+    stripeAccountId?.trim() || null
+  );
+  try {
+    await refreshPaymentAccountStatus(userId, PaymentProcessorName.STRIPE);
+  } catch (e) {
+    logger.error(
+      `admin/users: couldn't check the Stripe account of user ${userId}`,
+      e
     );
   }
 };

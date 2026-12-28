@@ -8,12 +8,13 @@ export default function () {
   function GET(req: Request, res: Response) {
     const query = req.originalUrl.split("?")[1];
     res.redirect(
-      `/v1/manage/users/${req.params.userId}/stripe/connect${query ? `?${query}` : ""}`
+      `/v1/manage/users/${req.params.userId}/paymentAccounts/stripe/connect${query ? `?${query}` : ""}`
     );
   }
 
   GET.apiDoc = {
-    summary: "Redirects to manage/users/{userId}/stripe/connect",
+    summary:
+      "Redirects to manage/users/{userId}/paymentAccounts/stripe/connect",
     deprecated: true,
     parameters: [
       { in: "path", name: "userId", required: true, type: "string" },

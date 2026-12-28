@@ -7,6 +7,7 @@ import { describe, it } from "mocha";
 import prisma from "@mirlo/prisma";
 
 import { recordPaymentAccountStatus } from "../../src/utils/paymentAccountStatus";
+import { setPaymentAccount } from "../../src/utils/payments/paymentAccount";
 import { clearTables, createUser, stripeCanReceivePayments } from "../utils";
 
 describe("recordPaymentAccountStatus", () => {
@@ -71,6 +72,46 @@ describe("recordPaymentAccountStatus", () => {
     assert.equal(await stripeCanReceivePayments(user.id), false);
     assert.equal(updated?.trustLevel, 1);
     assert.equal(changes.length, 0);
+  });
+
+  it("updates every user sharing the account", async () => {
+    const { user: artist } = await createUser({
+      email: "artist@test.com",
+      stripeAccountId: "acct_shared",
+    });
+    const { user: label } = await createUser({
+      email: "label@test.com",
+      stripeAccountId: "acct_shared",
+    });
+
+    const result = await recordPaymentAccountStatus(
+      "STRIPE",
+      "acct_shared",
+      true
+    );
+
+    assert.deepEqual(result, { found: true, updated: true });
+    assert.equal(await stripeCanReceivePayments(artist.id), true);
+    assert.equal(await stripeCanReceivePayments(label.id), true);
+  });
+
+  it("doesn't promote a user again after their trust level was lowered", async () => {
+    const { user } = await createUser({
+      email: "artist@test.com",
+      stripeAccountId: "acct_1",
+    });
+    await recordPaymentAccountStatus("STRIPE", "acct_1", true);
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { trustLevel: 0 },
+    });
+    await setPaymentAccount(user.id, "STRIPE", "acct_2");
+
+    await recordPaymentAccountStatus("STRIPE", "acct_2", true);
+
+    const updated = await prisma.user.findUnique({ where: { id: user.id } });
+    assert.equal(updated?.trustLevel, 0);
+    assert.equal(await stripeCanReceivePayments(user.id), true);
   });
 
   it("reports an account no user has connected", async () => {

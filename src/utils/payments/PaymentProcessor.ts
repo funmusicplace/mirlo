@@ -1,6 +1,7 @@
 // Provider-neutral payment interface.
 import { PaymentProcessorName, Prisma } from "@mirlo/prisma/client";
 
+import { AppError } from "../error";
 import { SettingsType } from "../settings";
 
 export type CreatePaymentArgs = {
@@ -85,6 +86,10 @@ export interface PaymentProcessor {
 
   listAccountStatuses(): AsyncIterable<PaymentAccountStatus>;
 
+  getAccountStatus(accountId: string): Promise<PaymentAccountStatus | null>;
+
+  getAccountCurrency(accountId: string): Promise<string | null>;
+
   recurring?: RecurringPayments;
 
   terminal?: TerminalPayments;
@@ -152,19 +157,23 @@ export type PaymentStatusResult = {
 
 import { StripePaymentProcessor } from "./stripeProcessor";
 
-const processors: PaymentProcessor[] = [new StripePaymentProcessor()];
+let processors: PaymentProcessor[] | undefined;
+
+export const getPaymentProcessors = (): PaymentProcessor[] =>
+  (processors ??= [new StripePaymentProcessor()]);
 
 export const getPaymentProcessor = (
   name: PaymentProcessorName
 ): PaymentProcessor => {
-  const processor = processors.find((p) => p.name === name);
+  const processor = getPaymentProcessors().find((p) => p.name === name);
   if (!processor) {
-    throw new Error(`No payment processor for ${name}`);
+    throw new AppError({
+      httpCode: 400,
+      description: `${name} payments aren't available on this instance`,
+    });
   }
   return processor;
 };
-
-export const getPaymentProcessors = (): PaymentProcessor[] => processors;
 
 export const getPaymentCapability = <K extends "recurring" | "terminal">(
   name: PaymentProcessorName,
@@ -172,7 +181,10 @@ export const getPaymentCapability = <K extends "recurring" | "terminal">(
 ): NonNullable<PaymentProcessor[K]> => {
   const methods = getPaymentProcessor(name)[capability];
   if (!methods) {
-    throw new Error(`${name} does not support ${capability} payments`);
+    throw new AppError({
+      httpCode: 400,
+      description: `${name} doesn't support ${capability} payments`,
+    });
   }
   return methods;
 };

@@ -31,6 +31,14 @@ export const canSupportArtist = (artist: {
   payments?: PayeePayments;
 }) => !!artist.payments?.recurring && getPaidTierCount(artist) > 0;
 
+export const visiblePaidTiers = <Tier extends { isDefaultTier: boolean }>(
+  artist: { subscriptionTiers: Tier[]; payments?: PayeePayments },
+  isOwner: boolean
+) =>
+  artist.payments?.recurring || isOwner
+    ? artist.subscriptionTiers.filter((tier) => !tier.isDefaultTier)
+    : [];
+
 export const acceptsPayments = (artist?: { payments?: PayeePayments }) =>
   !!artist?.payments?.oneOff || !!artist?.payments?.recurring;
 
@@ -63,6 +71,17 @@ export const isTipOnlyArtist = (artist: {
   getPaidTierCount(artist) === 0 &&
   !!artist.properties?.showTipOnSupportPage &&
   !profileLacksCapability(artist, "tips");
+
+export const hasSupportTab = (
+  artist: Parameters<typeof isTipOnlyArtist>[0] & { payments?: PayeePayments }
+) =>
+  canSupportArtist(artist) ||
+  (isTipOnlyArtist(artist) && !!artist.payments?.oneOff);
+
+export const canSeeSupportPage = (
+  artist: Parameters<typeof canSupportArtist>[0],
+  isOwner: boolean
+) => isOwner || canSupportArtist(artist) || !!artist.payments?.oneOff;
 
 export const getArtistUrlReference = (artist: {
   urlSlug?: string;
