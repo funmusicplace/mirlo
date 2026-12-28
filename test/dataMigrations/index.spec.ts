@@ -28,6 +28,7 @@ import sanitizePostContent from "../../src/dataMigrations/migrations/20261022000
 import subscriptionStripeAccounts from "../../src/dataMigrations/migrations/20261101120000_subscriptionStripeAccounts";
 import sanitizeProfileEmailMessages from "../../src/dataMigrations/migrations/20261106120000_sanitizeProfileEmailMessages";
 import trackAudioSizes from "../../src/dataMigrations/migrations/20261216130000_trackAudioSizes";
+import syncPaymentAccountStatuses from "../../src/dataMigrations/migrations/20261224120000_syncPaymentAccountStatuses";
 import {
   DEFAULT_BUCKET_CONFIG,
   getImagesBucket,
@@ -183,6 +184,7 @@ describe("dataMigrations: loading", () => {
         subscriptionStripeAccounts,
         sanitizeProfileEmailMessages,
         trackAudioSizes,
+        syncPaymentAccountStatuses,
       ].map((m) => m.name)
     );
     assert.equal(dataMigrations.length, files.length);

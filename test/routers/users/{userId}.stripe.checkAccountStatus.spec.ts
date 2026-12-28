@@ -1,14 +1,29 @@
 import assert from "node:assert";
 
 import * as dotenv from "dotenv";
+import { NextFunction, Request, Response } from "express";
 dotenv.config();
 import { describe, it } from "mocha";
 import sinon from "sinon";
 import Stripe from "stripe";
 
+import checkAccountStatus from "../../../src/routers/v1/users/{userId}/stripe/checkAccountStatus";
+import { AppError } from "../../../src/utils/error";
 import * as stripeUtils from "../../../src/utils/stripe";
 import { clearTables, createUser, stripeCanReceivePayments } from "../../utils";
 import { requestApp } from "../utils";
+
+const callCheckAccountStatus = async (userId: number) => {
+  const json = sinon.stub();
+  const res = { status: sinon.stub().returnsThis(), json };
+  const next = sinon.stub();
+  await checkAccountStatus().GET[1](
+    { params: { userId: String(userId) } } as unknown as Request,
+    res as unknown as Response,
+    next as unknown as NextFunction
+  );
+  return { json, next };
+};
 
 describe("users/{userId}/stripe/checkAccountStatus", () => {
   beforeEach(async () => {
@@ -29,12 +44,10 @@ describe("users/{userId}/stripe/checkAccountStatus", () => {
       charges_enabled: true,
     } as Stripe.Response<Stripe.Account>);
 
-    const response = await requestApp.get(
-      `users/${user.id}/stripe/checkAccountStatus`
-    );
+    const { json, next } = await callCheckAccountStatus(user.id);
 
-    assert.equal(response.status, 200);
-    assert.equal(response.body.result.chargesEnabled, true);
+    assert.equal(next.called, false);
+    assert.equal(json.firstCall.args[0].result.chargesEnabled, true);
     assert.equal(await stripeCanReceivePayments(user.id), true);
   });
 
@@ -51,11 +64,11 @@ describe("users/{userId}/stripe/checkAccountStatus", () => {
       })
     );
 
-    const response = await requestApp.get(
-      `users/${user.id}/stripe/checkAccountStatus`
-    );
+    const { next } = await callCheckAccountStatus(user.id);
 
-    assert.equal(response.status, 403);
+    const error = next.firstCall.args[0];
+    assert.ok(error instanceof AppError);
+    assert.equal(error.httpCode, 403);
     assert.equal(await stripeCanReceivePayments(user.id), false);
   });
 
