@@ -12,7 +12,14 @@ import {
   ArtistNewSubscriberAnnounceEmailType,
 } from "../../src/utils/subscription";
 import * as subscriptionTierModule from "../../src/utils/subscriptionTier";
-import { clearTables, createTrackGroup, createUser } from "../utils";
+import {
+  clearTables,
+  createArtist,
+  createMerch,
+  createTier,
+  createTrackGroup,
+  createUser,
+} from "../utils";
 
 import prisma from "@mirlo/prisma";
 
@@ -323,6 +330,73 @@ describe("subscription", () => {
         where: { userId: subscriber.id, trackGroupId: trackGroup.id },
       });
       assert.equal(purchase?.proGratis, true);
+    });
+
+    const setUpTierMerch = async () => {
+      sinon.stub(sendMailQueueModule.sendMailQueue, "add").resolves();
+      const { user: artistUser } = await createUser({
+        email: "artist@artist.com",
+      });
+      const { user: subscriber } = await createUser({
+        email: "follower@follower.com",
+        emailConfirmationToken: null,
+      });
+      const artist = await createArtist(artistUser.id);
+      const tier = await createTier(artist.id, { collectAddress: true });
+      const merch = await createMerch(artist.id);
+      await prisma.subscriptionTierMerch.create({
+        data: { tierId: tier.id, merchId: merch.id },
+      });
+      await prisma.profileUserSubscription.create({
+        data: {
+          stripeSubscriptionKey: "test-key-merch",
+          userId: subscriber.id,
+          profileSubscriptionTierId: tier.id,
+          amount: 1200,
+          shippingAddress: { city: "Montreal" },
+        },
+      });
+      return { subscriber, merch };
+    };
+
+    const payTierMerchInvoice = (billingReason: string) =>
+      manageSubscriptionReceipt({
+        processorPaymentReferenceId: `invoice-${billingReason}`,
+        processorSubscriptionReferenceId: "test-key-merch",
+        amountPaid: 1200,
+        currency: "usd",
+        platformCut: 240,
+        paymentProcessorFee: 30,
+        status: "COMPLETED",
+        billingReason,
+        nextBillingDate: new Date("2025-12-31"),
+      });
+
+    it("creates an order for the tier's merch on a subscription's first payment", async () => {
+      const { subscriber, merch } = await setUpTierMerch();
+
+      await payTierMerchInvoice("subscription_create");
+
+      const orders = await prisma.merchPurchase.findMany({
+        where: { userId: subscriber.id },
+      });
+      assert.equal(orders.length, 1);
+      assert.equal(orders[0].merchId, merch.id);
+      assert.equal(orders[0].quantity, 1);
+      assert.equal(orders[0].fulfillmentStatus, "NO_PROGRESS");
+      assert.deepEqual(orders[0].shippingAddress, { city: "Montreal" });
+      assert.equal(orders[0].transactionId, null);
+    });
+
+    it("doesn't create merch orders when a subscription renews", async () => {
+      const { subscriber } = await setUpTierMerch();
+
+      await payTierMerchInvoice("subscription_cycle");
+
+      const orders = await prisma.merchPurchase.findMany({
+        where: { userId: subscriber.id },
+      });
+      assert.equal(orders.length, 0);
     });
 
     it("should not update nextBillingDate when status is FAILED", async () => {

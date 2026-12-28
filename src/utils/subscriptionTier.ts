@@ -225,6 +225,34 @@ export const grantSubscriptionTierReleases = async (
   return releases.length;
 };
 
+export const grantSubscriptionTierMerch = async (
+  {
+    userId,
+    tierId,
+    shippingAddress,
+  }: {
+    userId: number;
+    tierId: number;
+    shippingAddress: unknown;
+  },
+  tx: PrismaTransactionClient = prisma
+) => {
+  const tierMerch = await tx.subscriptionTierMerch.findMany({
+    where: { tierId, merch: { deletedAt: null } },
+  });
+  const { count } = await tx.merchPurchase.createMany({
+    data: tierMerch.map(({ merchId }) => ({
+      merchId,
+      userId,
+      quantity: 1,
+      fulfillmentStatus: "NO_PROGRESS",
+      shippingAddress: (shippingAddress ?? undefined) as
+        Prisma.InputJsonValue | undefined,
+    })),
+  });
+  return count;
+};
+
 export const grantReleaseToExistingSubscribers = async (
   {
     tierId,

@@ -645,6 +645,7 @@ interface ArtistSubscriptionTier {
     };
   }[];
   releases?: SubscriptionTierRelease[];
+  merch?: { tierId: number; merchId: string }[];
   subscriberCount?: number;
 }
 

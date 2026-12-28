@@ -13,7 +13,10 @@ import {
 } from "./payments/completedPayment";
 import { resolvePayee } from "./payments/payee";
 import { numberSale } from "./saleNumber";
-import { grantSubscriptionTierReleases } from "./subscriptionTier";
+import {
+  grantSubscriptionTierMerch,
+  grantSubscriptionTierReleases,
+} from "./subscriptionTier";
 
 export type ArtistSubscriptionReceiptEmailType = {
   interval: "MONTH" | "YEAR";
@@ -178,6 +181,22 @@ export const manageSubscriptionReceipt = async ({
           logger.info(
             `invoice.paid: ${processorPaymentReferenceId} has ${grantedCount} pro grata track groups, granting access`
           );
+        }
+
+        if (isNewSubscription) {
+          const merchCount = await grantSubscriptionTierMerch(
+            {
+              userId: profileUserSubscription.userId,
+              tierId: profileUserSubscription.profileSubscriptionTierId,
+              shippingAddress: profileUserSubscription.shippingAddress,
+            },
+            tx
+          );
+          if (merchCount > 0) {
+            logger.info(
+              `invoice.paid: ${processorPaymentReferenceId} created ${merchCount} merch reward orders`
+            );
+          }
         }
       }
       return transaction;

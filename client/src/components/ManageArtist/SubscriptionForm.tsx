@@ -17,6 +17,7 @@ import api from "../../services/api";
 import { InputEl } from "../common/Input";
 import TextArea from "../common/TextArea";
 
+import ManageSubscriptionTierMerch from "./ManageSubscriptionTierMerch";
 import ManageSubscriptionTierReleases from "./ManageSubscriptionTierReleases";
 import PaymentSlider from "./ManageTrackGroup/AlbumFormComponents/PaymentSlider";
 import UploadGeneralImage from "./UploadGeneralImage";
@@ -294,11 +295,18 @@ const SubscriptionForm: React.FC<{
             />
           </FormComponent>
           {existing && (
-            <ManageSubscriptionTierReleases
-              tier={existing}
-              artistId={artist.id}
-              reload={reload}
-            />
+            <>
+              <ManageSubscriptionTierReleases
+                tier={existing}
+                artistId={artist.id}
+                reload={reload}
+              />
+              <ManageSubscriptionTierMerch
+                tier={existing}
+                artistId={artist.id}
+                reload={reload}
+              />
+            </>
           )}
         </FormSection>
         <FormComponent>
