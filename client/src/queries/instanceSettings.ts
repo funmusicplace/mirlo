@@ -28,6 +28,9 @@ export function queryInstanceSettings() {
 export const useInstanceSettings = (): InstanceSettings =>
   useQuery(queryInstanceSettings()).data ?? DEFAULT_INSTANCE_SETTINGS;
 
+export const useDefaultCurrency = (): string =>
+  useInstanceSettings().defaultCurrency || "usd";
+
 export const useStripePublishableKey = (): string | undefined =>
   useInstanceSettings().stripePublishableKey ||
   import.meta.env.VITE_PUBLISHABLE_STRIPE_KEY ||

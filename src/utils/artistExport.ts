@@ -20,7 +20,7 @@ import {
   resolveReleaseArtists,
   trackGroupArtistsInclude,
 } from "./releaseArtists";
-import { getInstanceName } from "./settings";
+import { getCachedDefaultCurrency, getInstanceName } from "./settings";
 import { trackFileStems } from "./tracks";
 
 const ARTIST_EXPORT_FORMAT_VERSION = 1;
@@ -117,7 +117,9 @@ const exportedProfile = (
 };
 
 const releaseCurrency = (release: ExportRelease, profile: ExportProfile) =>
-  release.paymentToUser?.currency ?? profile.user?.currency ?? "usd";
+  release.paymentToUser?.currency ??
+  profile.user?.currency ??
+  getCachedDefaultCurrency();
 
 const isReleaseOnline = (release: ExportRelease, now: Date) =>
   !!release.publishedAt && release.publishedAt <= now;

@@ -20,6 +20,7 @@ import {
   TrackArtistRow,
   serializeTrackGroupArtists,
 } from "../utils/releaseArtists";
+import { getCachedDefaultCurrency } from "../utils/settings";
 import { isTrackPlayableNested } from "../utils/trackPlayability";
 
 import { serializeMerch } from "./merch";
@@ -112,7 +113,10 @@ export const processSingleTrackGroup = <T extends TrackGroupInput>(
     ...rest
   } = tg;
   const owner = profile ?? artist;
-  const currency = tg.paymentToUser?.currency ?? owner?.user?.currency ?? "usd";
+  const currency =
+    tg.paymentToUser?.currency ??
+    owner?.user?.currency ??
+    getCachedDefaultCurrency();
   const { releaseArtists, releaseArtistsSource } = resolveReleaseArtists(
     tg.trackGroupArtists,
     owner

@@ -2,6 +2,7 @@ import styled from "@emotion/styled";
 import MarkdownContent from "components/common/MarkdownContent";
 import Money from "components/common/Money";
 import PlatformPercent from "components/common/PlatformPercent";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaChevronLeft, FaChevronRight, FaPen } from "react-icons/fa";
@@ -125,7 +126,8 @@ const SubscriptionTierPage: React.FC<{
       ? currentSubscription
       : undefined;
 
-  const currency = artist.user?.currency ?? "usd";
+  const defaultCurrency = useDefaultCurrency();
+  const currency = artist.user?.currency ?? defaultCurrency;
   const image = subscriptionTier.images?.[0]?.image;
   const hasImage = !!image?.sizes?.[1250];
   const amount = subscriptionTier.minAmount

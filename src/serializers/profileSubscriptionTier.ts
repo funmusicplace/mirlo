@@ -6,6 +6,7 @@ import {
   releaseArtistsWhenLoaded,
   serializeTrackGroupArtists,
 } from "../utils/releaseArtists";
+import { getCachedDefaultCurrency } from "../utils/settings";
 import { isTrackPlayableNested } from "../utils/trackPlayability";
 
 import { isSubscriberExclusive } from "./trackGroup";
@@ -72,7 +73,10 @@ export const serializeProfileSubscriptionTier = <T extends object>(
           trackGroupArtists: serializeTrackGroupArtists(
             rel.trackGroup?.trackGroupArtists
           ),
-          currency: paymentToUser?.currency ?? tgProf?.user?.currency ?? "usd",
+          currency:
+            paymentToUser?.currency ??
+            tgProf?.user?.currency ??
+            getCachedDefaultCurrency(),
           tracks: rel.trackGroup?.tracks?.map((track) => ({
             ...track,
             isPlayable: isTrackPlayableNested({

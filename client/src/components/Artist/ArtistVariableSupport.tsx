@@ -9,6 +9,7 @@ import PurchaseStep from "components/common/Purchase/PurchaseStep";
 import { useSubscriptionCheckout } from "components/common/Purchase/useSubscriptionCheckout";
 import { isEmpty } from "lodash";
 import { queryArtist } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -23,6 +24,7 @@ const ArtistVariableSupport: React.FC<{
   button?: { size?: ButtonProps["size"]; className?: string };
 }> = ({ tier, button = { size: "big", className: "w-full" } }) => {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
+  const defaultCurrency = useDefaultCurrency();
 
   const { handleSubmit, register, formState, getValues } = useForm({
     defaultValues: {
@@ -113,7 +115,9 @@ const ArtistVariableSupport: React.FC<{
                 <strong>{t("chooseAnAmount")}</strong>
                 <div className="flex items-center gap-2 ">
                   <span className="whitespace-nowrap">
-                    {getCurrencySymbol(artist?.user?.currency ?? "usd")}
+                    {getCurrencySymbol(
+                      artist?.user?.currency ?? defaultCurrency
+                    )}
                   </span>
                   <InputEl
                     type="number"

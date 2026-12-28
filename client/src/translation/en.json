@@ -2087,7 +2087,7 @@
     "supportEmailInvalid": "Enter a valid support email",
     "platformPercent": "Platform percent",
     "defaultCurrency": "Default currency",
-    "defaultCurrencyHint": "The currency the admin dashboard reports in. Set it to your Stripe platform account's currency: Stripe converts charges in other currencies into that one, and only those conversions can be counted.",
+    "defaultCurrencyHint": "The currency the admin dashboard reports in, also used for artists who haven't set their own. Set it to your Stripe platform account's currency: Stripe converts charges in other currencies into that one, and only those conversions can be counted.",
     "cdnUrl": "CDN URL",
     "cdnUrlHint": "Optional. Only fill this in if you subscribed to a CDN (content delivery network, a service that speeds up image loading) and it gave you an address. Leave it empty otherwise: images will still work.",
     "isClosedToPublicArtistSignup": "Is closed to public artist signup",

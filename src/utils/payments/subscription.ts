@@ -14,6 +14,7 @@ import {
 } from "../artist";
 import { AppError } from "../error";
 import { calculatePlatformPercent } from "../processingPayments";
+import { getDefaultCurrency } from "../settings";
 import {
   registerSubscription,
   retireOtherTierSubscriptions,
@@ -292,7 +293,7 @@ export const switchSubscriptionTier = async (
     });
 
   const platformPercent = await calculatePlatformPercent(
-    currency || "usd",
+    currency || (await getDefaultCurrency()),
     tier.platformPercent ?? tier.profile.defaultPlatformFee
   );
   const moved = await registerSubscription({

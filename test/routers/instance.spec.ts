@@ -54,8 +54,19 @@ describe("instance", () => {
         splashSubtitle: null,
         splashTextPosition: "center",
         supportMessage: null,
+        defaultCurrency: "usd",
         fonts: { heading: null, body: null },
       });
+    });
+
+    it("returns the default currency the admin set", async () => {
+      await createSiteSettings({ defaultCurrency: "EUR" });
+
+      const response = await requestApp
+        .get("instance")
+        .set("Accept", "application/json");
+
+      assert.equal(response.body.result.defaultCurrency, "eur");
     });
 
     it("returns the customised values and no secret", async () => {
@@ -105,6 +116,7 @@ describe("instance", () => {
       assert.deepEqual(Object.keys(result).sort(), [
         "colors",
         "contactEmail",
+        "defaultCurrency",
         "favicon",
         "fonts",
         "isClosedToPublicArtistSignup",

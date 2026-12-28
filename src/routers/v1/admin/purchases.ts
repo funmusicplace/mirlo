@@ -11,6 +11,7 @@ import { AppError } from "../../../utils/error";
 import { resolvePayee } from "../../../utils/payments/payee";
 import { trackGroupArtistsInclude } from "../../../utils/releaseArtists";
 import { numberSale } from "../../../utils/saleNumber";
+import { getDefaultCurrency } from "../../../utils/settings";
 import { registerPurchase } from "../../../utils/trackGroup";
 
 export default function () {
@@ -133,6 +134,7 @@ export default function () {
         select: { email: true, id: true },
       });
 
+      const defaultCurrency = await getDefaultCurrency();
       const purchases = [];
       for (const user of existingUsers) {
         let userTransactionId: string | undefined;
@@ -165,7 +167,7 @@ export default function () {
           userId: user.id,
           trackGroupId,
           pricePaid: transaction ? Number(transaction.amount) : 0,
-          currencyPaid: transaction?.currency.toLowerCase() ?? "usd",
+          currencyPaid: transaction?.currency.toLowerCase() ?? defaultCurrency,
           paymentProcessorKey: transaction?.stripeId ?? null,
           transactionId: userTransactionId,
         });

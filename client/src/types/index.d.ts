@@ -65,6 +65,7 @@ interface InstanceSettings {
   splashSubtitle?: string | null;
   splashTextPosition?: SplashTextPosition;
   supportMessage?: string | null;
+  defaultCurrency?: string;
   subsonic?: boolean;
   fonts: { heading: Font | null; body: Font | null };
 }

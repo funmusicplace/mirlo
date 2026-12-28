@@ -4,6 +4,7 @@ import { pick } from "lodash";
 import { serializeTrackGroupPurchase } from "../serializers/trackGroup";
 
 import { AppError } from "./error";
+import { getDefaultCurrency } from "./settings";
 import { registerPurchase } from "./trackGroup";
 import { findOrCreateUserBasedOnEmail } from "./user";
 
@@ -106,7 +107,7 @@ export const redeemDownloadCode = async ({
     userId: purchaser.id,
     trackGroupId: downloadCode.trackGroup.id,
     pricePaid: 0,
-    currencyPaid: "usd",
+    currencyPaid: await getDefaultCurrency(),
     paymentProcessorKey: null,
     notificationType: "USER_REDEEMED_YOUR_ALBUM",
   });
