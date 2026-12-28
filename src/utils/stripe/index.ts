@@ -26,7 +26,6 @@ import {
   findResolvedItems,
 } from "../payments/checkout";
 import { resolvePayee } from "../payments/payee";
-import { ResolvedItem } from "../payments/purchase";
 import {
   calculateAppFee,
   calculatePlatformPercent,
@@ -1264,30 +1263,23 @@ const recoverEmailFromIntent = async (
   return charge?.billing_details?.email ?? "";
 };
 
-// Intents created before the items moved to the checkout row carry them as
-// JSON in their metadata.
-const itemsFromLegacyMetadata = async (metadata: {
-  items?: string;
-  checkoutId?: string;
-}) => {
-  if (!metadata.items) {
-    return undefined;
-  }
-  const messages = await findCheckoutMessages(metadata.checkoutId);
-  return (JSON.parse(metadata.items) as ResolvedItem[]).map((item, i) => ({
-    ...item,
-    message: messages[i] ?? item.message,
-  }));
-};
-
 export const completePurchaseFromIntent = async (
   intent: Stripe.PaymentIntent,
   accountId: string
 ) => {
-  const metadata = (intent.metadata ?? {}) as unknown as SessionMetaData & {
-    items?: string;
-  };
+  const metadata = (intent.metadata ?? {}) as unknown as SessionMetaData;
   const { userId, userEmail } = metadata;
+
+  const items = await findResolvedItems(metadata.checkoutId, {
+    stripeId: intent.id,
+    stripeAccountId: accountId,
+  });
+  if (!items?.length) {
+    logger.warn(
+      `completePurchaseFromIntent: ${intent.id} on ${accountId} isn't the payment recorded for checkout ${metadata.checkoutId}, skipping`
+    );
+    return;
+  }
 
   let resolvedEmail = userEmail ?? "";
   if (!resolvedEmail && !userId && metadata.pointOfSale !== "true") {
@@ -1297,16 +1289,6 @@ export const completePurchaseFromIntent = async (
         `completePurchaseFromIntent: ${intent.id} carried no identity in its metadata; recovered the buyer's email from Stripe's billing details`
       );
     }
-  }
-
-  const items =
-    (await findResolvedItems(metadata.checkoutId)) ??
-    (await itemsFromLegacyMetadata(metadata));
-  if (!items?.length) {
-    throw new AppError({
-      httpCode: 500,
-      description: `completePurchaseFromIntent: no items found for ${intent.id} (checkout ${metadata.checkoutId})`,
-    });
   }
 
   const payment = await completedPaymentFromIntent(intent, accountId);
@@ -1322,15 +1304,13 @@ export const completePurchaseFromIntent = async (
       );
     }
     await completePurchase(null, items, payment);
-    return;
+  } else {
+    const { userId: actualUserId, newUser } =
+      await findOrCreateUserBasedOnEmail(resolvedEmail, userId);
+    await completePurchase(Number(actualUserId), items, payment, { newUser });
   }
 
-  const { userId: actualUserId, newUser } = await findOrCreateUserBasedOnEmail(
-    resolvedEmail,
-    userId
-  );
-
-  await completePurchase(Number(actualUserId), items, payment, { newUser });
+  await completeCheckout(metadata.checkoutId);
 };
 
 export const handlePaymentIntentSucceeded = async (
@@ -1373,7 +1353,6 @@ export const handlePaymentIntentSucceeded = async (
   }
 
   await completePurchaseFromIntent(intent, accountId);
-  await completeCheckout(metadata.checkoutId);
 };
 
 export const handleAccountUpdate = async (account: Stripe.Account) => {

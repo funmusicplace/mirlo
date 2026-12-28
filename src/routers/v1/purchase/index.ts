@@ -909,15 +909,13 @@ export default function () {
         checkoutId,
       });
 
-      if ("clientSecret" in result) {
-        await recordIntent(
-          {
-            stripeId: result.paymentIntentId,
-            stripeAccountId: result.stripeAccountId,
-          },
-          checkoutId
-        );
-      }
+      await recordIntent(
+        {
+          stripeId: result.paymentIntentId,
+          stripeAccountId: result.stripeAccountId,
+        },
+        checkoutId
+      );
 
       if ("clientSecret" in result && requiresShipping) {
         return res

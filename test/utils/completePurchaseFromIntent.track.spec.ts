@@ -47,9 +47,14 @@ describe("completePurchaseFromIntent - track routing", () => {
     const profile = await createProfile(artistUser.id);
     const tg = await createTrackGroup(profile.id, { minPrice: 0 });
     const track = await createTrack(tg.id, { minPrice: 500 });
-    const checkout = await createCheckout(profile.id, [
-      { type: "track", id: String(track.id), quantity: 1, amount: 500 },
-    ]);
+    const checkout = await createCheckout(
+      profile.id,
+      [{ type: "track", id: String(track.id), quantity: 1, amount: 500 }],
+      {
+        stripeId: "pi_track_webhook_test",
+        stripeAccountId: "acct_track_webhook",
+      }
+    );
 
     const intent = {
       id: "pi_track_webhook_test",
@@ -85,15 +90,22 @@ describe("completePurchaseFromIntent - track routing", () => {
     const tg = await createTrackGroup(profile.id, { minPrice: 0 });
     const track = await createTrack(tg.id, { minPrice: 500 });
     const message = "x".repeat(600);
-    const checkout = await createCheckout(profile.id, [
+    const checkout = await createCheckout(
+      profile.id,
+      [
+        {
+          type: "track",
+          id: String(track.id),
+          quantity: 1,
+          amount: 500,
+          message,
+        },
+      ],
       {
-        type: "track",
-        id: String(track.id),
-        quantity: 1,
-        amount: 500,
-        message,
-      },
-    ]);
+        stripeId: "pi_track_checkout_message",
+        stripeAccountId: "acct_track_webhook",
+      }
+    );
 
     const intent = {
       id: "pi_track_checkout_message",
@@ -116,9 +128,50 @@ describe("completePurchaseFromIntent - track routing", () => {
     assert.equal(purchase?.message, message);
   });
 
-  it("reads an older intent's items from its metadata, with the message from its checkout", async () => {
-    sinon.stub(sendMailQueue, "add").resolves();
+  it("ignores an intent from another account that names a real checkout", async () => {
+    const { user: artistUser } = await createUser({
+      email: "artist@test.com",
+    });
+    const { user: buyer } = await createUser({ email: "buyer@test.com" });
+    const profile = await createProfile(artistUser.id);
+    const tg = await createTrackGroup(profile.id, { minPrice: 0 });
+    const track = await createTrack(tg.id, { minPrice: 50000 });
+    const checkout = await createCheckout(
+      profile.id,
+      [{ type: "track", id: String(track.id), quantity: 1, amount: 50000 }],
+      { stripeId: "pi_artist_unpaid", stripeAccountId: "acct_artist" }
+    );
 
+    const forged = {
+      id: "pi_buyer_own_account",
+      amount_received: 50,
+      currency: "usd",
+      metadata: {
+        purchaseType: "track",
+        checkoutId: checkout.id,
+        artistId: String(profile.id),
+        userId: String(buyer.id),
+        userEmail: buyer.email,
+      },
+    } as unknown as Stripe.PaymentIntent;
+
+    await completePurchaseFromIntent(forged, "acct_buyer");
+    await completePurchaseFromIntent(
+      { ...forged, id: "pi_artist_unpaid" } as Stripe.PaymentIntent,
+      "acct_buyer"
+    );
+
+    const count = await prisma.userTrackPurchase.count({
+      where: { userId: buyer.id },
+    });
+    assert.equal(count, 0);
+    const after = await prisma.checkout.findUnique({
+      where: { id: checkout.id },
+    });
+    assert.equal(after?.completedAt, null);
+  });
+
+  it("ignores items carried in an intent's metadata", async () => {
     const { user: artistUser } = await createUser({
       email: "artist@test.com",
     });
@@ -126,39 +179,31 @@ describe("completePurchaseFromIntent - track routing", () => {
     const profile = await createProfile(artistUser.id);
     const tg = await createTrackGroup(profile.id, { minPrice: 0 });
     const track = await createTrack(tg.id, { minPrice: 500 });
-    const message = "x".repeat(600);
-    const checkout = await prisma.checkout.create({
-      data: {
-        profileId: profile.id,
-        items: [{ type: "track", id: track.id, message }],
-      },
-    });
 
     const intent = {
       id: "pi_track_legacy_metadata",
-      amount_received: 500,
+      amount_received: 50,
       currency: "usd",
       metadata: {
         purchaseType: "track",
         items: JSON.stringify([
-          { type: "track", id: String(track.id), quantity: 1, amount: 500 },
+          { type: "track", id: String(track.id), quantity: 1, amount: 50 },
         ]),
         artistId: String(profile.id),
         userId: String(buyer.id),
         userEmail: buyer.email,
-        checkoutId: checkout.id,
       },
     } as unknown as Stripe.PaymentIntent;
 
-    await completePurchaseFromIntent(intent, "acct_track_webhook");
+    await completePurchaseFromIntent(intent, "acct_buyer");
 
-    const purchase = await prisma.userTrackPurchase.findFirst({
-      where: { userId: buyer.id, trackId: track.id },
+    const count = await prisma.userTrackPurchase.count({
+      where: { userId: buyer.id },
     });
-    assert.equal(purchase?.message, message);
+    assert.equal(count, 0);
   });
 
-  it("refuses a 'track' intent that carries no items", async () => {
+  it("ignores a 'track' intent that names no checkout", async () => {
     const { user: artistUser } = await createUser({
       email: "artist@test.com",
     });
@@ -177,10 +222,7 @@ describe("completePurchaseFromIntent - track routing", () => {
       },
     } as unknown as Stripe.PaymentIntent;
 
-    await assert.rejects(
-      completePurchaseFromIntent(intent, "acct_track_webhook_2"),
-      /no items found/
-    );
+    await completePurchaseFromIntent(intent, "acct_track_webhook_2");
 
     const count = await prisma.userTrackPurchase.count({
       where: { userId: buyer.id },

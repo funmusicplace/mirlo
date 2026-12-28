@@ -302,6 +302,11 @@ describe("purchase", () => {
 
         assert.equal(response.statusCode, 200, response.text);
         assert.ok(response.body.paymentIntentId);
+        const checkout = await prisma.checkout.findFirstOrThrow({
+          where: { profileId: profile.id },
+        });
+        assert.equal(checkout.stripeId, response.body.paymentIntentId);
+        assert.equal(checkout.stripeAccountId, "acct_reader_sale");
       });
 
       it("sells merch that ships without asking for a destination", async () => {
@@ -2250,7 +2255,13 @@ describe("purchase", () => {
         { type: "trackGroup", id: String(tg.id), quantity: 1, amount: 1000 },
       ];
       const checkout = await prisma.checkout.create({
-        data: { profileId: profile.id, items, resolvedItems: items },
+        data: {
+          profileId: profile.id,
+          items,
+          resolvedItems: items,
+          stripeId: "pi_checkout_webhook",
+          stripeAccountId: "acct_checkout_webhook",
+        },
       });
 
       await stripeUtils.handlePaymentIntentSucceeded(
