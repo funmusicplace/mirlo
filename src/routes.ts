@@ -191,6 +191,7 @@ const routes = [
   "admin/tracks",
   "admin/trackGroups",
   "admin/trackGroups/{id}",
+  "admin/trackGroups/{id}/downloadCache",
   "admin/artists",
   "admin/artists/{id}",
   "admin/subscriptions",
