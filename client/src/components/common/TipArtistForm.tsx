@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import LoadingBlocks from "components/Artist/LoadingBlocks";
 import { queryArtist } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -47,7 +48,8 @@ const TipArtistForm: React.FC<{
     queryArtist({ artistSlug: artist.urlSlug ?? "" })
   );
 
-  const currency = artistDetails?.user?.currency ?? "usd";
+  const defaultCurrency = useDefaultCurrency();
+  const currency = artistDetails?.user?.currency ?? defaultCurrency;
 
   const startTip = () => {
     const buttonPrice = methods.getValues("priceButton");

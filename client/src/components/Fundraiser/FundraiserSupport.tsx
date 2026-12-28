@@ -6,6 +6,7 @@ import { moneyDisplay } from "components/common/Money";
 import TipArtist from "components/common/TipArtist";
 import BackingThisProject from "components/TrackGroup/BackingThisProject";
 import { queryUserStripeStatus, useInvalidateFundraisers } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -26,6 +27,7 @@ const FundraiserSupport: React.FC<{ fundraiser: PublicFundraiser }> = ({
     searchParams.get("redirect_status") === "succeeded"
   );
   const { artist } = fundraiser;
+  const defaultCurrency = useDefaultCurrency();
   const { data: stripeAccountStatus, isPending } = useQuery(
     queryUserStripeStatus(artist.paymentToUserId ?? artist.userId)
   );
@@ -58,7 +60,8 @@ const FundraiserSupport: React.FC<{ fundraiser: PublicFundraiser }> = ({
     return <p className="font-semibold">{t("thanksForPledging")}</p>;
   }
 
-  const currency = fundraiser.currency ?? artist.user?.currency;
+  const currency =
+    fundraiser.currency ?? artist.user?.currency ?? defaultCurrency;
   const platformPercent =
     fundraiser.trackGroups[0]?.platformPercent ??
     artist.defaultPlatformFee ??
@@ -69,7 +72,7 @@ const FundraiserSupport: React.FC<{ fundraiser: PublicFundraiser }> = ({
     return (
       <BackingThisProject
         amount={pledge.amount}
-        currency={currency ?? "usd"}
+        currency={currency}
         fundraiser={fundraiser}
         platformPercent={platformPercent}
         artistName={artist.name}

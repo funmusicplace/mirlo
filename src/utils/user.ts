@@ -12,6 +12,7 @@ import {
   getEditableProfileIds,
 } from "./artist";
 import countries from "./country-codes-currencies";
+import { getDefaultCurrency } from "./settings";
 import { deleteSubsonicCredential } from "./subsonicCredentials";
 
 export const userSelect = {
@@ -184,7 +185,8 @@ export const getUserCurrencyString = async (userId: number) => {
     },
   });
 
-  const currencyString = userForCurrency?.currency ?? "usd";
+  const currencyString =
+    userForCurrency?.currency ?? (await getDefaultCurrency());
 
   return currencyString;
 };

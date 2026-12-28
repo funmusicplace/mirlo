@@ -7,6 +7,7 @@ import { serializeProfileUserSubscription } from "../serializers/profileUserSubs
 import { serializeUserTransaction } from "../serializers/userTransaction";
 import { getClient } from "../utils/getClient";
 import { findSales } from "../utils/sales";
+import { getDefaultCurrency } from "../utils/settings";
 
 type ReportSale = {
   artist: { name: string; id: number }[];
@@ -151,6 +152,7 @@ const sendOutMonthlyIncomeReport = async () => {
       ...Object.keys(groupedSales),
       ...Object.keys(groupedCancellations),
     ]);
+    const defaultCurrency = await getDefaultCurrency();
     for (const userId of recipientIds) {
       const userSales = groupedSales[userId] ?? [];
       const cancellations = groupedCancellations[userId] ?? [];
@@ -207,7 +209,7 @@ const sendOutMonthlyIncomeReport = async () => {
                 userSales[0]?.currency ||
                 cancellations[0]?.profileSubscriptionTier.profile.user
                   .currency ||
-                "usd",
+                defaultCurrency,
               host: process.env.API_DOMAIN || "",
               client: clientUrl,
             } satisfies MonthlyIncomeReportEmailType,

@@ -25,11 +25,12 @@ import type { ResolvedItem } from "./payments/purchase";
 import { calculateAppFee } from "./processingPayments";
 import { trackGroupArtistsInclude } from "./releaseArtists";
 import { numberSale } from "./saleNumber";
+import { getDefaultCurrency } from "./settings";
 import { hasSubscriptionTiers } from "./subscriptionTier";
 import { registerPurchase, registerTrackPurchase } from "./trackGroup";
 import { removeOwnedFromWishlist } from "./wishlistOwned";
 
-export const recordCompletedTransaction = (
+export const recordCompletedTransaction = async (
   userId: number | null,
   payment?: CompletedPayment
 ) =>
@@ -37,7 +38,7 @@ export const recordCompletedTransaction = (
     data: {
       userId,
       amount: payment?.amount ?? 0,
-      currency: payment?.currency ?? "usd",
+      currency: payment?.currency ?? (await getDefaultCurrency()),
       platformCut: payment?.platformCut ?? 0,
       stripeCut: payment?.processorFee ?? 0,
       stripeId: payment?.id ?? null,
@@ -381,7 +382,8 @@ export const sendArtistSaleNotification = async ({
           acc + (t.amount - (t.platformCut ?? 0) - (t.stripeCut ?? 0)),
         0
       ),
-      currency: serializedTransactions[0]?.currency ?? "usd",
+      currency:
+        serializedTransactions[0]?.currency ?? (await getDefaultCurrency()),
       message: message ?? null,
       email: purchaser?.email ?? null,
       client: applicationUrl,

@@ -5,6 +5,7 @@ import {
   resolveReleaseArtists,
   serializeTrackGroupArtists,
 } from "../utils/releaseArtists";
+import { getCachedDefaultCurrency } from "../utils/settings";
 
 import {
   omitPrivateProfileFields,
@@ -127,7 +128,7 @@ export const serializeNotification = <T extends object>(
             ),
             artistId: tgProfileId,
             artist: tgProfile ? omitPrivateProfileFields(tgProfile) : tgProfile,
-            currency: tgProfile?.user?.currency ?? "usd",
+            currency: tgProfile?.user?.currency ?? getCachedDefaultCurrency(),
             cover: addSizesToStoredImage(trackGroup.cover),
           };
         })()

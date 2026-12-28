@@ -23,6 +23,9 @@ vi.mock("queries", () => ({
   queryUserStripeStatus: vi.fn(),
   useInvalidateFundraisers: () => vi.fn(),
 }));
+vi.mock("queries/instanceSettings", () => ({
+  useDefaultCurrency: () => "eur",
+}));
 vi.mock("state/AuthContext", () => ({ useAuthContext: () => auth }));
 vi.mock("components/Artist/ArtistButtons", () => ({
   ArtistButton: ({ children, onClick }: any) => (
@@ -136,6 +139,16 @@ describe("FundraiserSupport", () => {
     expect(
       screen.queryByRole("button", { name: "pledge" })
     ).not.toBeInTheDocument();
+  });
+
+  test("uses the instance's currency when the artist hasn't set one", async () => {
+    renderSupport({
+      ...FUNDRAISER,
+      artist: { ...FUNDRAISER.artist, user: { currency: null } },
+    } as unknown as PublicFundraiser);
+    await userEvent.click(screen.getByRole("button", { name: "pledge" }));
+
+    expect(screen.getByText("stillToGo €750.00")).toBeInTheDocument();
   });
 
   test("thanks the supporter when Stripe sends them back", () => {

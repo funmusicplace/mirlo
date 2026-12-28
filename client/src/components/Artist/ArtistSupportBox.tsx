@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import MarkdownContent from "components/common/MarkdownContent";
 import PlatformPercent from "components/common/PlatformPercent";
 import { queryArtist } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -30,6 +31,7 @@ const TierCardBadges: React.FC<{
   preview: boolean;
 }> = ({ subscriptionTier, artist, preview }) => {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
+  const defaultCurrency = useDefaultCurrency();
   const { user } = useAuthContext();
 
   return (
@@ -52,7 +54,7 @@ const TierCardBadges: React.FC<{
         percent={subscriptionTier.platformPercent}
         chosenPrice={(subscriptionTier.minAmount ?? 0) / 100}
         artistName={artist.name}
-        currency={artist.user?.currency ?? "usd"}
+        currency={artist.user?.currency ?? defaultCurrency}
         alignRight
       />
     </div>
@@ -66,6 +68,7 @@ const TierCardHeading: React.FC<{
   actionStrip?: React.ReactNode;
 }> = ({ subscriptionTier, artist, preview, actionStrip }) => {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
+  const defaultCurrency = useDefaultCurrency();
   const imageUrl = subscriptionTier.images?.[0]?.image.sizes?.[625];
 
   return (
@@ -96,7 +99,7 @@ const TierCardHeading: React.FC<{
           </h3>
           <Money
             amount={(subscriptionTier.minAmount ?? 0) / 100}
-            currency={artist.user?.currency ?? "usd"}
+            currency={artist.user?.currency ?? defaultCurrency}
           />{" "}
           / {t(subscriptionTier.interval === "MONTH" ? "monthly" : "yearly")}
         </div>

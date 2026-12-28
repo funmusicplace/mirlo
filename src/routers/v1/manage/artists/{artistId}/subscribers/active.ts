@@ -8,6 +8,7 @@ import {
   findProfileIdForURLSlug,
 } from "../../../../../../utils/artist";
 import { AppError } from "../../../../../../utils/error";
+import { getDefaultCurrency } from "../../../../../../utils/settings";
 
 export default function () {
   const operations = {
@@ -39,7 +40,9 @@ export default function () {
         },
       });
       const currency =
-        profile.paymentToUser?.currency ?? profile.user?.currency ?? "usd";
+        profile.paymentToUser?.currency ??
+        profile.user?.currency ??
+        (await getDefaultCurrency());
 
       const subscriptions = await prisma.profileUserSubscription.findMany({
         where: {

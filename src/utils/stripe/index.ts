@@ -31,6 +31,7 @@ import {
   calculateAppFee,
   calculatePlatformPercent,
 } from "../processingPayments";
+import { getDefaultCurrency } from "../settings";
 import { manageSubscriptionReceipt } from "../subscription";
 import {
   registerSubscription,
@@ -399,7 +400,7 @@ export const repriceStripeSubscription = async ({
       proration_behavior: billedNow ? "always_invoice" : "none",
       cancel_at_period_end: false,
       application_fee_percent: await calculatePlatformPercent(
-        currency || "usd",
+        currency || (await getDefaultCurrency()),
         tier.platformPercent ?? tier.profile.defaultPlatformFee
       ),
       ...(paymentMethodId && { default_payment_method: paymentMethodId }),
@@ -747,7 +748,7 @@ export const finalizeSubscriptionSetup = async ({
       ?.stripeAccountId ?? stripeAccountId;
 
   const platformPercent = await calculatePlatformPercent(
-    currency || "usd",
+    currency || (await getDefaultCurrency()),
     tier.platformPercent ?? tier.profile.defaultPlatformFee
   );
 

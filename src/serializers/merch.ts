@@ -9,6 +9,7 @@ import {
   TrackArtistRow,
   serializeTrackGroupArtists,
 } from "../utils/releaseArtists";
+import { getCachedDefaultCurrency } from "../utils/settings";
 
 import { omitPrivateProfileFields, Serialized } from "./utils";
 
@@ -88,7 +89,10 @@ export const serializeMerch = <T extends object>(
     ...rest,
     artistId: profileId,
     artist: profile ? omitPrivateProfileFields(profile) : profile,
-    currency: profile?.user?.currency ?? options?.fallbackCurrency ?? "usd",
+    currency:
+      profile?.user?.currency ??
+      options?.fallbackCurrency ??
+      getCachedDefaultCurrency(),
     downloadableContent: (
       merch as {
         downloadableContent?: {

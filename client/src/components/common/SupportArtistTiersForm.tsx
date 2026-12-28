@@ -3,6 +3,7 @@ import { ArtistButton } from "components/Artist/ArtistButtons";
 import LoadingBlocks from "components/Artist/LoadingBlocks";
 import SwitchTierConfirmation from "components/Artist/SwitchTierConfirmation";
 import { isEmpty } from "lodash";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider, Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -129,7 +130,8 @@ const SupportArtistTiersForm: React.FC<{
   const singleOption =
     effectiveOptions.length === 1 ? effectiveOptions[0] : null;
 
-  const singleOptionCurrency = artistDetails?.user?.currency ?? "usd";
+  const defaultCurrency = useDefaultCurrency();
+  const currency = artistDetails?.user?.currency ?? defaultCurrency;
 
   React.useEffect(() => {
     if (singleOption && value?.id !== singleOption.id) {
@@ -137,13 +139,13 @@ const SupportArtistTiersForm: React.FC<{
         "tier",
         {
           ...singleOption,
-          currency: singleOptionCurrency,
+          currency,
           minAmount: singleOption.minAmount ?? 0,
         },
         { shouldDirty: false }
       );
     }
-  }, [singleOption, singleOptionCurrency, value?.id, methods]);
+  }, [singleOption, currency, value?.id, methods]);
 
   if (checkout) {
     return (
@@ -165,7 +167,7 @@ const SupportArtistTiersForm: React.FC<{
         <SwitchTierConfirmation
           tier={switchingTo}
           currentSubscription={currentSubscription}
-          currency={artistDetails?.user?.currency}
+          currency={currency}
           onCancel={() => setSwitchingTo(null)}
           onSwitched={() => {
             setSwitchingTo(null);
@@ -228,7 +230,7 @@ const SupportArtistTiersForm: React.FC<{
             render={({ ...props }) => (
               <SupportArtistPopUpTiers
                 {...props}
-                currency={artistDetails?.user?.currency ?? "usd"}
+                currency={currency}
                 options={effectiveOptions}
               />
             )}

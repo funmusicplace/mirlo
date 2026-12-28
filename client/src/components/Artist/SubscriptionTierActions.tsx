@@ -5,6 +5,7 @@ import Modal from "components/common/Modal";
 import PurchaseModal from "components/common/Purchase/PurchaseModal";
 import { useSubscriptionCheckout } from "components/common/Purchase/useSubscriptionCheckout";
 import { queryArtist } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router-dom";
@@ -48,6 +49,7 @@ const SubscriptionTierActions: React.FC<{
     queryArtist({ artistSlug: artistId })
   );
   const errorHandler = useErrorHandler();
+  const defaultCurrency = useDefaultCurrency();
 
   const {
     checkout,
@@ -177,7 +179,7 @@ const SubscriptionTierActions: React.FC<{
           onClose={() => setIsConfirmingSwitch(false)}
           tier={subscriptionTier}
           currentSubscription={otherTierSubscription}
-          currency={artist.user?.currency}
+          currency={artist.user?.currency ?? defaultCurrency}
           onSwitched={() => {
             refresh();
             refreshLoggedInUser();

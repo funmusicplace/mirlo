@@ -18,6 +18,9 @@ vi.mock("react-i18next", () => ({
 vi.mock("components/common/Purchase/usePurchase", () => ({
   usePurchase: () => ({ checkout: null, startPurchase }),
 }));
+vi.mock("queries/instanceSettings", () => ({
+  useDefaultCurrency: () => "eur",
+}));
 vi.mock("state/AuthContext", () => ({ useAuthContext: () => auth }));
 vi.mock("state/SnackbarContext", () => ({ useSnackbar: () => vi.fn() }));
 vi.mock("components/common/EmailVerification", () => ({
@@ -39,10 +42,10 @@ const FUNDRAISER = {
   artist: { id: 3, name: "The Tidal Hours", user: { currency: "usd" } },
 } as unknown as PublicFundraiser;
 
-const renderForm = () =>
+const renderForm = (fundraiser: PublicFundraiser = FUNDRAISER) =>
   render(
     <FundraiserPledgeForm
-      fundraiser={FUNDRAISER}
+      fundraiser={fundraiser}
       platformPercent={7}
       returnUrl="http://localhost/tidal-hours/fundraiser/a-van"
       onPledged={vi.fn()}
@@ -92,6 +95,17 @@ describe("FundraiserPledgeForm", () => {
     expect(
       screen.getByRole("button", { name: "addPaymentInformation" })
     ).toBeDisabled();
+  });
+
+  test("uses the instance's currency when the artist hasn't set one", async () => {
+    renderForm({
+      ...FUNDRAISER,
+      artist: { ...FUNDRAISER.artist, user: { currency: null } },
+    } as unknown as PublicFundraiser);
+    await userEvent.clear(screen.getByLabelText("amount"));
+    await userEvent.type(screen.getByLabelText("amount"), "10");
+
+    expect(screen.getByText("lessThanMin €25.00")).toBeInTheDocument();
   });
 
   test("asks a logged-out supporter to verify their email first", () => {

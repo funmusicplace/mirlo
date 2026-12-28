@@ -64,6 +64,15 @@ export const DEFAULT_CURRENCY = "usd";
 export const resolveDefaultCurrency = (settings: SettingsType): string =>
   settings.settings?.defaultCurrency?.trim().toLowerCase() || DEFAULT_CURRENCY;
 
+export const getDefaultCurrency = async (): Promise<string> =>
+  resolveDefaultCurrency(await getSiteSettings());
+
+// Refreshed every time getSiteSettings reads the settings, which happens on boot,
+// so that the serializers can stay synchronous.
+let cachedDefaultCurrency = DEFAULT_CURRENCY;
+
+export const getCachedDefaultCurrency = (): string => cachedDefaultCurrency;
+
 export type SetupStage = "welcome" | "guide" | "done";
 
 export const hasInstanceName = (settings: SettingsType): boolean =>
@@ -95,7 +104,7 @@ export const getSiteSettings = async (): Promise<SettingsType> => {
     });
   }
   const { settings } = result;
-  return {
+  const siteSettings = {
     ...defaultSettings,
     ...settings,
     ...result,
@@ -103,4 +112,6 @@ export const getSiteSettings = async (): Promise<SettingsType> => {
     bucketNames:
       (result.bucketNames as BucketConfig | null) ?? DEFAULT_BUCKET_CONFIG,
   };
+  cachedDefaultCurrency = resolveDefaultCurrency(siteSettings);
+  return siteSettings;
 };

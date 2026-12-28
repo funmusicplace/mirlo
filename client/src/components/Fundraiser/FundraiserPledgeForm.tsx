@@ -7,6 +7,7 @@ import PurchaseStep from "components/common/Purchase/PurchaseStep";
 import { usePurchase } from "components/common/Purchase/usePurchase";
 import TextArea from "components/common/TextArea";
 import PaymentInputElement from "components/TrackGroup/PaymentInputElement";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -33,7 +34,9 @@ const FundraiserPledgeForm: React.FC<{
   const [isStarting, setIsStarting] = React.useState(false);
   const [verifiedEmail, setVerifiedEmail] = React.useState<string | null>(null);
   const { artist, minPledge } = fundraiser;
-  const currency = fundraiser.currency ?? artist.user?.currency ?? "usd";
+  const defaultCurrency = useDefaultCurrency();
+  const currency =
+    fundraiser.currency ?? artist.user?.currency ?? defaultCurrency;
 
   const methods = useForm<FormData>({
     defaultValues: { chosenPrice: minPledge ? `${minPledge / 100}` : "" },

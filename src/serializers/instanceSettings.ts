@@ -4,6 +4,7 @@ import {
   SettingsType,
   SetupStage,
   resolveContactEmail,
+  resolveDefaultCurrency,
   resolveInstanceName,
   resolveSetupStage,
   resolveSupportEmail,
@@ -50,6 +51,7 @@ export type InstanceSettings = {
   splashSubtitle: string | null;
   splashTextPosition: SplashTextPosition;
   supportMessage: string | null;
+  defaultCurrency: string;
   fonts: { heading: SerializedFont | null; body: SerializedFont | null };
 };
 
@@ -114,6 +116,7 @@ export const serializeInstanceSettings = (
       ? splashTextPosition
       : "center",
     supportMessage: customization?.supportMessage?.trim() || null,
+    defaultCurrency: resolveDefaultCurrency(settings),
     fonts: {
       heading: serializeOptionalFont(settings.headingFont),
       body: serializeOptionalFont(settings.bodyFont),

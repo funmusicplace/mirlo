@@ -13,6 +13,7 @@ import {
 } from "components/common/Purchase/usePurchase";
 import TextArea from "components/common/TextArea";
 import { queryUserStripeStatus } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -52,7 +53,8 @@ const BuyTrackGroup: React.FC<{
   const minPrice = isPledgeMode
     ? trackGroup.fundraiser?.minPledge
     : (track?.minPrice ?? trackGroup.minPrice);
-  const currency = trackGroup.currency ?? "usd";
+  const defaultCurrency = useDefaultCurrency();
+  const currency = trackGroup.currency ?? defaultCurrency;
   const initialChosenPriceCents = track
     ? (minPrice ?? 0)
     : Math.max(trackGroup.suggestedPrice ?? 0, minPrice ?? 0);
@@ -347,7 +349,7 @@ const BuyTrackGroup: React.FC<{
                   {t("lessThanMin", {
                     minPrice: moneyDisplay({
                       amount: minPrice / 100,
-                      currency: trackGroup.artist?.user?.currency ?? "usd",
+                      currency,
                     }),
                     artistName: trackGroup.artist?.name,
                   })}

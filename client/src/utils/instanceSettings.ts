@@ -25,6 +25,7 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettings = {
   splashSubtitle: null,
   splashTextPosition: "center",
   supportMessage: null,
+  defaultCurrency: "usd",
   fonts: { heading: null, body: null },
 };
 

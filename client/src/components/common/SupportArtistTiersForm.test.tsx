@@ -39,6 +39,9 @@ vi.mock("utils/useGetArtistSubscriptionTiers", () => ({
 }));
 
 const authState: { user: any } = { user: null };
+vi.mock("queries/instanceSettings", () => ({
+  useDefaultCurrency: () => "eur",
+}));
 vi.mock("state/AuthContext", () => ({
   useAuthContext: () => ({
     user: authState.user,

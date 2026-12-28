@@ -8,6 +8,7 @@ import { DEFAULT_INSTANCE_SETTINGS } from "../utils/instanceSettings";
 import {
   loadInstanceSettings,
   queryInstanceSettings,
+  useDefaultCurrency,
   useStripePublishableKey,
   useTurnstileSiteKey,
 } from "./instanceSettings";
@@ -103,6 +104,24 @@ const renderHookValue = <T>(hook: () => T) => {
     React.createElement(QueryClientProvider, { client: queryClient }, children);
   return renderHook(hook, { wrapper }).result.current;
 };
+
+describe("useDefaultCurrency", () => {
+  afterEach(() => {
+    document.getElementById("__MIRLO_INSTANCE__")?.remove();
+  });
+
+  it("returns the currency saved in Admin Settings", () => {
+    injectInstance({ ...injected, defaultCurrency: "eur" });
+
+    expect(renderHookValue(useDefaultCurrency)).toBe("eur");
+  });
+
+  it("falls back to usd when the instance sends none", () => {
+    injectInstance({ ...injected, defaultCurrency: undefined });
+
+    expect(renderHookValue(useDefaultCurrency)).toBe("usd");
+  });
+});
 
 describe("useStripePublishableKey", () => {
   afterEach(() => {

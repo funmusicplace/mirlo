@@ -1,3 +1,4 @@
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { estimateStripeFee } from "utils/stripeFees";
@@ -13,10 +14,12 @@ const PlatformPercent: React.FC<{
 }> = ({
   percent,
   chosenPrice,
-  currency = "usd",
+  currency: givenCurrency,
   artistName,
   alignRight = false,
 }) => {
+  const defaultCurrency = useDefaultCurrency();
+  const currency = givenCurrency ?? defaultCurrency;
   const [showTooltip, setShowTooltip] = useState(false);
   const tooltipId = `platform-percent-tooltip-${Math.random().toString(36).substr(2, 9)}`;
   const chosenNumber =

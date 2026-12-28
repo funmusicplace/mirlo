@@ -1,5 +1,7 @@
 import prisma from "@mirlo/prisma";
 
+import { getDefaultCurrency } from "../settings";
+
 import stripe from ".";
 
 export const getCurrency = async (
@@ -23,14 +25,17 @@ export const getCurrency = async (
     }
   }
   if (!stripeAccountId) {
-    return "usd";
+    return getDefaultCurrency();
   }
   try {
     const account = await stripe.accounts.retrieve(stripeAccountId);
-    return account.default_currency ?? "usd";
+    if (account.default_currency) {
+      return account.default_currency;
+    }
   } catch {
-    return "usd";
+    // Fall through to the instance default
   }
+  return getDefaultCurrency();
 };
 
 const stripeMinimumCharges: Record<string, number> = {
