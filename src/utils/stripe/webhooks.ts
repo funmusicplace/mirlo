@@ -36,7 +36,7 @@ export const stripeConnectEventHandlers = {
     // `stripe trigger setup_intent.succeeded --add setup_intent:metadata.userId=3`
     const setupIntent = event.data.object;
     log.info(`stripe-connect: setup intent status is ${setupIntent.status}.`);
-    await handleSetupIntentSucceeded(setupIntent);
+    await handleSetupIntentSucceeded(setupIntent, event.account as string);
   },
   "invoice.paid": (event) =>
     handleInvoicePaid(event.data.object, event.account as string),
