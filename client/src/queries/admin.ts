@@ -425,6 +425,12 @@ export const useUpdateAdminTrackGroupMutation = () => {
   });
 };
 
+export const useClearAdminTrackGroupDownloadCacheMutation = () =>
+  useMutation({
+    mutationFn: (trackGroupId: number) =>
+      api.delete(`admin/trackGroups/${trackGroupId}/downloadCache`),
+  });
+
 export const useAdminArtistQuery = (artistId: string | undefined) => {
   return useQuery({
     queryKey: [QUERY_KEY_ADMIN_ARTIST, artistId],

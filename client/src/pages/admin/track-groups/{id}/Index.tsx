@@ -3,7 +3,10 @@ import SpaceBetweenDiv from "components/common/SpaceBetweenDiv";
 import Table from "components/common/Table";
 import { Toggle } from "components/common/Toggle";
 import { formatDate } from "components/TrackGroup/ReleaseDate";
-import { useUpdateAdminTrackGroupMutation } from "queries/admin";
+import {
+  useClearAdminTrackGroupDownloadCacheMutation,
+  useUpdateAdminTrackGroupMutation,
+} from "queries/admin";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaArrowCircleLeft } from "react-icons/fa";
@@ -19,6 +22,8 @@ const Index: React.FC = () => {
   const errorHandler = useErrorHandler();
   const { t, i18n } = useTranslation("translation", { keyPrefix: "admin" });
   const { mutateAsync: updateTrackGroup } = useUpdateAdminTrackGroupMutation();
+  const { mutateAsync: clearDownloadCache, isPending: isClearingCache } =
+    useClearAdminTrackGroupDownloadCacheMutation();
   const [trackGroup, setTrackGroup] = React.useState<TrackGroup>();
 
   const fetchTrackGroup = React.useCallback(async () => {
@@ -52,6 +57,18 @@ const Index: React.FC = () => {
     },
     [errorHandler, fetchTrackGroup, snackbar, t, trackGroup, updateTrackGroup]
   );
+
+  const onClearDownloadCache = React.useCallback(async () => {
+    if (!trackGroup) {
+      return;
+    }
+    try {
+      await clearDownloadCache(trackGroup.id);
+      snackbar(t("downloadCacheCleared"), { type: "success" });
+    } catch (e) {
+      errorHandler(e);
+    }
+  }, [clearDownloadCache, errorHandler, snackbar, t, trackGroup]);
 
   if (!trackGroup) {
     return null;
@@ -115,6 +132,21 @@ const Index: React.FC = () => {
                   onClick={(hideFromSearch) => save({ hideFromSearch })}
                 />
                 <small>{t("hideFromSearchDescription")}</small>
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td>{t("downloadCache")}</td>
+            <td>
+              <div className="flex flex-col items-start">
+                <Button
+                  onClick={onClearDownloadCache}
+                  isLoading={isClearingCache}
+                  disabled={isClearingCache}
+                >
+                  {t("clearDownloadCache")}
+                </Button>
+                <small>{t("clearDownloadCacheDescription")}</small>
               </div>
             </td>
           </tr>
