@@ -38,9 +38,14 @@ describe("completePurchaseFromIntent - buyer identity recovery", () => {
     const artist = await createArtist(artistUser.id);
     const tg = await createTrackGroup(artist.id, { minPrice: 500 });
 
-    const checkout = await createCheckout(artist.id, [
-      { type: "trackGroup", id: String(tg.id), quantity: 1, amount: 500 },
-    ]);
+    const checkout = await createCheckout(
+      artist.id,
+      [{ type: "trackGroup", id: String(tg.id), quantity: 1, amount: 500 }],
+      {
+        stripeId: "pi_identity_recovered",
+        stripeAccountId: "acct_identity_recovery",
+      }
+    );
 
     const intent = {
       id: "pi_identity_recovered",
@@ -75,9 +80,14 @@ describe("completePurchaseFromIntent - buyer identity recovery", () => {
     const artist = await createArtist(artistUser.id);
     const tg = await createTrackGroup(artist.id, { minPrice: 500 });
 
-    const checkout = await createCheckout(artist.id, [
-      { type: "trackGroup", id: String(tg.id), quantity: 1, amount: 500 },
-    ]);
+    const checkout = await createCheckout(
+      artist.id,
+      [{ type: "trackGroup", id: String(tg.id), quantity: 1, amount: 500 }],
+      {
+        stripeId: "pi_identity_metadata_wins",
+        stripeAccountId: "acct_identity_metadata",
+      }
+    );
 
     const intent = {
       id: "pi_identity_metadata_wins",
@@ -110,9 +120,14 @@ describe("completePurchaseFromIntent - buyer identity recovery", () => {
     const artist = await createArtist(artistUser.id);
     const tg = await createTrackGroup(artist.id, { minPrice: 500 });
 
-    const checkout = await createCheckout(artist.id, [
-      { type: "trackGroup", id: String(tg.id), quantity: 1, amount: 500 },
-    ]);
+    const checkout = await createCheckout(
+      artist.id,
+      [{ type: "trackGroup", id: String(tg.id), quantity: 1, amount: 500 }],
+      {
+        stripeId: "pi_identity_unrecoverable",
+        stripeAccountId: "acct_identity_none",
+      }
+    );
 
     const intent = {
       id: "pi_identity_unrecoverable",
@@ -141,10 +156,17 @@ describe("completePurchaseFromIntent - buyer identity recovery", () => {
     const artist = await createArtist(artistUser.id);
     const merch = await createMerch(artist.id, { quantityRemaining: 5 });
 
-    const checkout = await createCheckout(artist.id, [
-      { type: "merch", id: merch.id, quantity: 1, amount: 1000 },
-      { type: "tip", quantity: 1, amount: 500 },
-    ]);
+    const checkout = await createCheckout(
+      artist.id,
+      [
+        { type: "merch", id: merch.id, quantity: 1, amount: 1000 },
+        { type: "tip", quantity: 1, amount: 500 },
+      ],
+      {
+        stripeId: "pi_identity_walk_up",
+        stripeAccountId: "acct_identity_walk_up",
+      }
+    );
 
     const intent = {
       id: "pi_identity_walk_up",
@@ -181,9 +203,14 @@ describe("completePurchaseFromIntent - buyer identity recovery", () => {
     const artist = await createArtist(artistUser.id);
     const merch = await createMerch(artist.id, { quantityRemaining: 5 });
 
-    const checkout = await createCheckout(artist.id, [
-      { type: "merch", id: merch.id, quantity: 1, amount: 1000 },
-    ]);
+    const checkout = await createCheckout(
+      artist.id,
+      [{ type: "merch", id: merch.id, quantity: 1, amount: 1000 }],
+      {
+        stripeId: "pi_identity_pos_link",
+        stripeAccountId: "acct_identity_pos_link",
+      }
+    );
 
     const intent = {
       id: "pi_identity_pos_link",

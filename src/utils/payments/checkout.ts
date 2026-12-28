@@ -49,10 +49,13 @@ export const saveResolvedItems = (id: string, items: ResolvedItem[]) =>
     data: { resolvedItems: items as Prisma.InputJsonArray },
   });
 
-export const findResolvedItems = async (id?: string) => {
+export const findResolvedItems = async (
+  id: string | undefined,
+  intent: { stripeId: string; stripeAccountId: string }
+) => {
   const checkout = id
-    ? await prisma.checkout.findUnique({
-        where: { id },
+    ? await prisma.checkout.findFirst({
+        where: { id, ...intent },
         select: { resolvedItems: true },
       })
     : null;

@@ -566,10 +566,11 @@ export const createSubscription = async (
 
 export const createCheckout = (
   profileId: number,
-  resolvedItems?: Prisma.InputJsonArray
+  resolvedItems?: Prisma.InputJsonArray,
+  intent?: { stripeId: string; stripeAccountId: string }
 ) =>
   prisma.checkout.create({
-    data: { profileId, items: [], resolvedItems },
+    data: { profileId, items: [], resolvedItems, ...intent },
   });
 
 export const createContentFlag = async (

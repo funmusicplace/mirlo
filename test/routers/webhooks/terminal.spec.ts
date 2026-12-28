@@ -134,7 +134,10 @@ describe("terminal.reader webhooks", () => {
         { type: "merch", id: merchA.id, quantity: 1, amount: 500 },
         { type: "merch", id: merchB.id, quantity: 2, amount: 800 },
       ];
-      const checkout = await createCheckout(profile.id, items);
+      const checkout = await createCheckout(profile.id, items, {
+        stripeId: "pi_merch_capture",
+        stripeAccountId: "acct_test",
+      });
 
       const intent = {
         id: "pi_merch_capture",
