@@ -495,14 +495,37 @@ const recoverEmailFromSetupIntent = async (
   return paymentMethod?.billing_details?.email ?? "";
 };
 
+const findPayeeAccount = async ({
+  fundraiserId,
+  tierId,
+}: {
+  fundraiserId?: string;
+  tierId?: string;
+}) => {
+  if (!fundraiserId && !tierId) {
+    return undefined;
+  }
+  const profile = await prisma.profile.findFirst({
+    where: fundraiserId
+      ? { fundraisers: { some: { id: Number(fundraiserId) } } }
+      : { subscriptionTiers: { some: { id: Number(tierId) } } },
+    select: {
+      user: { select: { stripeAccountId: true } },
+      paymentToUser: { select: { stripeAccountId: true } },
+    },
+  });
+  return profile ? resolvePayee({ profile }).stripeAccountId : undefined;
+};
+
 export const handleSetupIntentSucceeded = async (
-  setupIntent: Stripe.SetupIntent
+  setupIntent: Stripe.SetupIntent,
+  accountId: string
 ) => {
   logger.info(`setup_intent.succeeded: ${setupIntent.id}`);
   const intent = await stripe.setupIntents.retrieve(
     setupIntent.id,
     { expand: ["latest_attempt"] },
-    { stripeAccount: setupIntent.metadata?.stripeAccountId }
+    { stripeAccount: accountId }
   );
 
   const metadata = setupIntent.metadata as unknown as {
@@ -514,7 +537,6 @@ export const handleSetupIntentSucceeded = async (
     tierId?: string;
     amount: string;
     currency: string;
-    stripeAccountId: string;
     oldTierId?: string;
     oldStripeSubscriptionKey?: string;
     shippingAddress?: string; // JSON
@@ -525,19 +547,23 @@ export const handleSetupIntentSucceeded = async (
     await handleSubscriptionPaymentMethodUpdateSucceeded(
       intent,
       metadata.subscriptionKey,
-      metadata.stripeAccountId
+      accountId
     );
     return;
   }
 
   const { fundraiserId, userId, userName } = metadata;
 
+  if ((await findPayeeAccount(metadata)) !== accountId) {
+    logger.warn(
+      `handleSetupIntentSucceeded: ${intent.id} on ${accountId} isn't on the payee's account for its tier or fundraiser, skipping`
+    );
+    return;
+  }
+
   let userEmail = metadata.userEmail ?? "";
   if (!userEmail && !userId) {
-    userEmail = await recoverEmailFromSetupIntent(
-      intent,
-      metadata.stripeAccountId
-    );
+    userEmail = await recoverEmailFromSetupIntent(intent, accountId);
     if (userEmail) {
       logger.warn(
         `handleSetupIntentSucceeded: ${intent.id} carried no identity in its metadata; recovered the buyer's email from the payment method's billing details`
@@ -576,7 +602,7 @@ export const handleSetupIntentSucceeded = async (
           intent.metadata?.message,
         amount: Number(intent.metadata?.paymentIntentAmount),
         stripeSetupIntentId: intent.id,
-        stripeAccountId: metadata.stripeAccountId,
+        stripeAccountId: accountId,
         currency: metadata.currency,
       });
       await subscribeUserToProfile(fundraiser.profile, user);
@@ -586,13 +612,7 @@ export const handleSetupIntentSucceeded = async (
       );
     }
   } else if (metadata.tierId) {
-    const {
-      tierId,
-      amount,
-      currency,
-      stripeAccountId,
-      oldStripeSubscriptionKey,
-    } = metadata;
+    const { tierId, amount, currency, oldStripeSubscriptionKey } = metadata;
 
     // card_present payment methods are single-use and can't be saved to a
     // customer; recurring billing must use the reusable `card` payment method
@@ -628,7 +648,7 @@ export const handleSetupIntentSucceeded = async (
     }
 
     await finalizeSubscriptionSetup({
-      stripeAccountId,
+      stripeAccountId: accountId,
       paymentMethodId,
       tierId: Number(tierId),
       amount: Number(amount),

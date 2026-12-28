@@ -4893,13 +4893,15 @@ describe("purchase", () => {
         .stub(stripeUtils.stripe.subscriptions, "update")
         .resolves({} as unknown as Stripe.Response<Stripe.Subscription>);
 
-      await stripeUtils.handleSetupIntentSucceeded({
-        id: "seti_pm_route",
-        metadata: {
-          subscriptionKey: "sub_pm_route",
-          stripeAccountId: "acct_pm_route",
-        },
-      } as unknown as Stripe.SetupIntent);
+      await stripeUtils.handleSetupIntentSucceeded(
+        {
+          id: "seti_pm_route",
+          metadata: {
+            subscriptionKey: "sub_pm_route",
+          },
+        } as unknown as Stripe.SetupIntent,
+        "acct_pm_route"
+      );
 
       assert.equal(updateStub.calledOnce, true);
       assert.equal(updateStub.getCall(0).args[0], "sub_pm_route");
@@ -4907,6 +4909,33 @@ describe("purchase", () => {
         (updateStub.getCall(0).args[1] as any)?.default_payment_method,
         "pm_route"
       );
+      assert.equal(
+        updateStub.getCall(0).args[2]?.stripeAccount,
+        "acct_pm_route"
+      );
+    });
+
+    it("updates the subscription on the account the event came from, not the one in metadata", async () => {
+      sinon.stub(stripeUtils.stripe.setupIntents, "retrieve").resolves({
+        id: "seti_pm_forged",
+        payment_method: "pm_forged",
+      } as unknown as Stripe.Response<Stripe.SetupIntent>);
+      const updateStub = sinon
+        .stub(stripeUtils.stripe.subscriptions, "update")
+        .resolves({} as unknown as Stripe.Response<Stripe.Subscription>);
+
+      await stripeUtils.handleSetupIntentSucceeded(
+        {
+          id: "seti_pm_forged",
+          metadata: {
+            subscriptionKey: "sub_victim",
+            stripeAccountId: "acct_artist",
+          },
+        } as unknown as Stripe.SetupIntent,
+        "acct_buyer"
+      );
+
+      assert.equal(updateStub.getCall(0).args[2]?.stripeAccount, "acct_buyer");
     });
   });
 
@@ -4952,10 +4981,13 @@ describe("purchase", () => {
         metadata,
       } as unknown as Stripe.Response<Stripe.SetupIntent>);
 
-      await stripeUtils.handleSetupIntentSucceeded({
-        id: "seti_pledge_checkout",
-        metadata,
-      } as unknown as Stripe.SetupIntent);
+      await stripeUtils.handleSetupIntentSucceeded(
+        {
+          id: "seti_pledge_checkout",
+          metadata,
+        } as unknown as Stripe.SetupIntent,
+        "acct_pledge_checkout"
+      );
 
       const pledge = await prisma.fundraiserPledge.findFirstOrThrow({
         where: { fundraiserId: fundraiser.id, userId: buyer.id },
@@ -4990,13 +5022,29 @@ describe("purchase", () => {
         id: "seti_pledge_guard",
         metadata,
       } as unknown as Stripe.Response<Stripe.SetupIntent>);
-      const succeed = () =>
-        stripeUtils.handleSetupIntentSucceeded({
-          id: "seti_pledge_guard",
-          metadata,
-        } as unknown as Stripe.SetupIntent);
+      const succeed = (accountId = "acct_pledge_guard") =>
+        stripeUtils.handleSetupIntentSucceeded(
+          {
+            id: "seti_pledge_guard",
+            metadata,
+          } as unknown as Stripe.SetupIntent,
+          accountId
+        );
       return { buyer, fundraiser, succeed };
     };
+
+    it("records no pledge for a setup intent on another account", async () => {
+      const { fundraiser, succeed } = await setUpPledgeIntent();
+
+      await succeed("acct_buyer");
+
+      assert.equal(
+        await prisma.fundraiserPledge.count({
+          where: { fundraiserId: fundraiser.id },
+        }),
+        0
+      );
+    });
 
     it("records no pledge for a fundraiser that's no longer taking pledges", async () => {
       const { fundraiser, succeed } = await setUpPledgeIntent({
@@ -5106,18 +5154,21 @@ describe("purchase", () => {
         },
       });
 
-      await stripeUtils.handleSetupIntentSucceeded({
-        id: "seti_anon",
-        metadata: {
-          tierId: String(tier.id),
-          amount: "500",
-          currency: "usd",
-          stripeAccountId: "acct_sub_anon",
-          userEmail: "anon-supporter@test.com",
-          userName: "Anon Supporter",
-          checkoutId: checkout.id,
-        },
-      } as unknown as Stripe.SetupIntent);
+      await stripeUtils.handleSetupIntentSucceeded(
+        {
+          id: "seti_anon",
+          metadata: {
+            tierId: String(tier.id),
+            amount: "500",
+            currency: "usd",
+            stripeAccountId: "acct_sub_anon",
+            userEmail: "anon-supporter@test.com",
+            userName: "Anon Supporter",
+            checkoutId: checkout.id,
+          },
+        } as unknown as Stripe.SetupIntent,
+        "acct_sub_anon"
+      );
 
       const newUser = await prisma.user.findFirst({
         where: { email: "anon-supporter@test.com" },
@@ -5187,10 +5238,13 @@ describe("purchase", () => {
         id: "sub_anon_address",
       } as unknown as Stripe.Response<Stripe.Subscription>);
 
-      await stripeUtils.handleSetupIntentSucceeded({
-        id: "seti_anon_address",
-        metadata,
-      } as unknown as Stripe.SetupIntent);
+      await stripeUtils.handleSetupIntentSucceeded(
+        {
+          id: "seti_anon_address",
+          metadata,
+        } as unknown as Stripe.SetupIntent,
+        "acct_sub_anon_address"
+      );
 
       const newUser = await prisma.user.findFirst({
         where: { email: "anon-shipping@test.com" },
@@ -5205,6 +5259,46 @@ describe("purchase", () => {
       });
       assert.ok(subscription, "the subscription should be registered");
       assert.deepEqual(subscription?.shippingAddress, shippingAddress);
+    });
+
+    it("subscribes no one for a setup intent on another account", async () => {
+      const { user: artistUser } = await createUser({
+        email: "artist@test.com",
+        stripeAccountId: "acct_artist",
+      });
+      const { user: buyer } = await createUser({ email: "buyer@test.com" });
+      const profile = await createProfile(artistUser.id);
+      const tier = await createTier(profile.id, { minAmount: 5000 });
+      const metadata = {
+        tierId: String(tier.id),
+        amount: "50",
+        currency: "usd",
+        stripeAccountId: "acct_artist",
+        userId: String(buyer.id),
+        userEmail: buyer.email,
+      };
+      sinon.stub(stripeUtils.stripe.setupIntents, "retrieve").resolves({
+        id: "seti_forged",
+        payment_method: "pm_forged",
+        metadata,
+      } as unknown as Stripe.Response<Stripe.SetupIntent>);
+      const subscriptionCreate = sinon.stub(
+        stripeUtils.stripe.subscriptions,
+        "create"
+      );
+
+      await stripeUtils.handleSetupIntentSucceeded(
+        { id: "seti_forged", metadata } as unknown as Stripe.SetupIntent,
+        "acct_buyer"
+      );
+
+      assert.equal(subscriptionCreate.called, false);
+      assert.equal(
+        await prisma.profileUserSubscription.count({
+          where: { profileSubscriptionTierId: tier.id },
+        }),
+        0
+      );
     });
   });
 

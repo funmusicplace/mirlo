@@ -253,7 +253,10 @@ describe("terminal.reader webhooks", () => {
           status: "active",
         } as unknown as Stripe.Response<Stripe.Subscription>);
 
-      await stripeUtils.handleSetupIntentSucceeded(setupIntent);
+      await stripeUtils.handleSetupIntentSucceeded(
+        setupIntent,
+        "acct_sub_test"
+      );
 
       const subscription = await prisma.profileUserSubscription.findFirst({
         where: { userId: buyer.id, profileSubscriptionTierId: tier.id },
