@@ -75,6 +75,7 @@ export default function () {
               },
             },
           },
+          merch: { where: { merch: { deletedAt: null } } },
         },
       });
 

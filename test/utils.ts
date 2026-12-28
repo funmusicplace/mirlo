@@ -67,6 +67,7 @@ const TRUNCATE_TABLES_SQL = `
     "RecommendedTrackGroup",
     "Settings",
     "SubscriptionTierImage",
+    "SubscriptionTierMerch",
     "SubscriptionTierRelease",
     "Tag",
     "Track",

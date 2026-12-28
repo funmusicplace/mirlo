@@ -609,6 +609,7 @@ model ProfileSubscriptionTier {
   order                  Int?
   images                 SubscriptionTierImage[]
   releases               SubscriptionTierRelease[]
+  merch                  SubscriptionTierMerch[]
 
   @@unique([profileId, urlSlug])
 }
@@ -631,6 +632,16 @@ model SubscriptionTierRelease {
   createdAt    DateTime                @default(now())
 
   @@unique([tierId, trackGroupId])
+}
+
+model SubscriptionTierMerch {
+  tierId    Int
+  tier      ProfileSubscriptionTier @relation(fields: [tierId], references: [id])
+  merchId   String                  @db.Uuid
+  merch     Merch                   @relation(fields: [merchId], references: [id])
+  createdAt DateTime                @default(now())
+
+  @@unique([tierId, merchId])
 }
 
 model Image {
@@ -791,6 +802,7 @@ model Merch {
   stripeProductKey            String?
   downloadableContent         MerchDownloadableContent[]
   wishlistItems               UserWishlistItem[]
+  subscriptionTiers           SubscriptionTierMerch[]
 }
 
 model MerchItemType {
