@@ -1207,7 +1207,10 @@
     "addMusicInThisPost": "Add music in this post",
     "searchPlaceholder": "Search for a track or release...",
     "orUploadANewTrack": "or upload a new track",
-    "uploadUnavailable": "Upload is available once a draft album exists for this artist."
+    "uploadUnavailable": "Upload is available once a draft album exists for this artist.",
+    "noMerchFound": "No merch found",
+    "releaseMerchItem": "Merch: {{title}}",
+    "slashCommandHint": "Type <code>/track</code>, <code>/release</code> or <code>/merch</code> to embed from {{instanceName}}"
   },
   "commandSearch": {
     "dialogLabel": "Search",
@@ -2937,7 +2940,9 @@
     "variantCard": "Full cover",
     "variantStrip": "Strip",
     "variantStripWithTracklist": "Strip with tracklist",
-    "embedPreview": "Embed preview"
+    "embedPreview": "Embed preview",
+    "embedOrShareMerch": "Embed or share merch",
+    "copyMerchIframe": "If you want to embed this merch in another website, copy the code below:"
   },
   "home": {
     "support": "<red>Share your music</red> your way",

@@ -10,12 +10,13 @@ import { useSnackbar } from "state/SnackbarContext";
 import {
   getArtistUrl,
   getLabelWidget,
+  getMerchUrl,
   getReleaseUrl,
   getTrackGroupWidget,
   getTrackUrl,
   getTrackWidget,
 } from "utils/artist";
-import { isSingleTrackRelease } from "utils/tracks";
+import { isSingleTrackRelease, widgetUrl } from "utils/tracks";
 import useArtistQuery from "utils/useArtistQuery";
 
 import { CLIENT_ROOT } from "../../constants";
@@ -28,12 +29,37 @@ export const widgetIframeHtml = (src: string, height: number = 230) => `<iframe
 
 type VariantOption = { key: string; height: number; labelKey: string };
 
+const useEmbedVariant = (
+  src: string | undefined,
+  height: number | undefined,
+  variants: VariantOption[] | undefined
+) => {
+  const [selectedVariant, setSelectedVariant] = React.useState(
+    variants?.[0]?.key
+  );
+  const currentVariant = variants?.find((v) => v.key === selectedVariant);
+  const effectiveSrc =
+    variants && selectedVariant && src
+      ? `${src}${src.includes("?") ? "&" : "?"}variant=${selectedVariant}`
+      : (src ?? "");
+  const effectiveHeight = currentVariant?.height ?? height;
+  return {
+    selectedVariant,
+    setSelectedVariant,
+    currentVariant,
+    effectiveSrc,
+    effectiveHeight,
+  };
+};
+
 const Embed: React.FC<{
   title?: string;
   url?: string;
   src?: string;
   buttonClassName?: string;
   translationString?: string;
+  copyIframeString?: string;
+  embedOrShareString?: string;
   height?: number;
   variants?: VariantOption[];
 }> = ({
@@ -42,24 +68,23 @@ const Embed: React.FC<{
   src,
   buttonClassName,
   translationString = "copyAlbum",
+  copyIframeString = "copyIframe",
+  embedOrShareString = "embedOrShare",
   height,
   variants,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "trackGroupEmbed" });
   const [isPopupOpen, setIsPopupOpen] = React.useState(false);
-  const [selectedVariant, setSelectedVariant] = React.useState(
-    variants?.[0]?.key
-  );
+  const {
+    selectedVariant,
+    setSelectedVariant,
+    currentVariant,
+    effectiveSrc,
+    effectiveHeight,
+  } = useEmbedVariant(src, height, variants);
   const snackbar = useSnackbar();
   const variantGroupId = React.useId();
   const variantRadioName = `${variantGroupId}-radio`;
-
-  const currentVariant = variants?.find((v) => v.key === selectedVariant);
-  const effectiveSrc =
-    variants && selectedVariant && src
-      ? `${src}${src.includes("?") ? "&" : "?"}variant=${selectedVariant}`
-      : src;
-  const effectiveHeight = currentVariant?.height ?? height;
 
   return (
     <div>
@@ -156,16 +181,16 @@ const Embed: React.FC<{
             </>
           )}
 
-          <p>{t("copyIframe")}</p>
+          <p>{t(copyIframeString)}</p>
           <code
             onClick={() => {
               navigator.clipboard.writeText(
-                widgetIframeHtml(effectiveSrc ?? "", effectiveHeight)
+                widgetIframeHtml(effectiveSrc, effectiveHeight)
               );
               snackbar(t("copiedToClipboard"), { type: "success" });
             }}
           >
-            {widgetIframeHtml(effectiveSrc ?? "", effectiveHeight)}
+            {widgetIframeHtml(effectiveSrc, effectiveHeight)}
             <FaCopy />
           </code>
         </div>
@@ -173,7 +198,7 @@ const Embed: React.FC<{
       <div>
         <ArtistButton
           onlyIcon
-          title={t("embedOrShare") ?? ""}
+          title={t(embedOrShareString) ?? ""}
           onClick={() => setIsPopupOpen(true)}
           startIcon={<BsShare />}
           className={
@@ -269,6 +294,23 @@ export const LabelEmbed: React.FC<{
       src={labelWidget}
       buttonClassName={buttonClassName}
       height={230}
+    />
+  );
+};
+
+export const MerchEmbed: React.FC<{ merch: Merch }> = ({ merch }) => {
+  if (!merch.artist) {
+    return null;
+  }
+
+  return (
+    <Embed
+      title={merch.title}
+      url={getMerchUrl(merch.artist, merch)}
+      src={widgetUrl(merch.id, "merch")}
+      copyIframeString="copyMerchIframe"
+      embedOrShareString="embedOrShareMerch"
+      height={371}
     />
   );
 };

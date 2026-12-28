@@ -7,6 +7,7 @@ import Parser from "rss-parser";
 
 import {
   clearTables,
+  createMerch,
   createProfile,
   createTrackGroup,
   createUser,
@@ -49,6 +50,30 @@ describe("trackGroups", () => {
       assert.equal(response.body.results.length, 1);
       assert.equal(response.body.results[0].title, trackGroup.title);
       assert(response.statusCode === 200);
+    });
+
+    it("should GET / with the release's public merch", async () => {
+      const { user } = await createUser({ email: "test@testcom" });
+      const profile = await createProfile(user.id);
+      const trackGroup = await createTrackGroup(profile.id);
+      const shirt = await createMerch(profile.id, {
+        title: "Shirt",
+        isPublic: true,
+        includePurchaseTrackGroupId: trackGroup.id,
+      });
+      await createMerch(profile.id, {
+        title: "Draft",
+        isPublic: false,
+        includePurchaseTrackGroupId: trackGroup.id,
+      });
+      const response = await requestApp
+        .get("trackGroups")
+        .set("Accept", "application/json");
+
+      assert.deepEqual(
+        response.body.results[0].merch.map((m: { id: string }) => m.id),
+        [shirt.id]
+      );
     });
 
     it("should GET / get without tracks", async () => {

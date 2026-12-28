@@ -98,3 +98,49 @@ export const AddAudio: Story = {
     });
   },
 };
+
+const RELEASE_WITH_MERCH = {
+  ...FEATURED_TRACK.trackGroup!,
+  id: 601,
+  title: "Morning Tide",
+  merch: [{ id: "merch-tote", title: "Tide Tote" } as Merch],
+} as TrackGroup;
+
+/** A release's merch is listed under it in the music picker. */
+export const AddReleaseMerch: Story = {
+  parameters: {
+    msw: {
+      handlers: {
+        postComposer: [
+          http.get("*/v1/trackGroups", () =>
+            HttpResponse.json({ results: [RELEASE_WITH_MERCH] })
+          ),
+          http.get("*/v1/merch", () => HttpResponse.json({ results: [] })),
+          ...handlers,
+        ],
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const editor = await findEditor(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Add some music" })
+    );
+    const search = await page.findByRole("searchbox", {
+      name: "Add music in this post",
+    });
+    await userEvent.type(search, "morning");
+    await page.findByRole("option", { name: "Lumen Tide · Morning Tide" });
+    await userEvent.click(
+      await page.findByRole("option", { name: "Merch: Tide Tote" })
+    );
+
+    await waitFor(() => {
+      expect(
+        editor.querySelector('iframe[src="/widget/merch/merch-tote"]')
+      ).toBeInTheDocument();
+    });
+  },
+};

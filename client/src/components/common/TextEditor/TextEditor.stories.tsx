@@ -3,6 +3,9 @@ import { expect, fn, userEvent, waitFor, within } from "@storybook/test";
 import { http, HttpResponse } from "msw";
 import React from "react";
 
+import { MERCH_TOTE } from "../../../showcase/artistPage/artistPageData";
+import { typeLikeAPerson } from "../../../showcase/shared/helpers";
+
 import TextEditor from ".";
 
 const PNG_BASE64 =
@@ -184,5 +187,34 @@ export const WithWidgetEmbeds: Story = {
       );
       expect(srcs).toEqual([TRACK_WIDGET_SRC, TRACK_GROUP_WIDGET_SRC]);
     });
+  },
+};
+
+/** Typing /merch searches merch and embeds the picked item's widget */
+export const SlashMerchCommand: Story = {
+  parameters: {
+    msw: {
+      handlers: {
+        merch: http.get("*/v1/merch", () =>
+          HttpResponse.json({ results: [MERCH_TOTE], total: 1 })
+        ),
+      },
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText("/merch");
+    const editor = await findEditor(canvasElement);
+    await typeLikeAPerson(editor, "/merch tote");
+    await userEvent.click(
+      await within(canvasElement.ownerDocument.body).findByRole("button", {
+        name: `${MERCH_TOTE.artist?.name} - ${MERCH_TOTE.title}`,
+      })
+    );
+    await waitFor(() =>
+      expect(canvas.getByTestId("saved-html").textContent).toContain(
+        `/widget/merch/${MERCH_TOTE.id}`
+      )
+    );
   },
 };

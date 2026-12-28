@@ -147,8 +147,7 @@ export const preparePostContent = async (
     await ownWidgetOrigins()
   );
 
-export const WIDGET_PATH = /^\/widget\/(track|trackGroup)\/(\d+)/;
-const ANY_WIDGET_PATH = /^\/widget\/(track|trackGroup|merch)\//;
+export const WIDGET_PATH = /^\/widget\/(track|trackGroup|merch)\/([^/?#]+)/;
 
 export const widgetBaseUrl = () =>
   (process.env.API_DOMAIN ?? "").replace(/\/+$/, "");
@@ -174,7 +173,7 @@ export const stripWidgetHosts = (content: string, origins: string[]) => {
     } catch {
       return;
     }
-    if (origins.includes(url.origin) && ANY_WIDGET_PATH.test(url.pathname)) {
+    if (origins.includes(url.origin) && WIDGET_PATH.test(url.pathname)) {
       $(el).attr("src", `${url.pathname}${url.search}${url.hash}`);
       changed = true;
     }
@@ -191,7 +190,7 @@ export const resolveWidgetPaths = (content: string) => {
   let changed = false;
   $("iframe[src]").each((_, el) => {
     const src = $(el).attr("src") ?? "";
-    if (ANY_WIDGET_PATH.test(src)) {
+    if (WIDGET_PATH.test(src)) {
       $(el).attr("src", `${base}${src}`);
       changed = true;
     }
