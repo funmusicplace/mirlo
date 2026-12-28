@@ -10,6 +10,10 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
+vi.mock("queries/instanceSettings", () => ({
+  useDefaultCurrency: () => "eur",
+}));
+
 vi.mock("components/Artist/ArtistButtons", () => ({
   ArtistButtonLink: ({ to, "aria-label": ariaLabel }: any) => (
     <a href={to} aria-label={ariaLabel} />

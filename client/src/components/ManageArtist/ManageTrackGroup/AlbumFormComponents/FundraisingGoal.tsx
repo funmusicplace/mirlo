@@ -8,6 +8,7 @@ import {
   queryTrackGroupSupporters,
   useCreateFundraiserMutation,
 } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -28,6 +29,7 @@ const FundraisingGoal: React.FC<{
 }> = ({ artistId, trackGroupId, fundraiser }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageAlbum" });
   const { user } = useAuthContext();
+  const defaultCurrency = useDefaultCurrency();
   const errorHandler = useErrorHandler();
   const { control } = useFormContext<TrackGroupFormData>();
   const platformPercent = useWatch({ control, name: "platformPercent" });
@@ -86,7 +88,7 @@ const FundraisingGoal: React.FC<{
       </div>
       <FundraiserFormFields
         artistId={artistId}
-        currency={user?.currency}
+        currency={user?.currency ?? defaultCurrency}
         hasPledges={(totalPledges ?? 0) > 0}
         focusGoal={didAddFundraiser}
         platformPercent={platformPercent ? Number(platformPercent) : undefined}

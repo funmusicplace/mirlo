@@ -9,6 +9,7 @@ import {
   queryManagedArtistMerch,
   queryManagedArtistTrackGroups,
 } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import { QUERY_KEY_MERCH, QUERY_KEY_TRACK_GROUPS } from "queries/queryKeys";
 import React from "react";
 import { useTranslation } from "react-i18next";
@@ -161,6 +162,7 @@ const Index: React.FC = () => {
   const { artistId } = useParams();
   const snackbar = useSnackbar();
   const queryClient = useQueryClient();
+  const defaultCurrency = useDefaultCurrency();
   const { user } = useAuthContext();
 
   const { data: trackGroupsData, isLoading: isLoadingReleases } = useQuery(
@@ -248,7 +250,7 @@ const Index: React.FC = () => {
                   imageSrc={release.cover?.sizes?.[60]}
                   subtitle={subtitle}
                   initialMinPriceCents={release.minPrice ?? null}
-                  currency={release.currency ?? "usd"}
+                  currency={release.currency ?? defaultCurrency}
                   onSave={(cents) => handleSaveTrackGroup(release.id, cents)}
                 />
               );
@@ -279,7 +281,7 @@ const Index: React.FC = () => {
                     : undefined
                 }
                 initialMinPriceCents={item.minPrice ?? null}
-                currency={item.currency ?? "usd"}
+                currency={item.currency ?? defaultCurrency}
                 onSave={(cents) => handleSaveMerch(item.id, cents)}
               />
             ))}

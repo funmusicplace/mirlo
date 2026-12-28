@@ -3,6 +3,7 @@ import styled from "@emotion/styled";
 import { useQuery } from "@tanstack/react-query";
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import { queryManagedMerch } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -51,6 +52,7 @@ const MerchDestinations: React.FC<{ artist?: Artist }> = ({ artist }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageMerch" });
   const [isEditing, setIsEditing] = React.useState(false);
   const { user } = useAuthContext();
+  const defaultCurrency = useDefaultCurrency();
 
   const { data: merch, refetch } = useQuery(
     queryManagedMerch(merchParamId ?? "")
@@ -134,7 +136,7 @@ const MerchDestinations: React.FC<{ artist?: Artist }> = ({ artist }) => {
                 key={dest.id}
                 isEditing={isEditing}
                 index={index}
-                currency={merch?.currency ?? "usd"}
+                currency={merch?.currency ?? defaultCurrency}
                 onRemove={() => remove(index)}
               />
             ))}

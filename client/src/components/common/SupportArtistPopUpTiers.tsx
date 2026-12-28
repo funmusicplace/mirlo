@@ -56,9 +56,9 @@ const SupportArtistPopUpTiers = forwardRef<
   HTMLInputElement,
   {
     options: ArtistSubscriptionTier[];
-    currency?: string;
+    currency: string;
   }
->(function ({ options, currency = "usd", ...props }, ref) {
+>(function ({ options, currency, ...props }, ref) {
   const { t } = useTranslation("translation", { keyPrefix: "artist" });
   const methods = useFormContext();
   const currentValue: undefined | ArtistSubscriptionTier =

@@ -9,6 +9,10 @@ vi.mock("react-i18next", () => ({
 // The component reads subscribers via a React Query hook; stub the hook so the
 // test drives the rendered table directly.
 const mockData = vi.fn();
+vi.mock("queries/instanceSettings", () => ({
+  useDefaultCurrency: () => "eur",
+}));
+
 vi.mock("@tanstack/react-query", () => ({
   useQuery: () => ({ data: mockData(), refetch: vi.fn() }),
 }));

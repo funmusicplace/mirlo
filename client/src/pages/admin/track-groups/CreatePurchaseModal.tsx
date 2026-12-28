@@ -4,6 +4,7 @@ import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
 import Modal from "components/common/Modal";
 import { SelectEl } from "components/common/Select";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import api from "services/api";
 import { useSnackbar } from "state/SnackbarContext";
@@ -15,10 +16,11 @@ const CreatePurchaseModal: React.FC<{
   onClose: () => void;
 }> = ({ trackGroup, onClose }) => {
   const snackbar = useSnackbar();
+  const defaultCurrency = useDefaultCurrency();
   const [emails, setEmails] = React.useState<string[]>([]);
   const [withTransaction, setWithTransaction] = React.useState(false);
   const [amount, setAmount] = React.useState("");
-  const [currency, setCurrency] = React.useState("usd");
+  const [currency, setCurrency] = React.useState(defaultCurrency);
   const [paymentStatus, setPaymentStatus] =
     React.useState<(typeof paymentStatuses)[number]>("COMPLETED");
   const [stripeId, setStripeId] = React.useState("");
@@ -28,7 +30,7 @@ const CreatePurchaseModal: React.FC<{
     setEmails([]);
     setWithTransaction(false);
     setAmount("");
-    setCurrency("usd");
+    setCurrency(defaultCurrency);
     setPaymentStatus("COMPLETED");
     setStripeId("");
   };

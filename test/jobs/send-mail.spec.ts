@@ -833,6 +833,42 @@ describe("send-mail job", () => {
         mailgun: { apiKey: "key-test", domain: "mg.mirlo.test" },
       };
 
+      it("shows subscription amounts in the instance currency when the artist has none", async () => {
+        await createSiteSettings({
+          defaultCurrency: "eur",
+          emailProvider: mailgunProvider,
+        });
+        const artist = { name: "Lumen Tide", user: { currency: null } };
+        const artistUserSubscription = {
+          id: 1,
+          amount: 1000,
+          artistSubscriptionTier: { name: "Fan", artist },
+        };
+        const locals = {
+          artist,
+          artistUserSubscription,
+          currency: undefined,
+          interval: "YEAR",
+          renewalDate: null,
+          userSubscriptions: [
+            { ...artistUserSubscription, user: { name: "Jane" } },
+          ],
+          client: "http://localhost",
+          host: "http://localhost",
+        };
+
+        for (const template of [
+          "artist-subscription-receipt",
+          "subscription-renewal-reminder",
+          "announce-monthly-receipts",
+        ]) {
+          const html = await renderTemplate(template, locals);
+          sandbox.restore();
+
+          assert.ok(html.includes("€10.00"), `${template}: ${html}`);
+        }
+      });
+
       it("points users to the instance contact email", async () => {
         await createSiteSettings({
           instanceCustomization: { contactEmail: " help@nightjar.test " },

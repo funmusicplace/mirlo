@@ -107,7 +107,7 @@ const ProfileImportReview: React.FC<{
   deleted: string[];
   canGrantToSubscribers: boolean;
   initialChoices?: ImportChoices;
-  currency?: string;
+  currency: string;
   onBack: () => void;
   onStart: (choices: ImportChoices) => void;
 }> = ({

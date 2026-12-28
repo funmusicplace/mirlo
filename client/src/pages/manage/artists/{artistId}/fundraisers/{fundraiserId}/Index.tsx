@@ -3,6 +3,7 @@ import LoadingBlocks from "components/Artist/LoadingBlocks";
 import BackToArtistLink from "components/ManageArtist/BackToArtistLink";
 import FundraiserForm from "components/ManageArtist/Fundraisers/FundraiserForm";
 import { queryManagedArtist, queryManagedFundraiser } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
@@ -13,6 +14,7 @@ const Index: React.FC = () => {
     keyPrefix: "manageFundraiser",
   });
   const navigate = useNavigate();
+  const defaultCurrency = useDefaultCurrency();
 
   const { data: artist } = useQuery(queryManagedArtist(Number(artistId)));
   const { data: fundraiser, isLoading } = useQuery(
@@ -38,7 +40,7 @@ const Index: React.FC = () => {
         artistId={artist.id}
         artistUrlSlug={artist.urlSlug}
         fundraiser={fundraiser}
-        currency={artist.user?.currency}
+        currency={artist.user?.currency ?? defaultCurrency}
         defaultPlatformFee={artist.defaultPlatformFee}
         onRemoved={() => navigate(`/manage/artists/${artist.id}/tiers`)}
       />

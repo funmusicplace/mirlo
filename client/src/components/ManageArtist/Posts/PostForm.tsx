@@ -8,6 +8,7 @@ import { InputEl } from "components/common/Input";
 import TextEditor from "components/common/TextEditor";
 import ImagesInPostManager from "components/common/TextEditor/ImagesInPostManager";
 import { queryManagedArtistSubscriptionTiers } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -87,6 +88,7 @@ const PostForm: React.FC<{
   onClose?: () => void;
 }> = ({ reload, artist, post, onClose }) => {
   const navigate = useNavigate();
+  const defaultCurrency = useDefaultCurrency();
   const [isDeleting, setIsDeleting] = React.useState(false);
   const { t } = useTranslation("translation", { keyPrefix: "postForm" });
 
@@ -331,7 +333,7 @@ const PostForm: React.FC<{
                     tiers={tiers?.results ?? []}
                     value={value ?? []}
                     onChange={onChange}
-                    currency={artist.user?.currency}
+                    currency={artist.user?.currency ?? defaultCurrency}
                   />
                 )}
               />

@@ -7,16 +7,16 @@ import { entryExtension } from "utils/profileImport/importEntries";
 import { ImportPlan } from "utils/profileImport/importPlan";
 import { isUploadableAudio } from "utils/profileImport/importReleases";
 
-const otherCurrencies = (plan: ImportPlan, currency: string | undefined) =>
+const otherCurrencies = (plan: ImportPlan, currency: string) =>
   uniq(
     plan.releases
       .map((release) => release.price?.currency?.toLowerCase())
       .filter((value): value is string => !!value)
-  ).filter((value) => value !== (currency ?? "usd").toLowerCase());
+  ).filter((value) => value !== currency.toLowerCase());
 
 export const CurrencyWarning: React.FC<{
   plan: ImportPlan;
-  currency?: string;
+  currency: string;
 }> = ({ plan, currency }) => {
   const { t, i18n } = useTranslation("translation", {
     keyPrefix: "profileImport",
@@ -29,7 +29,7 @@ export const CurrencyWarning: React.FC<{
     <Box variant="warning">
       {t("currencyWarning", {
         source: formatNameList(currencies, i18n.language).toUpperCase(),
-        target: (currency ?? "usd").toUpperCase(),
+        target: currency.toUpperCase(),
       })}
     </Box>
   );

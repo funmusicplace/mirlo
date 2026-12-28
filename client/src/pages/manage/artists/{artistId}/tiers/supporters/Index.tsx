@@ -14,6 +14,7 @@ import { ManageSectionWrapper } from "components/ManageArtist/ManageSectionWrapp
 import { sumBy } from "lodash";
 import { ArtistSection } from "pages/{artistId}/Index";
 import { queryManageArtistSubscribers } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { estimateStripeFee } from "utils/stripeFees";
@@ -86,6 +87,7 @@ const sumDeductions = (supporters: SupportTier[]) => {
 
 const Index = () => {
   const { data: artist } = useArtistQuery();
+  const defaultCurrency = useDefaultCurrency();
   const artistId = artist?.id;
   const { t } = useTranslation("translation", {
     keyPrefix: "artistSupporters",
@@ -127,7 +129,7 @@ const Index = () => {
 
   const monthlyDeductions = sumDeductions(monthlySupporters);
 
-  const currency = artist?.user?.currency ?? "usd";
+  const currency = artist?.user?.currency ?? defaultCurrency;
 
   const totalSupporters = monthlySupporters.length + annualSupporters.length;
 

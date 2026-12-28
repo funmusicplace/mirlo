@@ -12,6 +12,7 @@ import WidthContainer from "components/common/WidthContainer";
 import { SalesCard } from "components/Sales/SalesCard";
 import SalesRow from "components/Sales/SalesRow";
 import { queryManagedArtists, queryUserSales } from "queries";
+import { useDefaultCurrency } from "queries/instanceSettings";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { FaDownload } from "react-icons/fa";
@@ -26,6 +27,7 @@ export const Sales: React.FC = () => {
   });
 
   const { page, PaginationComponent } = usePagination({ pageSize });
+  const defaultCurrency = useDefaultCurrency();
   const [filteredArtistId, setFilteredArtistId] = React.useState<number>();
 
   const [datePurchased, setDatePurchased] = React.useState<DateRangeValue>("");
@@ -85,7 +87,7 @@ export const Sales: React.FC = () => {
             label={t("totalSalesIncome")}
             value={moneyDisplay({
               amount: (totalAmount ?? 0) / 100,
-              currency: results[0]?.currency ?? "usd",
+              currency: results[0]?.currency ?? defaultCurrency,
             })}
           />
           <StatCard label={t("totalSales")} value={total} />
