@@ -79,6 +79,7 @@ declare global {
       cloudflareTurnstileSecret?: string;
       cloudflareTurnstileSiteKey?: string;
       trustLevelNames?: string[];
+      policyNotifications?: { name: string; text: string }[];
     };
     type Properties = {
       colors?: {

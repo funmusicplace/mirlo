@@ -151,6 +151,7 @@ interface SettingsFromAPI {
     cloudflareTurnstileSiteKey?: string;
     featuredArtistIds?: number[];
     trustLevelNames?: string[];
+    policyNotifications?: PolicyNotification[];
   };
   terms: string;
   privacyPolicy: string;
@@ -159,6 +160,11 @@ interface SettingsFromAPI {
   isClosedToPublicArtistSignup: boolean;
   contentPolicy: string;
   defconLevel: number;
+}
+
+interface PolicyNotification {
+  name: string;
+  text: string;
 }
 
 interface LoggedInUser {

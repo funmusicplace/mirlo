@@ -226,6 +226,7 @@ export default function () {
           webhookEndpointId: existingStripe?.webhookEndpointId,
         },
         paypal: mergePayPal(settings, storedSettings),
+        policyNotifications: mergePolicyNotifications(settings, storedSettings),
         cloudflareTurnstileSecret:
           incomingTurnstileSecret || storedSettings.cloudflareTurnstileSecret,
         emailProvider: mergeEmailProvider(
@@ -308,6 +309,38 @@ function withResolvedSender(settings: SettingsType): SettingsType {
 }
 
 type PayPalJson = Record<string, unknown> & { clientSecret?: unknown };
+
+type PolicyNotification = { name: string; text: string };
+
+const isPolicyNotifications = (value: unknown): value is PolicyNotification[] =>
+  Array.isArray(value) &&
+  value.every(
+    (notification) =>
+      typeof notification?.name === "string" &&
+      typeof notification?.text === "string" &&
+      notification.name.trim() !== "" &&
+      notification.text.trim() !== ""
+  );
+
+const mergePolicyNotifications = (
+  incomingSettings: { policyNotifications?: unknown } | undefined,
+  storedSettings: Record<string, unknown>
+) => {
+  const incoming = incomingSettings?.policyNotifications;
+  if (incoming === undefined) {
+    return storedSettings.policyNotifications;
+  }
+  if (!isPolicyNotifications(incoming)) {
+    throw new AppError({
+      httpCode: 400,
+      description: "Each policy notification needs a name and a text",
+    });
+  }
+  return incoming.map(({ name, text }) => ({
+    name: name.trim(),
+    text: text.trim(),
+  }));
+};
 
 const mergePayPal = (
   incomingSettings: { paypal?: PayPalJson } | undefined,

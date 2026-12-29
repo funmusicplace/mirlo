@@ -8,6 +8,7 @@ export interface FormSettings {
   privacyPolicy?: string;
   cookiePolicy?: string;
   contentPolicy?: string;
+  policyNotifications?: PolicyNotification[];
   instanceCustomization?: SettingsFromAPI["settings"]["instanceCustomization"];
   stripe?: SettingsFromAPI["settings"]["stripe"];
   paypal?: SettingsFromAPI["settings"]["paypal"];
@@ -106,6 +107,9 @@ const paypalToForm = (
   };
 };
 
+const policyNotificationsToForm = (settings: Partial<SettingsFromAPI>) =>
+  settings.settings?.policyNotifications ?? [];
+
 export const settingsToForm = (
   settings: Partial<SettingsFromAPI>,
   trustLevelNames: string[]
@@ -148,6 +152,7 @@ export const settingsToForm = (
   privacyPolicy: settings.privacyPolicy ?? "",
   cookiePolicy: settings.cookiePolicy ?? "",
   contentPolicy: settings.contentPolicy ?? "",
+  policyNotifications: policyNotificationsToForm(settings),
   defconLevel: settings.defconLevel ?? 0,
   trustLevelNames: trustLevelNames.map(
     (defaultName, level) =>
@@ -183,6 +188,7 @@ export const formToSettingsPayload = (
     cloudflareTurnstileSiteKey: data.cloudflareTurnstileSiteKey,
     featuredArtistIds,
     trustLevelNames: data.trustLevelNames,
+    policyNotifications: data.policyNotifications,
   },
   cdnUrl: data.cdnUrl,
   headingFontId: fontIdPayload(data, "headingFontId"),
