@@ -1,19 +1,14 @@
+import { useQuery } from "@tanstack/react-query";
 import Button from "components/common/Button";
 import Modal from "components/common/Modal";
 import TextArea from "components/common/TextArea";
-import { useUpdateAdminArtistMutation } from "queries/admin";
-import { useInstanceSettings } from "queries/instanceSettings";
+import {
+  queryAdminSettings,
+  useUpdateAdminArtistMutation,
+} from "queries/admin";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { useSnackbar } from "state/SnackbarContext";
-
-const prefillContentPolicy = (supportEmail?: string | null) =>
-  `Your artist account has been disabled due to a violation of our Content Policy regarding AI-generated content: ${window.location.origin}/pages/content-policy` +
-  "\n\nThis determination was made after reviewing the artwork and/or music associated with your account. " +
-  (supportEmail
-    ? `\n\nIf you believe this decision was made in error, you can contest it by emailing ${supportEmail} with evidence supporting your appeal.`
-    : "") +
-  "\n\nWe recognize that for many in our community lean on AI tools because they don't have specific skills. We suggest joining our community or tagging us on socials, and we'll boost your post to connect you with people who might want to help.";
 
 const DisableArtistModal: React.FC<{
   artistId: number;
@@ -23,7 +18,8 @@ const DisableArtistModal: React.FC<{
 }> = ({ artistId, artistName, open, onClose }) => {
   const { t } = useTranslation("translation", { keyPrefix: "admin" });
   const snackbar = useSnackbar();
-  const { supportEmail } = useInstanceSettings();
+  const { data: settings } = useQuery(queryAdminSettings());
+  const policyNotifications = settings?.settings?.policyNotifications ?? [];
   const [disableReason, setDisableReason] = React.useState("");
   const { mutateAsync: updateArtist, isPending } =
     useUpdateAdminArtistMutation();
@@ -74,14 +70,19 @@ const DisableArtistModal: React.FC<{
           rows={6}
         />
 
-        <div className="flex flex-col gap-2">
-          <Button
-            onClick={() => setDisableReason(prefillContentPolicy(supportEmail))}
-            type="button"
-          >
-            {t("prefillContentPolicy")}
-          </Button>
-        </div>
+        {policyNotifications.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {policyNotifications.map((notification, index) => (
+              <Button
+                key={index}
+                onClick={() => setDisableReason(notification.text)}
+                type="button"
+              >
+                {t("prefillPolicyNotification", { name: notification.name })}
+              </Button>
+            ))}
+          </div>
+        )}
 
         <div className="flex gap-2 justify-end">
           <Button onClick={onClose} type="button" disabled={isPending}>

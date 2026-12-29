@@ -5,6 +5,7 @@ import React from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import PolicyNotificationsField from "./PolicyNotificationsField";
 import contentPolicyTemplate from "./policyTemplates/contentPolicy.md?raw";
 import cookiePolicyTemplate from "./policyTemplates/cookiePolicy.md?raw";
 import privacyPolicyTemplate from "./policyTemplates/privacyPolicy.md?raw";
@@ -122,6 +123,7 @@ const PoliciesSection: React.FC = () => {
           </FormComponent>
         );
       })}
+      <PolicyNotificationsField />
     </SettingsSection>
   );
 };

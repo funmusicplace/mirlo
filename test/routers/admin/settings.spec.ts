@@ -879,6 +879,58 @@ describe("admin/settings", () => {
       });
     }
 
+    it("should trim policy notifications and keep them when a request leaves them out", async () => {
+      const { accessToken } = await createUser({
+        email: "admin@test.com",
+        isAdmin: true,
+      });
+      await createSiteSettings({ platformPercent: 7 });
+
+      const save = (settings: Record<string, unknown>) =>
+        requestApp
+          .post("admin/settings")
+          .set("Cookie", [`jwt=${accessToken}`])
+          .set("Accept", "application/json")
+          .send({ settings: { platformPercent: 7, ...settings } });
+
+      const response = await save({
+        policyNotifications: [
+          { name: "  AI violation ", text: " Your account was disabled.\n " },
+        ],
+      });
+      assert.equal(response.statusCode, 200);
+
+      await save({ defaultCurrency: "eur" });
+
+      const row = await prisma.settings.findFirst();
+      const stored = row?.settings as { policyNotifications?: unknown };
+      assert.deepEqual(stored.policyNotifications, [
+        { name: "AI violation", text: "Your account was disabled." },
+      ]);
+    });
+
+    for (const [label, policyNotifications] of [
+      ["is not a list", "AI violation"],
+      ["has a blank name", [{ name: " ", text: "Disabled." }]],
+      ["has no text", [{ name: "AI violation" }]],
+    ] as const) {
+      it(`should reject policy notifications that ${label}`, async () => {
+        const { accessToken } = await createUser({
+          email: "admin@test.com",
+          isAdmin: true,
+        });
+        await createSiteSettings({ platformPercent: 7 });
+
+        const response = await requestApp
+          .post("admin/settings")
+          .set("Cookie", [`jwt=${accessToken}`])
+          .set("Accept", "application/json")
+          .send({ settings: { platformPercent: 7, policyNotifications } });
+
+        assert.equal(response.statusCode, 400);
+      });
+    }
+
     it("should reject a custom splash setting that is not a boolean", async () => {
       const { accessToken } = await createUser({
         email: "admin@test.com",
