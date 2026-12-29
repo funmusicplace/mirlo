@@ -6,13 +6,17 @@ import {
 } from "components/Artist/ArtistButtons";
 import LoadingBlocks from "components/Artist/LoadingBlocks";
 import FormSection from "components/common/FormSection";
+import { SideNavLayout } from "components/common/SideNav";
 import AlbumForm from "components/ManageArtist/AlbumForm";
 import BackToArtistLink from "components/ManageArtist/BackToArtistLink";
 import ManageSectionWrapper from "components/ManageArtist/ManageSectionWrapper";
 import ManageTrackDefaults from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/ManageTrackDefaults";
 import MoveReleaseToArtist from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/MoveReleaseToArtist";
-import ReleaseMerch from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/ReleaseMerch";
 import RecommendedTrackGroups from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/RecommendedTrackGroups";
+import ReleaseMerch from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/ReleaseMerch";
+import ReleaseSectionNav, {
+  ReleaseSection,
+} from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/ReleaseSectionNav";
 import BulkTrackUpload from "components/ManageArtist/ManageTrackGroup/BulkTrackUpload";
 import ManageTrackTable from "components/ManageArtist/ManageTrackGroup/ManageTrackTable";
 import { ZipDropZone } from "components/ManageArtist/ManageTrackGroup/ZipDropZone";
@@ -129,67 +133,82 @@ const Index: React.FC<{}> = () => {
         <BackToArtistLink subPage="releases" />
         <h1 className="mt-4">{t(trackGroup ? "editAlbum" : "createAlbum")}</h1>
       </div>
-      {trackGroup.tracks.length === 0 && trackGroup && (
-        <FormSection>
-          <ZipDropZone
-            existingTracksCount={trackGroup?.tracks?.length ?? 0}
-            trackGroupId={trackGroup.id}
-            artistId={artist.id}
-            reload={refetch}
-          />
-        </FormSection>
-      )}
-      <AlbumForm
-        trackGroup={trackGroup}
-        artist={artist}
-        reload={() => refetch()}
-      />
-
-      <FormSection>
-        <h2>{t("uploadTracks")}</h2>
-        <ManageTrackDefaults trackGroup={trackGroup} reload={refetch} />
-        {trackGroup && trackGroup?.tracks?.length > 0 && (
-          <ManageTrackTable
-            tracks={trackGroup.tracks}
-            editable
-            trackGroupId={trackGroup.id}
-            owned
-            reload={refetch}
-          />
-        )}
-        {trackGroup && (
-          <BulkTrackUpload
-            trackgroup={trackGroup}
+      <SideNavLayout navWidth="12rem" className="mt-6">
+        <ReleaseSectionNav />
+        <div className="min-w-0">
+          {trackGroup.tracks.length === 0 && trackGroup && (
+            <FormSection>
+              <ZipDropZone
+                existingTracksCount={trackGroup?.tracks?.length ?? 0}
+                trackGroupId={trackGroup.id}
+                artistId={artist.id}
+                reload={refetch}
+              />
+            </FormSection>
+          )}
+          <AlbumForm
+            trackGroup={trackGroup}
+            artist={artist}
             reload={() => refetch()}
-            multiple
           />
-        )}
-      </FormSection>
-      <FormSection>
-        <h2>{t("downloadableContent")}</h2>
-        <DownloadableContent
-          reload={refetch}
-          item={trackGroup}
-          itemType="release"
-        />
-      </FormSection>
-      <FormSection>
-        <ReleaseMerch artist={artist} trackGroup={trackGroup} />
-      </FormSection>
-      <FormSection>
-        <RecommendedTrackGroups trackGroupId={trackGroup.id} />
-      </FormSection>
-      <MoveReleaseToArtist trackGroup={trackGroup} artist={artist} />
-      <ArtistButton
-        startIcon={<FaTrash />}
-        onClick={() => {
-          void handleDeleteTrackGroup();
-        }}
-        isLoading={isDeletingTrackGroup}
-        className={`mt-12 ${DANGER_BUTTON_CLASS}`}
-      >
-        {manageArtistT("delete")}
-      </ArtistButton>
+
+          <ReleaseSection section="tracks">
+            <FormSection>
+              <h2>{t("uploadTracks")}</h2>
+              <ManageTrackDefaults trackGroup={trackGroup} reload={refetch} />
+              {trackGroup && trackGroup?.tracks?.length > 0 && (
+                <ManageTrackTable
+                  tracks={trackGroup.tracks}
+                  editable
+                  trackGroupId={trackGroup.id}
+                  owned
+                  reload={refetch}
+                />
+              )}
+              {trackGroup && (
+                <BulkTrackUpload
+                  trackgroup={trackGroup}
+                  reload={() => refetch()}
+                  multiple
+                />
+              )}
+            </FormSection>
+          </ReleaseSection>
+          <ReleaseSection section="downloads">
+            <FormSection>
+              <h2>{t("downloadableContent")}</h2>
+              <DownloadableContent
+                reload={refetch}
+                item={trackGroup}
+                itemType="release"
+              />
+            </FormSection>
+          </ReleaseSection>
+          <ReleaseSection section="merch">
+            <FormSection>
+              <ReleaseMerch artist={artist} trackGroup={trackGroup} />
+            </FormSection>
+          </ReleaseSection>
+          <ReleaseSection section="recommended">
+            <FormSection>
+              <RecommendedTrackGroups trackGroupId={trackGroup.id} />
+            </FormSection>
+          </ReleaseSection>
+          <ReleaseSection section="other">
+            <MoveReleaseToArtist trackGroup={trackGroup} artist={artist} />
+            <ArtistButton
+              startIcon={<FaTrash />}
+              onClick={() => {
+                void handleDeleteTrackGroup();
+              }}
+              isLoading={isDeletingTrackGroup}
+              className={`mt-12 ${DANGER_BUTTON_CLASS}`}
+            >
+              {manageArtistT("delete")}
+            </ArtistButton>
+          </ReleaseSection>
+        </div>
+      </SideNavLayout>
     </ManageSectionWrapper>
   );
 };

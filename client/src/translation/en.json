@@ -1631,9 +1631,20 @@
     "coverCredit": "Artwork credit",
     "coverCreditHint": "Credit the artist or photographer who made the cover art. Shown under the cover on the release page.",
     "releaseMerch": "Merch",
-    "releaseMerchDescription": "Merch that comes with a download of this release.",
+    "releaseMerchHeading": "Merch that includes this release",
+    "releaseMerchDescription": "Buying any of these also gives a download of this release.",
     "untitledMerch": "Untitled merch",
-    "createReleaseMerch": "Create merch for this release"
+    "createReleaseMerch": "Create merch for this release",
+    "addExistingMerch": "Add existing merch",
+    "addExistingMerchHint": "A merch item can include one release. Picking one that includes another release switches it to this one.",
+    "typeMerchName": "Type merch name",
+    "merchIncludesOtherRelease": "(includes another release)",
+    "removeReleaseMerch": "Stop {{title}} including this release",
+    "releaseMerchUpdated": "Merch updated",
+    "sectionsNav": "Release settings sections",
+    "sectionPublishing": "Publishing",
+    "sectionFundraiser": "Fundraiser",
+    "sectionOtherActions": "Other actions"
   },
   "artistForm": {
     "allowDirectMessages": "Allow direct messages from listeners",

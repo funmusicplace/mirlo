@@ -89,6 +89,27 @@ export function useCreateMerchMutation() {
   });
 }
 
+async function updateMerch(opts: {
+  merchId: string;
+  merch: Partial<Merch>;
+}): Promise<{ result: Merch }> {
+  return api.put(`v1/manage/merch/${opts.merchId}`, opts.merch);
+}
+
+export function useUpdateMerchMutation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: updateMerch,
+    async onSuccess(_, { merchId }) {
+      await client.invalidateQueries({
+        predicate: (query) =>
+          queryKeyMatches(query, { merchId }) ||
+          queryKeyIncludes(query, QUERY_KEY_MERCH),
+      });
+    },
+  });
+}
+
 async function deleteMerch({ merchId }: { merchId: string }) {
   return api.del(`v1/manage/merch/${merchId}`);
 }

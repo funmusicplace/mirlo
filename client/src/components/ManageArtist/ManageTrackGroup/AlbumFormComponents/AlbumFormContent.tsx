@@ -21,6 +21,7 @@ import PreOrderSection from "./PreOrderSection";
 import Pricing from "./Pricing";
 import ReleaseArtistsField from "./ReleaseArtistsField";
 import ReleaseIdentifierFields from "./ReleaseIdentifierFields";
+import { ReleaseSection } from "./ReleaseSectionNav";
 import VisibilityRadio from "./VisibilityRadio";
 
 const COVER_IMAGE_ALT_MAX_LENGTH = 250;
@@ -61,157 +62,169 @@ const AlbumFormContent: React.FC<{
         reload={reload}
         onSaveSuccess={onSaveSuccess}
       />
-      <VisibilityRadio existingObject={existingObject} />
-      <PreOrderSection
-        existingObject={existingObject}
-        reload={reload}
-        hasReleaseDate={hasReleaseDate}
-      />
-      <FormSection>
-        <h2>{t("keyDetails")}</h2>
-        <div className="md:grid md:grid-cols-2 gap-x-8">
-          <FormComponent>
-            <RestoredLabel htmlFor="input-title" field="title">
-              {t("title")}
-            </RestoredLabel>
-            <InputEl id="input-title" {...register("title")} />
-            {isTempSlug && <small>{t("urlSlugHint")}</small>}
-          </FormComponent>
-          {!isTempSlug && (
-            <FormComponent>
-              <RestoredLabel htmlFor="input-slug" field="urlSlug">
-                {t("urlSlug")}
-              </RestoredLabel>
-              <InputEl id="input-slug" {...register("urlSlug")} />
-              {isTrackGroupPublished(existingObject) && (
-                <small>
-                  <span>
-                    {t("fullUrlIs", {
-                      currentUrlSlug: `${window.location.origin}/${existingObject.artist.urlSlug}/release/${urlSlug}`,
-                    })}
-                    .{" "}
-                  </span>
-                  <span className="bg-(--mi-background-color) text-(--mi-warning-color)">
-                    {t("urlSlugWarning")}
-                  </span>
-                </small>
-              )}
-            </FormComponent>
-          )}
-        </div>
-        <ReleaseArtistsField profileName={existingObject.artist.name} />
-        <div className="md:grid md:grid-cols-2 gap-x-8">
-          <FormComponent>
-            <RestoredLabel htmlFor="input-release-date" field="releaseDate">
-              {t("releaseDate")}
-            </RestoredLabel>
-            <InputEl
-              aria-describedby="hint-release-date"
-              id="input-release-date"
-              type="date"
-              {...register("releaseDate")}
-            />
-            <small id="hint-release-date">
-              {existingObject.scheduleEndOnReleaseDate ? (
-                <Trans
-                  i18nKey="manageAlbum.releaseDateScheduledHint"
-                  components={{ strong: <strong /> }}
-                />
-              ) : (
-                t("releaseDateInfoText")
-              )}
-            </small>
-          </FormComponent>
-          <ManageTags tags={existingObject.tags} />
-        </div>
-      </FormSection>
-      <FormSection>
-        <h2>{t("artwork")}</h2>
-        <FormComponent
-          style={{
-            flexDirection: "column",
-            marginRight: "1rem",
-            display: "flex",
-            alignItems: "flex-start",
-          }}
-        >
-          <UploadArtistImage
-            imageTypeDescription={t("anAlbumCover")}
-            existing={existingObject}
-            imageType="cover"
-            height="400"
-            width="400"
-            maxDimensions="1500x1500"
-            maxSize="15mb"
-            isLoading={isCoverImageProcessing}
-          />
-          <div className="flex flex-col gap-1.5 max-w-prose">
-            <div className="flex items-baseline justify-between gap-2">
-              <RestoredLabel
-                htmlFor="input-cover-image-alt"
-                field="coverImageAlt"
-              >
-                {t("coverImageAlt")}
-              </RestoredLabel>
-              <span
-                id="counter-cover-image-alt"
-                aria-live="polite"
-                className="text-sm tabular-nums"
-              >
-                {t("coverImageAltCharacterCount", {
-                  count: coverImageAltLength,
-                  max: COVER_IMAGE_ALT_MAX_LENGTH,
-                })}
-              </span>
-            </div>
-            <TextArea
-              id="input-cover-image-alt"
-              rows={coverImageAltRows}
-              maxLength={COVER_IMAGE_ALT_MAX_LENGTH}
-              aria-describedby="hint-cover-image-alt counter-cover-image-alt"
-              {...register("coverImageAlt", {
-                maxLength: COVER_IMAGE_ALT_MAX_LENGTH,
-              })}
-            />
-            <small id="hint-cover-image-alt">{t("coverImageAltHint")}</small>
-          </div>
-          <div className="flex flex-col gap-1.5 max-w-prose mt-6 w-full">
-            <RestoredLabel htmlFor="input-cover-credit" field="coverCredit">
-              {t("coverCredit")}
-            </RestoredLabel>
-            <InputEl
-              id="input-cover-credit"
-              aria-describedby="hint-cover-credit"
-              {...register("coverCredit")}
-            />
-            <small id="hint-cover-credit">{t("coverCreditHint")}</small>
-          </div>
-        </FormComponent>
-      </FormSection>
-      <Pricing reload={reload} existingObject={existingObject} />
-      <FormSection>
-        <h2>{t("aboutTheAlbum")}</h2>
-        <FormComponent>
-          <RestoredLabel htmlFor="input-about" field="about">
-            {t("about")}
-          </RestoredLabel>
-          <TextArea id="input-about" rows={5} {...register("about")} />
-        </FormComponent>
-        <FormComponent>
-          <RestoredLabel htmlFor="input-credits" field="credits">
-            {t("credits")}
-          </RestoredLabel>
-          <TextArea id="input-credits" rows={5} {...register("credits")} />
-        </FormComponent>
-        <ReleaseIdentifierFields />
-      </FormSection>
-      <FormSection>
-        <FundraisingGoal
-          artistId={existingObject.artistId ?? existingObject.artist.id}
-          trackGroupId={existingObject.id}
-          fundraiser={existingObject.fundraiser}
+      <ReleaseSection section="publishing">
+        <VisibilityRadio existingObject={existingObject} />
+        <PreOrderSection
+          existingObject={existingObject}
+          reload={reload}
+          hasReleaseDate={hasReleaseDate}
         />
-      </FormSection>
+      </ReleaseSection>
+      <ReleaseSection section="details">
+        <FormSection>
+          <h2>{t("keyDetails")}</h2>
+          <div className="md:grid md:grid-cols-2 gap-x-8">
+            <FormComponent>
+              <RestoredLabel htmlFor="input-title" field="title">
+                {t("title")}
+              </RestoredLabel>
+              <InputEl id="input-title" {...register("title")} />
+              {isTempSlug && <small>{t("urlSlugHint")}</small>}
+            </FormComponent>
+            {!isTempSlug && (
+              <FormComponent>
+                <RestoredLabel htmlFor="input-slug" field="urlSlug">
+                  {t("urlSlug")}
+                </RestoredLabel>
+                <InputEl id="input-slug" {...register("urlSlug")} />
+                {isTrackGroupPublished(existingObject) && (
+                  <small>
+                    <span>
+                      {t("fullUrlIs", {
+                        currentUrlSlug: `${window.location.origin}/${existingObject.artist.urlSlug}/release/${urlSlug}`,
+                      })}
+                      .{" "}
+                    </span>
+                    <span className="bg-(--mi-background-color) text-(--mi-warning-color)">
+                      {t("urlSlugWarning")}
+                    </span>
+                  </small>
+                )}
+              </FormComponent>
+            )}
+          </div>
+          <ReleaseArtistsField profileName={existingObject.artist.name} />
+          <div className="md:grid md:grid-cols-2 gap-x-8">
+            <FormComponent>
+              <RestoredLabel htmlFor="input-release-date" field="releaseDate">
+                {t("releaseDate")}
+              </RestoredLabel>
+              <InputEl
+                aria-describedby="hint-release-date"
+                id="input-release-date"
+                type="date"
+                {...register("releaseDate")}
+              />
+              <small id="hint-release-date">
+                {existingObject.scheduleEndOnReleaseDate ? (
+                  <Trans
+                    i18nKey="manageAlbum.releaseDateScheduledHint"
+                    components={{ strong: <strong /> }}
+                  />
+                ) : (
+                  t("releaseDateInfoText")
+                )}
+              </small>
+            </FormComponent>
+            <ManageTags tags={existingObject.tags} />
+          </div>
+        </FormSection>
+      </ReleaseSection>
+      <ReleaseSection section="artwork">
+        <FormSection>
+          <h2>{t("artwork")}</h2>
+          <FormComponent
+            style={{
+              flexDirection: "column",
+              marginRight: "1rem",
+              display: "flex",
+              alignItems: "flex-start",
+            }}
+          >
+            <UploadArtistImage
+              imageTypeDescription={t("anAlbumCover")}
+              existing={existingObject}
+              imageType="cover"
+              height="400"
+              width="400"
+              maxDimensions="1500x1500"
+              maxSize="15mb"
+              isLoading={isCoverImageProcessing}
+            />
+            <div className="flex flex-col gap-1.5 max-w-prose">
+              <div className="flex items-baseline justify-between gap-2">
+                <RestoredLabel
+                  htmlFor="input-cover-image-alt"
+                  field="coverImageAlt"
+                >
+                  {t("coverImageAlt")}
+                </RestoredLabel>
+                <span
+                  id="counter-cover-image-alt"
+                  aria-live="polite"
+                  className="text-sm tabular-nums"
+                >
+                  {t("coverImageAltCharacterCount", {
+                    count: coverImageAltLength,
+                    max: COVER_IMAGE_ALT_MAX_LENGTH,
+                  })}
+                </span>
+              </div>
+              <TextArea
+                id="input-cover-image-alt"
+                rows={coverImageAltRows}
+                maxLength={COVER_IMAGE_ALT_MAX_LENGTH}
+                aria-describedby="hint-cover-image-alt counter-cover-image-alt"
+                {...register("coverImageAlt", {
+                  maxLength: COVER_IMAGE_ALT_MAX_LENGTH,
+                })}
+              />
+              <small id="hint-cover-image-alt">{t("coverImageAltHint")}</small>
+            </div>
+            <div className="flex flex-col gap-1.5 max-w-prose mt-6 w-full">
+              <RestoredLabel htmlFor="input-cover-credit" field="coverCredit">
+                {t("coverCredit")}
+              </RestoredLabel>
+              <InputEl
+                id="input-cover-credit"
+                aria-describedby="hint-cover-credit"
+                {...register("coverCredit")}
+              />
+              <small id="hint-cover-credit">{t("coverCreditHint")}</small>
+            </div>
+          </FormComponent>
+        </FormSection>
+      </ReleaseSection>
+      <ReleaseSection section="pricing">
+        <Pricing reload={reload} existingObject={existingObject} />
+      </ReleaseSection>
+      <ReleaseSection section="about">
+        <FormSection>
+          <h2>{t("aboutTheAlbum")}</h2>
+          <FormComponent>
+            <RestoredLabel htmlFor="input-about" field="about">
+              {t("about")}
+            </RestoredLabel>
+            <TextArea id="input-about" rows={5} {...register("about")} />
+          </FormComponent>
+          <FormComponent>
+            <RestoredLabel htmlFor="input-credits" field="credits">
+              {t("credits")}
+            </RestoredLabel>
+            <TextArea id="input-credits" rows={5} {...register("credits")} />
+          </FormComponent>
+          <ReleaseIdentifierFields />
+        </FormSection>
+      </ReleaseSection>
+      <ReleaseSection section="fundraiser">
+        <FormSection>
+          <FundraisingGoal
+            artistId={existingObject.artistId ?? existingObject.artist.id}
+            trackGroupId={existingObject.id}
+            fundraiser={existingObject.fundraiser}
+          />
+        </FormSection>
+      </ReleaseSection>
     </>
   );
 };

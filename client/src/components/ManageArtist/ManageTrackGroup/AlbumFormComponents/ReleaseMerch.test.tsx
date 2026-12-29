@@ -12,9 +12,14 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+vi.mock("state/SnackbarContext", () => ({
+  useSnackbar: () => vi.fn(),
+}));
+
 vi.mock("queries/fetch/fetchWrapper", () => ({
   get: vi.fn(),
   post: vi.fn(),
+  put: vi.fn(),
 }));
 
 const ARTIST = { id: 7, userId: 1 };
@@ -72,5 +77,31 @@ describe("ReleaseMerch", () => {
       })
     );
     expect(await screen.findByText("editing merch")).toBeInTheDocument();
+  });
+
+  test("attaches existing merch picked from the search", async () => {
+    vi.mocked(fetchWrapper.put).mockResolvedValue({ result: {} });
+    renderSection();
+    await screen.findByRole("link", { name: "Tote" });
+    await userEvent.type(screen.getByLabelText("addExistingMerch"), "Mu");
+    expect(
+      await screen.findByText("merchIncludesOtherRelease")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Shirt/ })).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: /Mug/ }));
+    expect(fetchWrapper.put).toHaveBeenCalledWith("v1/manage/merch/b", {
+      includePurchaseTrackGroupId: 3,
+    });
+  });
+
+  test("detaches linked merch", async () => {
+    vi.mocked(fetchWrapper.put).mockResolvedValue({ result: {} });
+    renderSection();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "removeReleaseMerch" })
+    );
+    expect(fetchWrapper.put).toHaveBeenCalledWith("v1/manage/merch/a", {
+      includePurchaseTrackGroupId: null,
+    });
   });
 });
