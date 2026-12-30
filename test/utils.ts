@@ -233,6 +233,7 @@ export const createTier = async (
       interval: data?.interval,
       urlSlug: data?.urlSlug,
       hiddenAt: data?.hiddenAt,
+      maxSubscribers: data?.maxSubscribers,
     },
   });
   return tier;

@@ -395,6 +395,15 @@ const apiDoc = {
             "discount percentage applied for subscribers on merch purchases",
           type: "number",
         },
+        maxSubscribers: {
+          description:
+            "how many people can subscribe to the tier at once, or null for no limit",
+          type: ["number", "null"],
+        },
+        isSoldOut: {
+          description: "whether the tier has reached maxSubscribers",
+          type: "boolean",
+        },
         hiddenAt: {
           description:
             "when the tier was hidden from the artist's profile, or null if it is listed",
@@ -429,6 +438,11 @@ const apiDoc = {
             "discount percentage applied for subscribers on merch purchases",
           type: "number",
         },
+        maxSubscribers: {
+          description:
+            "how many people can subscribe to the tier at once, or null for no limit",
+          type: ["number", "null"],
+        },
         isHidden: {
           description:
             "hide the tier from the artist's profile; it stays reachable by direct link",
@@ -460,6 +474,11 @@ const apiDoc = {
           description:
             "discount percentage applied for subscribers on merch purchases",
           type: "number",
+        },
+        maxSubscribers: {
+          description:
+            "how many people can subscribe to the tier at once, or null for no limit",
+          type: ["number", "null"],
         },
         isHidden: {
           description:

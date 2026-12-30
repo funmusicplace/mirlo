@@ -638,6 +638,8 @@ interface ArtistSubscriptionTier {
   description: string;
   interval: "MONTH" | "YEAR";
   collectAddress?: boolean;
+  maxSubscribers?: number | null;
+  isSoldOut?: boolean;
   isDefaultTier: boolean;
   platformPercent: number;
   digitalDiscountPercent?: number;

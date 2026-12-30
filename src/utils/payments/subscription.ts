@@ -17,6 +17,7 @@ import { calculatePlatformPercent } from "../processingPayments";
 import { getDefaultCurrency } from "../settings";
 import { sendMerchRewardEmails } from "../subscription";
 import {
+  assertTierHasRoom,
   grantSubscriptionTierMerch,
   registerSubscription,
   retireOtherTierSubscriptions,
@@ -116,7 +117,7 @@ export const initiateSubscription = async ({
   userEmail: string;
   userId?: string;
 }): Promise<{ setupIntentId: string; stripeAccountId: string }> => {
-  const { resolvedAmount } = await resolveTierAndAmount(
+  const { tier, resolvedAmount } = await resolveTierAndAmount(
     profileId,
     tierId,
     amount
@@ -132,6 +133,10 @@ export const initiateSubscription = async ({
   if (!userId) {
     await refuseGuestWithPaidSubscription(profileId, userEmail);
   }
+  await assertTierHasRoom(tier, {
+    userId: userId ? Number(userId) : undefined,
+    userEmail,
+  });
 
   const { processor, accountId, currency } = await resolveProfilePaymentContext(
     profileId,
@@ -206,6 +211,7 @@ export const initiateOnlineSubscription = async ({
   if (!userId && userEmail) {
     await refuseGuestWithPaidSubscription(profileId, userEmail);
   }
+  await assertTierHasRoom(tier, { userId, userEmail });
 
   const isTierSwitch =
     !!existingSubscription &&
@@ -276,6 +282,7 @@ export const switchSubscriptionTier = async (
       description: "Already subscribed to this tier",
     });
   }
+  await assertTierHasRoom(tier, { userId: subscription.userId });
   if (!subscription.stripeSubscriptionKey) {
     throw new AppError({
       httpCode: 400,

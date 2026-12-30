@@ -16,12 +16,12 @@ import { useSnackbar } from "state/SnackbarContext";
 import { getArtistAllTiersUrl } from "utils/artist";
 
 import { ArtistButton, ArtistButtonLink } from "./ArtistButtons";
-import ArtistVariableSupport from "./ArtistVariableSupport";
 import ChangePaymentMethodButton from "./ChangePaymentMethodButton";
 import SubscriptionCancelledNotice, {
   isSubscriptionCancelled,
 } from "./SubscriptionCancelledNotice";
 import SwitchTierModal from "./SwitchTierModal";
+import { TierSupportButton, TierSwitchButton } from "./TierJoinButtons";
 
 export const getUserSubscriptionToTier = (
   user: LoggedInUser | null | undefined,
@@ -110,7 +110,7 @@ const SubscriptionTierActions: React.FC<{
       {((!isSubscribedToTier && !isSubscribedToArtist) ||
         isCancelled ||
         isFreeOnTier) && (
-        <ArtistVariableSupport tier={subscriptionTier} button={supportButton} />
+        <TierSupportButton tier={subscriptionTier} button={supportButton} />
       )}
       {(isSubscribedToTier || isSubscribedToArtist) && (
         <div
@@ -120,12 +120,11 @@ const SubscriptionTierActions: React.FC<{
           }
         >
           {user && isSubscribedToArtist && !isSubscribedToTier && (
-            <ArtistButton
+            <TierSwitchButton
+              tier={subscriptionTier}
               onClick={() => setIsConfirmingSwitch(true)}
               isLoading={isCheckingForSubscription}
-            >
-              {t("chooseThisSubscription")}
-            </ArtistButton>
+            />
           )}
           {user && isSubscribedToTier && !isCancelled && (
             <ArtistButton

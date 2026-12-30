@@ -625,6 +625,7 @@ model ProfileSubscriptionTier {
   merchDiscountPercent   Int?                      @default(0)
   autoPurchaseAlbums     Boolean                   @default(false)
   collectAddress         Boolean?                  @default(false)
+  maxSubscribers         Int?
   urlSlug                String?
   order                  Int?
   images                 SubscriptionTierImage[]

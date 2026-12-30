@@ -914,7 +914,8 @@
     "payMore": "Pay more",
     "platformPercent": "{{ artistName }} has chosen that they will get {{ percent }}% ({{ money }}) of this purchase. The platform will receive {{ mirloCut }}. Their payment processor will take a cut of {{ paymentProcessorCut }}.",
     "helpTooltip": "Platform percentage breakdown",
-    "isSubscribed": "Subscribed"
+    "isSubscribed": "Subscribed",
+    "tierSoldOut": "Sold out"
   },
   "checkoutError": {
     "title": "Checkout not completed",
@@ -1881,7 +1882,10 @@
     "thankYouMessages": "Thank you messages",
     "thankYouMessagesDescription": "Add a personalized note that will appear in the emails supporters receive after they subscribe or purchase.",
     "supportEmailLabel": "Subscription thank you message",
-    "purchaseEmailLabel": "Purchase thank you message"
+    "purchaseEmailLabel": "Purchase thank you message",
+    "maxSubscribers": "Limit the number of subscribers",
+    "maxSubscribersHint": "Leave empty for no limit. Once this many people are subscribed, nobody else can join this tier until someone leaves.",
+    "maxSubscribersError": "The limit must be a whole number above 0"
   },
   "footer": {
     "language": "Language",
