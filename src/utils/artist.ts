@@ -33,7 +33,10 @@ import reservedProfileSlugs from "./reservedProfileSlugs";
 import { getSiteSettings } from "./settings";
 import { storedImagePrefix } from "./storage";
 import stripe from "./stripe";
-import { subscriptionTierOrderBy } from "./subscriptionTier";
+import {
+  activeTierSubscriptionWhere,
+  subscriptionTierOrderBy,
+} from "./subscriptionTier";
 import {
   deleteTrackGroup,
   subscriptionTierReleasesCount,
@@ -689,6 +692,11 @@ export const subscriptionTierInclude = ({
   loggedInUserId?: number;
 }) =>
   ({
+    _count: {
+      select: {
+        userSubscriptions: { where: activeTierSubscriptionWhere },
+      },
+    },
     images: {
       where: {
         image: {

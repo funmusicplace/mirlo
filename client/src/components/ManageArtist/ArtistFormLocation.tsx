@@ -119,9 +119,9 @@ const ArtistFormLocation: React.FC<ArtistLocationProps> = ({
       <div className="flex items-center gap-2 min-w-0">
         <div
           className={css`
-            display: ${artist.location || currentTags.length > 0
-              ? "flex"
-              : "none"};
+            display: ${
+              artist.location || currentTags.length > 0 ? "flex" : "none"
+            };
             flex-direction: row;
             align-items: baseline;
             min-width: 0;

@@ -16,6 +16,7 @@ import { normalizeDiscountPercent } from "../../../../../../utils/purchasing";
 import {
   activeTierSubscriptionWhere,
   generateUniqueTierSlug,
+  parseMaxSubscribers,
   subscriptionTierOrderBy,
 } from "../../../../../../utils/subscriptionTier";
 
@@ -130,6 +131,7 @@ export default function () {
           minAmount,
           collectAddress,
           maxAmount,
+          maxSubscribers: parseMaxSubscribers(req.body.maxSubscribers),
           interval,
           autoPurchaseAlbums,
           platformPercent: await getPlatformFeeForProfile(artistId),
@@ -159,10 +161,7 @@ export default function () {
         result: serializeProfileSubscriptionTier(subscription),
       });
     } catch (e) {
-      res.status(500).json({
-        error:
-          "Something went wrong while trying to create a artistSubscriptionTier",
-      });
+      next(e);
     }
   }
 

@@ -7,6 +7,7 @@ import {
   serializeTrackGroupArtists,
 } from "../utils/releaseArtists";
 import { getCachedDefaultCurrency } from "../utils/settings";
+import { isTierSoldOut } from "../utils/subscriptionTier";
 import { isTrackPlayableNested } from "../utils/trackPlayability";
 
 import { isSubscriberExclusive } from "./trackGroup";
@@ -24,8 +25,10 @@ export const serializeProfileSubscriptionTier = <T extends object>(
     profile: _profile,
     images,
     releases,
+    _count: tierCount,
     ...rest
   } = tier as T & {
+    _count?: { userSubscriptions?: number };
     profileId?: number;
     profile?: object | null;
     images?: { image: Image }[];
@@ -49,8 +52,15 @@ export const serializeProfileSubscriptionTier = <T extends object>(
     }[];
   };
 
+  const { maxSubscribers } = tier as { maxSubscribers?: number | null };
+  const activeSubscribers = tierCount?.userSubscriptions;
+
   return {
     ...rest,
+    ...(maxSubscribers !== undefined &&
+      activeSubscribers !== undefined && {
+        isSoldOut: isTierSoldOut({ maxSubscribers }, activeSubscribers),
+      }),
     artistId: profileId,
     images: images?.map((img) => ({
       ...img,

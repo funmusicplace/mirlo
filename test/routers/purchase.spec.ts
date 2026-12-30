@@ -173,6 +173,73 @@ describe("purchase", () => {
       );
     });
 
+    it("should refuse a subscription to a tier that is sold out", async () => {
+      const { user: artistUser } = await createUser({
+        email: "artist@test.com",
+        stripeAccountId: "acct_sub_sold_out",
+      });
+      const { user: existing } = await createUser({
+        email: "existing@test.com",
+      });
+      const { accessToken } = await createUser({ email: "buyer@test.com" });
+      const profile = await createProfile(artistUser.id);
+      const tier = await createTier(profile.id, {
+        minAmount: 500,
+        maxSubscribers: 1,
+      });
+      await prisma.profileUserSubscription.create({
+        data: {
+          userId: existing.id,
+          profileSubscriptionTierId: tier.id,
+          amount: 500,
+        },
+      });
+
+      const response = await postPurchase(
+        {
+          artistId: profile.id,
+          items: [{ type: "subscription", tierId: tier.id }],
+        },
+        accessToken
+      );
+
+      assert.equal(response.statusCode, 409);
+    });
+
+    it("should let a subscriber who leaves free up a sold-out tier", async () => {
+      const { user: artistUser } = await createUser({
+        email: "artist@test.com",
+        stripeAccountId: "acct_sub_freed",
+      });
+      const { user: existing } = await createUser({
+        email: "existing@test.com",
+      });
+      const { accessToken } = await createUser({ email: "buyer@test.com" });
+      const profile = await createProfile(artistUser.id);
+      const tier = await createTier(profile.id, {
+        minAmount: 500,
+        maxSubscribers: 1,
+      });
+      await prisma.profileUserSubscription.create({
+        data: {
+          userId: existing.id,
+          profileSubscriptionTierId: tier.id,
+          amount: 500,
+          deletedAt: new Date(),
+        },
+      });
+
+      const response = await postPurchase(
+        {
+          artistId: profile.id,
+          items: [{ type: "subscription", tierId: tier.id }],
+        },
+        accessToken
+      );
+
+      assert.equal(response.statusCode, 200);
+    });
+
     it("should return a hosted redirectUrl (not a raw clientSecret) for a first-time online subscription when hosted is true", async () => {
       const { user: artistUser } = await createUser({
         email: "artist@test.com",

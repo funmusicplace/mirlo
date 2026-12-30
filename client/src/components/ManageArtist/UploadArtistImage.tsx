@@ -34,8 +34,8 @@ const getExistingImage = (
   imageType: ImageType
 ) => {
   let image:
-    | { sizes?: { [key: number]: string }; updatedAt?: string }
-    | undefined = undefined;
+    { sizes?: { [key: number]: string }; updatedAt?: string } | undefined =
+    undefined;
   if (isTrackgroup(existing)) {
     image = existing["cover"];
   } else if (imageType === "avatar") {

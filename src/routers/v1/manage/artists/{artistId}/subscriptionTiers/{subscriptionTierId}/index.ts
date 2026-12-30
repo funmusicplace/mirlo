@@ -16,6 +16,7 @@ import { getSiteSettings } from "../../../../../../../utils/settings";
 import {
   activeTierSubscriptionWhere,
   generateUniqueTierSlug,
+  parseMaxSubscribers,
 } from "../../../../../../../utils/subscriptionTier";
 
 const assertTierHasNoMerch = async (tierId: number) => {
@@ -161,6 +162,7 @@ export default function () {
           allowVariable: req.body.allowVariable,
           interval: req.body.interval ?? "MONTH",
           collectAddress: req.body.collectAddress,
+          maxSubscribers: parseMaxSubscribers(req.body.maxSubscribers),
           platformPercent:
             Number(req.body.platformPercent) ??
             artist?.defaultPlatformFee ??

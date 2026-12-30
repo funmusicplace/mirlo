@@ -3,6 +3,7 @@ import { Prisma } from "@mirlo/prisma/client";
 
 import logger from "../logger";
 
+import { AppError } from "./error";
 import { generateUniqueSlug } from "./generateSlug";
 import { removeOwnedFromWishlist } from "./wishlistOwned";
 
@@ -11,6 +12,72 @@ export const subscriptionTierOrderBy: Prisma.ProfileSubscriptionTierOrderByWithR
 
 export const activeTierSubscriptionWhere: Prisma.ProfileUserSubscriptionWhereInput =
   { deletedAt: null, user: { deletedAt: null } };
+
+export const parseMaxSubscribers = (value: unknown) => {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null || value === "") {
+    return null;
+  }
+  const parsed = Number(value);
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    throw new AppError({
+      httpCode: 400,
+      description: "The subscriber limit must be a whole number above 0",
+    });
+  }
+  return parsed;
+};
+
+export const isTierSoldOut = (
+  tier: { maxSubscribers: number | null },
+  activeSubscriberCount: number
+) =>
+  tier.maxSubscribers !== null && activeSubscriberCount >= tier.maxSubscribers;
+
+const excludeBuyer = ({
+  userId,
+  userEmail,
+}: {
+  userId?: number;
+  userEmail?: string;
+}): Prisma.ProfileUserSubscriptionWhereInput => {
+  if (userId) {
+    return { userId: { not: userId } };
+  }
+  if (userEmail) {
+    return {
+      user: {
+        deletedAt: null,
+        NOT: { email: { equals: userEmail, mode: "insensitive" } },
+      },
+    };
+  }
+  return {};
+};
+
+export const assertTierHasRoom = async (
+  tier: { id: number; maxSubscribers: number | null },
+  buyer: { userId?: number; userEmail?: string }
+) => {
+  if (tier.maxSubscribers === null) {
+    return;
+  }
+  const others = await prisma.profileUserSubscription.count({
+    where: {
+      ...activeTierSubscriptionWhere,
+      profileSubscriptionTierId: tier.id,
+      ...excludeBuyer(buyer),
+    },
+  });
+  if (isTierSoldOut(tier, others)) {
+    throw new AppError({
+      httpCode: 409,
+      description: "This subscription tier is sold out",
+    });
+  }
+};
 
 export const generateUniqueTierSlug = (
   profileId: number,

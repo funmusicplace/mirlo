@@ -27,8 +27,7 @@ vi.mock("components/common/Modal", () => ({
 
 const csvReader = vi.hoisted(() => ({
   onUploadAccepted: undefined as
-    | ((results: { data: string[][] }) => void)
-    | undefined,
+    ((results: { data: string[][] }) => void) | undefined,
 }));
 
 vi.mock("react-papaparse", () => ({

@@ -170,3 +170,60 @@ export const Subscribed: Story = {
 export const NotSubscribed: Story = {
   parameters: { msw: { handlers: { auth: authAs(FAN) } } },
 };
+
+/** A full tier: someone not on it can't subscribe */
+export const SoldOut: Story = {
+  args: {
+    subscriptionTier: {
+      ...LIGHTHOUSE_TIER,
+      maxSubscribers: 20,
+      isSoldOut: true,
+    },
+  },
+  parameters: { msw: { handlers: { auth: authAs(FAN) } } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      await within(canvasElement).findByRole("button", { name: "Sold out" })
+    ).toBeDisabled();
+  },
+};
+
+/** A full tier seen by a subscriber on another tier: no switch */
+export const SoldOutForSwitch: Story = {
+  args: {
+    subscriptionTier: {
+      ...LIGHTHOUSE_TIER,
+      maxSubscribers: 20,
+      isSoldOut: true,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("button", { name: "Sold out" })
+    ).toBeDisabled();
+    await expect(
+      canvas.queryByRole("button", { name: "Choose this subscription" })
+    ).not.toBeInTheDocument();
+  },
+};
+
+/** A full tier seen by one of its subscribers: their usual controls */
+export const SoldOutButSubscribed: Story = {
+  args: {
+    subscriptionTier: {
+      ...TIDE_POOL_TIER,
+      maxSubscribers: 20,
+      isSoldOut: true,
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      await canvas.findByRole("button", { name: "Change payment method" })
+    ).toBeInTheDocument();
+    await expect(
+      canvas.queryByRole("button", { name: "Sold out" })
+    ).not.toBeInTheDocument();
+  },
+};

@@ -19,6 +19,7 @@ import TextArea from "../common/TextArea";
 
 import ManageSubscriptionTierMerch from "./ManageSubscriptionTierMerch";
 import ManageSubscriptionTierReleases from "./ManageSubscriptionTierReleases";
+import MaxSubscribersField, { toMaxSubscribers } from "./MaxSubscribersField";
 import PaymentSlider from "./ManageTrackGroup/AlbumFormComponents/PaymentSlider";
 import UploadGeneralImage from "./UploadGeneralImage";
 
@@ -27,6 +28,7 @@ const generateDefaultValues = (existing?: ArtistSubscriptionTier) => {
     ...existing,
     imageId: existing?.images?.[0]?.image?.id,
     isHidden: !!existing?.hiddenAt,
+    maxSubscribers: `${existing?.maxSubscribers ?? ""}`,
     minAmount: `${
       existing?.minAmount !== undefined ? existing.minAmount / 100 : ""
     }`,
@@ -38,6 +40,7 @@ type FormData = {
   name: string;
   description: string;
   minAmount: string;
+  maxSubscribers: string;
   digitalDiscountPercent?: number;
   merchDiscountPercent?: number;
   allowVariable: boolean;
@@ -99,6 +102,7 @@ const SubscriptionForm: React.FC<{
               "isHidden",
             ]),
             minAmount: data.minAmount ? +data.minAmount * 100 : undefined,
+            maxSubscribers: toMaxSubscribers(data.maxSubscribers),
             digitalDiscountPercent:
               data.digitalDiscountPercent !== undefined
                 ? Number(data.digitalDiscountPercent)
@@ -238,6 +242,7 @@ const SubscriptionForm: React.FC<{
               <option value="YEAR">{t("yearly")}</option>
             </SelectEl>
           </FormComponent>
+          <MaxSubscribersField />
         </FormSection>
 
         <FormSection>
