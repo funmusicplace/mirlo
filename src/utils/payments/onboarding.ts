@@ -20,20 +20,30 @@ export const assertOwnAccount = (req: Request) => {
   return req.user;
 };
 
+const unknownProcessor = () =>
+  new AppError({
+    httpCode: HttpCode.NOT_FOUND,
+    description: "Unknown payment processor",
+  });
+
+export const knownProcessor = (param: string | undefined) => {
+  const name = processorFromParam(param);
+  if (!name) {
+    throw unknownProcessor();
+  }
+  return name;
+};
+
 export const connectableProcessor = async (
   param: string | undefined,
   user: Express.User
 ) => {
-  const name = processorFromParam(param);
+  const name = knownProcessor(param);
   if (
-    !name ||
-    (name === PaymentProcessorName.PAYPAL &&
-      !canUsePayPal(await getSiteSettings(), user))
+    name === PaymentProcessorName.PAYPAL &&
+    !canUsePayPal(await getSiteSettings(), user)
   ) {
-    throw new AppError({
-      httpCode: HttpCode.NOT_FOUND,
-      description: "Unknown payment processor",
-    });
+    throw unknownProcessor();
   }
   return getPaymentProcessor(name);
 };

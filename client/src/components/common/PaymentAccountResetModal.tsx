@@ -15,20 +15,21 @@ import Button from "./Button";
 // Two-step 2FA flow per maintainer feedback on PR #2107:
 //   1. Send a 6-digit code to the user's email (POST /resetCode)
 //   2. User enters code + password to confirm (POST /reset)
-const labels = {
-  stripe: {
-    button: "resetStripeAccount",
-    description: "resetStripeAccountDescription",
-    confirm: "resetStripeAccountConfirm",
-    done: "stripeAccountReset",
-  },
-  paypal: {
-    button: "disconnectPayPal",
-    description: "disconnectPayPalDescription",
-    confirm: "disconnectPayPalConfirm",
-    done: "paypalDisconnected",
-  },
-} as const;
+const stripeLabels = {
+  button: "resetStripeAccount",
+  description: "resetStripeAccountDescription",
+  confirm: "resetStripeAccountConfirm",
+  done: "stripeAccountReset",
+};
+
+const paypalLabels = {
+  button: "disconnectPayPal",
+  description: "disconnectPayPalDescription",
+  confirm: "disconnectPayPalConfirm",
+  done: "paypalDisconnected",
+};
+
+const labels = { stripe: stripeLabels, paypal: paypalLabels };
 
 const PaymentAccountResetModal: React.FC<{
   userId: number;

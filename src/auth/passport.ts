@@ -93,6 +93,7 @@ passport.use(
             !(await isAdminSecondFactorRequired())),
         isLabelAccount: foundUser?.isLabelAccount,
         canCreateArtists: foundUser?.canCreateArtists,
+        featureFlags: foundUser.featureFlags,
         language: foundUser?.language,
       });
     }

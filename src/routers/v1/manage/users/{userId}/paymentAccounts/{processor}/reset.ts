@@ -8,7 +8,7 @@ import logger from "../../../../../../../logger";
 import { AppError, HttpCode } from "../../../../../../../utils/error";
 import {
   assertOwnAccount,
-  connectableProcessor,
+  knownProcessor,
 } from "../../../../../../../utils/payments/onboarding";
 import {
   findAccountId,
@@ -62,10 +62,7 @@ export default function () {
     };
     try {
       const loggedInUser = assertOwnAccount(req);
-      const { name: processor } = await connectableProcessor(
-        processorParam,
-        loggedInUser
-      );
+      const processor = knownProcessor(processorParam);
 
       if (!password || typeof password !== "string") {
         throw new AppError({

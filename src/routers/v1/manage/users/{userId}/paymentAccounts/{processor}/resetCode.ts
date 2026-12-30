@@ -9,7 +9,7 @@ import { sendMailQueue } from "../../../../../../../queues/send-mail-queue";
 import { AppError, HttpCode } from "../../../../../../../utils/error";
 import {
   assertOwnAccount,
-  connectableProcessor,
+  knownProcessor,
 } from "../../../../../../../utils/payments/onboarding";
 import {
   paymentAccountResetCode,
@@ -42,10 +42,7 @@ export default function () {
     const { processor: processorParam } = req.params as unknown as Params;
     try {
       const loggedInUser = assertOwnAccount(req);
-      const { name: processor } = await connectableProcessor(
-        processorParam,
-        loggedInUser
-      );
+      const processor = knownProcessor(processorParam);
 
       const user = await prisma.user.findUnique({
         where: { id: loggedInUser.id },

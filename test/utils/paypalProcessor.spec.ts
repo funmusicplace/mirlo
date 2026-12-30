@@ -63,11 +63,15 @@ describe("PayPalPaymentProcessor", () => {
 
   const call = (index: number) => {
     const [url, init] = fetchStub.getCall(index).args as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
     return {
       url,
       init,
-      headers: init.headers as Record<string, string>,
-      body: init.body ? JSON.parse(String(init.body)) : undefined,
+      headers,
+      body:
+        init.body && headers["Content-Type"] === "application/json"
+          ? JSON.parse(String(init.body))
+          : init.body,
     };
   };
 
