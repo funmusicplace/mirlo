@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { FaPlus, FaTag } from "react-icons/fa";
 import { MdOutlineDownloadForOffline } from "react-icons/md";
 import { useParams } from "react-router-dom";
+import { useAuthContext } from "state/AuthContext";
 
 const ReleasesSection: React.FC<{
   title: string;
@@ -26,6 +27,14 @@ const ReleasesSection: React.FC<{
   filter?: React.ReactNode;
 }> = ({ title, description, releases, showArtist, filter }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manageArtist" });
+  const { artistId } = useParams();
+  const { user } = useAuthContext();
+
+  const canEdit = (release: TrackGroup) =>
+    release.artist?.id === Number(artistId) ||
+    release.artist?.userId === user?.id ||
+    release.paymentToUserId === user?.id ||
+    !!user?.isAdmin;
 
   if (releases.length === 0 && !filter) return null;
   return (
@@ -45,6 +54,7 @@ const ReleasesSection: React.FC<{
             key={release.id}
             release={release}
             showArtist={showArtist}
+            readOnly={!canEdit(release)}
           />
         ))}
       </DashedList>

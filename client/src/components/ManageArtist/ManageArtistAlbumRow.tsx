@@ -21,7 +21,10 @@ import {
   VisibilityField,
 } from "./ReleaseInlineFields";
 
-const ReleaseFields: React.FC<{ release: TrackGroup }> = ({ release }) => {
+const ReleaseFields: React.FC<{ release: TrackGroup; readOnly?: boolean }> = ({
+  release,
+  readOnly,
+}) => {
   const { user } = useAuthContext();
   const { t } = useTranslation("translation", {
     keyPrefix: "artistAlbumsTable",
@@ -32,22 +35,22 @@ const ReleaseFields: React.FC<{ release: TrackGroup }> = ({ release }) => {
   return (
     <div className="flex flex-wrap gap-x-6 gap-y-2">
       <LabeledField label={t("publishedAt")}>
-        <PublishedAtField release={release} />
+        <PublishedAtField release={release} readOnly={readOnly} />
       </LabeledField>
       <LabeledField label={t("releaseDate")}>
-        <ReleaseDateField release={release} />
+        <ReleaseDateField release={release} readOnly={readOnly} />
       </LabeledField>
       <LabeledField label={t("tracks")}>
         <span className="px-1">{release.tracks.length}</span>
       </LabeledField>
       <LabeledField label={t("catalogNumber")}>
-        <CatalogNumberField release={release} />
+        <CatalogNumberField release={release} readOnly={readOnly} />
       </LabeledField>
       <LabeledField label={t("price")}>
-        <PriceField release={release} />
+        <PriceField release={release} readOnly={readOnly} />
       </LabeledField>
       <LabeledField label={t("visibility")}>
-        <VisibilityField release={release} />
+        <VisibilityField release={release} readOnly={readOnly} />
       </LabeledField>
       <LabeledField
         label={
@@ -95,7 +98,8 @@ const ReleaseActions: React.FC<{ release: TrackGroup }> = ({ release }) => {
 const ManageArtistAlbumRow: React.FC<{
   release: TrackGroup;
   showArtist?: boolean;
-}> = ({ release, showArtist }) => {
+  readOnly?: boolean;
+}> = ({ release, showArtist, readOnly }) => {
   const { t } = useTranslation("translation", {
     keyPrefix: "artistAlbumsTable",
   });
@@ -126,7 +130,7 @@ const ManageArtistAlbumRow: React.FC<{
               </span>
             )}
           </div>
-          <ReleaseFields release={release} />
+          <ReleaseFields release={release} readOnly={readOnly} />
         </div>
       </div>
       <ReleaseActions release={release} />

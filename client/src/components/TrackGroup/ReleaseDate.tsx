@@ -64,10 +64,10 @@ export const calculateDateWithTimezoneOffset = (dateString: string) => {
   return new Date(date.getTime() + userTimezoneOffset);
 };
 
-const ReleaseDate: React.FC<{ releaseDate?: string; inline?: boolean }> = ({
-  releaseDate: releaseDateString,
-  inline,
-}) => {
+const ReleaseDate: React.FC<{
+  releaseDate?: string | null;
+  inline?: boolean;
+}> = ({ releaseDate: releaseDateString, inline }) => {
   const { t, i18n } = useTranslation("translation", {
     keyPrefix: "trackGroupDetails",
   });

@@ -1,9 +1,8 @@
-import { publicHintKey } from "components/ManageArtist/ManageTrackGroup/AlbumFormComponents/VisibilityRadio";
 import { useDefaultCurrency } from "queries/instanceSettings";
 import { useUpdateTrackGroupMutation } from "queries/trackGroups";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { isTrackGroupPublished } from "utils/artist";
+import { isTrackGroupPublished, publicHintKey } from "utils/artist";
 
 import InlineEditCell from "./InlineEditCell";
 import InlinePriceCell from "./InlinePriceCell";
@@ -13,14 +12,17 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const toLocalDateString = (date: Date) =>
   `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
+type FieldProps = { release: TrackGroup; readOnly?: boolean };
+
 const useSaveRelease = (release: TrackGroup) => {
   const { mutateAsync } = useUpdateTrackGroupMutation();
   return (trackGroup: Partial<TrackGroup>) =>
     mutateAsync({ trackGroupId: release.id, trackGroup });
 };
 
-export const PublishedAtField: React.FC<{ release: TrackGroup }> = ({
+export const PublishedAtField: React.FC<FieldProps> = ({
   release,
+  readOnly,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "inlineEdit" });
   const { t: tTable } = useTranslation("translation", {
@@ -37,6 +39,7 @@ export const PublishedAtField: React.FC<{ release: TrackGroup }> = ({
 
   return (
     <InlineEditCell
+      readOnly={readOnly}
       label={tTable("publishedAt")}
       type="date"
       initialValue={current}
@@ -47,20 +50,20 @@ export const PublishedAtField: React.FC<{ release: TrackGroup }> = ({
           : { min: toLocalDateString(tomorrow) }
       }
       hint={isPublished ? undefined : t("scheduleHint")}
-      validate={(value) => (isPublished && !value ? t("dateRequired") : null)}
       onSave={(value) =>
         save({
           publishedAt: value
             ? new Date(`${value}T00:00:00`).toISOString()
             : null,
-        } as Partial<TrackGroup>)
+        })
       }
     />
   );
 };
 
-export const ReleaseDateField: React.FC<{ release: TrackGroup }> = ({
+export const ReleaseDateField: React.FC<FieldProps> = ({
   release,
+  readOnly,
 }) => {
   const { t } = useTranslation("translation", {
     keyPrefix: "artistAlbumsTable",
@@ -70,21 +73,21 @@ export const ReleaseDateField: React.FC<{ release: TrackGroup }> = ({
 
   return (
     <InlineEditCell
+      readOnly={readOnly}
       label={t("releaseDate")}
       type="date"
       initialValue={current}
       display={current || "×"}
       onSave={(value) =>
-        save({
-          releaseDate: value ? new Date(value).toISOString() : null,
-        } as Partial<TrackGroup>)
+        save({ releaseDate: value ? `${value}T00:00:00.000Z` : null })
       }
     />
   );
 };
 
-export const CatalogNumberField: React.FC<{ release: TrackGroup }> = ({
+export const CatalogNumberField: React.FC<FieldProps> = ({
   release,
+  readOnly,
 }) => {
   const { t } = useTranslation("translation", {
     keyPrefix: "artistAlbumsTable",
@@ -93,17 +96,16 @@ export const CatalogNumberField: React.FC<{ release: TrackGroup }> = ({
 
   return (
     <InlineEditCell
+      readOnly={readOnly}
       label={t("catalogNumber")}
       initialValue={release.catalogNumber ?? ""}
       display={release.catalogNumber || "×"}
-      onSave={(value) =>
-        save({ catalogNumber: value.trim() || null } as Partial<TrackGroup>)
-      }
+      onSave={(value) => save({ catalogNumber: value.trim() || null })}
     />
   );
 };
 
-export const PriceField: React.FC<{ release: TrackGroup }> = ({ release }) => {
+export const PriceField: React.FC<FieldProps> = ({ release, readOnly }) => {
   const { t } = useTranslation("translation", {
     keyPrefix: "artistAlbumsTable",
   });
@@ -112,6 +114,7 @@ export const PriceField: React.FC<{ release: TrackGroup }> = ({ release }) => {
 
   return (
     <InlinePriceCell
+      readOnly={readOnly}
       label={t("price")}
       cents={release.minPrice}
       currency={release.currency ?? defaultCurrency}
@@ -120,8 +123,9 @@ export const PriceField: React.FC<{ release: TrackGroup }> = ({ release }) => {
   );
 };
 
-export const VisibilityField: React.FC<{ release: TrackGroup }> = ({
+export const VisibilityField: React.FC<FieldProps> = ({
   release,
+  readOnly,
 }) => {
   const { t } = useTranslation("translation", {
     keyPrefix: "artistAlbumsTable",
@@ -140,6 +144,7 @@ export const VisibilityField: React.FC<{ release: TrackGroup }> = ({
 
   return (
     <InlineEditCell
+      readOnly={readOnly}
       label={t("visibility")}
       type="select"
       options={[

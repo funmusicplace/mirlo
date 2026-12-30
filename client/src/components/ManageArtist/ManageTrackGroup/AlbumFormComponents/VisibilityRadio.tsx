@@ -3,18 +3,7 @@ import { InputEl } from "components/common/Input";
 import React from "react";
 import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { isTrackGroupPublished } from "utils/artist";
-
-export const publicHintKey = (trackGroup: TrackGroup, isPublished: boolean) => {
-  if (!isPublished) {
-    return trackGroup.hasNotifiedFollowers
-      ? "visibilityPublicHintAlreadyNotified"
-      : "visibilityPublicHint";
-  }
-  return trackGroup.isPublic || trackGroup.hasNotifiedFollowers
-    ? "visibilityPublicHintPublished"
-    : "visibilityPublicHintPublishedNotYetNotified";
-};
+import { isTrackGroupPublished, publicHintKey } from "utils/artist";
 
 const VisibilityRadio: React.FC<{
   existingObject: TrackGroup;

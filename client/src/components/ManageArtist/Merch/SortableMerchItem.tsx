@@ -43,15 +43,11 @@ const SortableMerchItem: React.FC<{ artist: Artist; item: Merch }> = ({
   };
 
   return (
-    <li
-      ref={setNodeRef}
-      style={style}
-      className="gap-4 max-md:flex-wrap"
-      {...attributes}
-    >
+    <li ref={setNodeRef} style={style} className="gap-4 max-md:flex-wrap">
       <div className="flex min-w-0 flex-1 items-start gap-4">
         <ArtistButton
           className="cursor-grab touch-none"
+          {...attributes}
           {...listeners}
           ref={setActivatorNodeRef}
           startIcon={<AiOutlineDrag />}

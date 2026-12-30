@@ -3631,7 +3631,6 @@
     "save": "Save",
     "cancel": "Cancel",
     "priceMustBeZeroOrMore": "Price must be zero or more",
-    "dateRequired": "Pick a date",
     "scheduleHint": "Pick a future date to schedule publication, or clear it to cancel. To publish now, use Publish on the release page."
   }
 }
