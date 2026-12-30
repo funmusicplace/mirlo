@@ -35,7 +35,7 @@ import {
   WithPaymentAccounts,
 } from "../../../utils/payments/paymentAccount";
 import {
-  getPaymentProcessor,
+  getPaymentCapability,
   type DeferredQuote,
   type ShippingAddress,
 } from "../../../utils/payments/PaymentProcessor";
@@ -352,7 +352,10 @@ export const cancelPreviousAttempt = async (checkout: {
   if (!checkout.stripeId || !checkout.stripeAccountId) {
     return { alreadyPaid: false };
   }
-  const processor = getPaymentProcessor(PaymentProcessorName.STRIPE);
+  const processor = getPaymentCapability(
+    PaymentProcessorName.STRIPE,
+    "checkout"
+  );
   const intent = { id: checkout.stripeId, accountId: checkout.stripeAccountId };
 
   const { status } = await processor.getStatus(intent);

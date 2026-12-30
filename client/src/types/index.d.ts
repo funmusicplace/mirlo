@@ -776,6 +776,17 @@ type AccountStatus = {
   defaultCurrency?: string;
 };
 
+type PaymentProcessor = "stripe" | "paypal";
+
+type PaymentAccountStatus = {
+  accountId: string;
+  canReceivePayments: boolean;
+  email?: string | null;
+  currency?: string | null;
+  scopes?: string[];
+  problems?: string[];
+};
+
 interface License {
   id: number;
   short: string;

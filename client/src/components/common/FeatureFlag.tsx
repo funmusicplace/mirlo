@@ -1,7 +1,7 @@
 import React from "react";
 import { useAuthContext } from "state/AuthContext";
 
-export const FEATURE_FLAGS = ["yearGrid"] as const;
+export const FEATURE_FLAGS = ["yearGrid", "paypal"] as const;
 
 interface FeatureFlagProps {
   flag: (typeof FEATURE_FLAGS)[number];

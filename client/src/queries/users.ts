@@ -29,6 +29,28 @@ const fetchUserStripeStatus: QueryFunction<
     .then((r) => r.result);
 };
 
+const fetchUserPaymentAccount: QueryFunction<
+  PaymentAccountStatus | null,
+  ["fetchUserPaymentAccount", { userId?: number; processor: PaymentProcessor }]
+> = ({ queryKey: [_, { userId, processor }], signal }) =>
+  api
+    .get<{
+      result: PaymentAccountStatus | null;
+    }>(`v1/manage/users/${userId}/paymentAccounts/${processor}`, { signal })
+    .then((r) => r.result);
+
+export function queryUserPaymentAccount(
+  userId: number | undefined,
+  processor: PaymentProcessor,
+  enabled = true
+) {
+  return queryOptions({
+    queryKey: ["fetchUserPaymentAccount", { userId, processor }],
+    queryFn: fetchUserPaymentAccount,
+    enabled: enabled && !!userId && isFinite(userId),
+  });
+}
+
 export function queryUserStripeStatus(userId?: number) {
   return queryOptions({
     queryKey: ["fetchUserStripeStatus", { userId }],
