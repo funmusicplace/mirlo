@@ -277,7 +277,7 @@ interface TrackGroup {
   title?: string;
   adminEnabled: boolean;
   hideFromSearch?: boolean;
-  catalogNumber?: string;
+  catalogNumber?: string | null;
   upc?: string | null;
   trackGroupArtists?: TrackGroupArtist[];
   releaseArtists?: ArtistLink[];
@@ -285,8 +285,8 @@ interface TrackGroup {
   coverImageAlt?: string;
   coverCredit?: string | null;
   id: number;
-  releaseDate?: string;
-  publishedAt?: string;
+  releaseDate?: string | null;
+  publishedAt?: string | null;
   about?: string;
   currency: string;
   isGettable: boolean;
@@ -814,12 +814,12 @@ interface Merch {
   description: string;
   artist: Artist;
   title: string;
-  catalogNumber?: string;
+  catalogNumber?: string | null;
   minPrice: number;
   suggestedPrice?: number | null;
   currency: string;
   urlSlug: string | null;
-  quantityRemaining: number;
+  quantityRemaining: number | null;
   id: string;
   includePurchaseTrackGroupId?: number | null;
   includePurchaseTrackGroup?: TrackGroup;

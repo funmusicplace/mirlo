@@ -17,16 +17,18 @@ const InlinePriceCell: React.FC<{
   cents?: number | null;
   currency?: string;
   onSave: (cents: number) => Promise<unknown>;
-}> = ({ label, cents, currency, onSave }) => {
+  readOnly?: boolean;
+}> = ({ label, cents, currency, onSave, readOnly }) => {
   const { t } = useTranslation("translation", { keyPrefix: "inlineEdit" });
 
   return (
     <InlineEditCell
       label={label}
+      readOnly={readOnly}
       type="number"
       inputProps={{ min: 0, step: "0.01" }}
       initialValue={cents == null ? "" : String(cents / 100)}
-      display={cents ? centsDisplay(cents, currency) : "×"}
+      display={cents == null ? "×" : centsDisplay(cents, currency)}
       validate={(value) =>
         parseAmountToCents(value) === null ? t("priceMustBeZeroOrMore") : null
       }

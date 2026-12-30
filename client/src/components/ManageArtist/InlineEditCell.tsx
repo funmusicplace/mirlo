@@ -1,10 +1,9 @@
 import { ArtistButton } from "components/Artist/ArtistButtons";
 import { InputEl } from "components/common/Input";
 import { SelectEl } from "components/common/Select";
-import Tooltip from "components/common/Tooltip";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { FaCheck, FaInfoCircle, FaTimes } from "react-icons/fa";
+import { FaCheck, FaTimes } from "react-icons/fa";
 import useErrorHandler from "services/useErrorHandler";
 
 const inputWidth = {
@@ -23,6 +22,7 @@ type InlineEditCellProps = {
   inputProps?: React.InputHTMLAttributes<HTMLInputElement>;
   hint?: string;
   validate?: (value: string) => string | null;
+  readOnly?: boolean;
 };
 
 const InlineEditCell: React.FC<InlineEditCellProps> = ({
@@ -35,6 +35,7 @@ const InlineEditCell: React.FC<InlineEditCellProps> = ({
   inputProps,
   hint,
   validate,
+  readOnly,
 }) => {
   const { t } = useTranslation("translation", { keyPrefix: "inlineEdit" });
   const errorHandler = useErrorHandler();
@@ -77,6 +78,10 @@ const InlineEditCell: React.FC<InlineEditCellProps> = ({
     }
   };
 
+  if (readOnly) {
+    return <span className="px-1">{display}</span>;
+  }
+
   if (!isEditing) {
     return (
       <button
@@ -98,6 +103,9 @@ const InlineEditCell: React.FC<InlineEditCellProps> = ({
     if (e.key === "Escape") {
       e.stopPropagation();
       close();
+    } else if (e.key === "Enter" && type === "select") {
+      e.preventDefault();
+      save(value);
     }
   };
 
@@ -123,10 +131,7 @@ const InlineEditCell: React.FC<InlineEditCellProps> = ({
             aria-describedby={describedBy}
             value={value}
             disabled={isSaving}
-            onChange={(e) => {
-              setValue(e.target.value);
-              save(e.target.value);
-            }}
+            onChange={(e) => setValue(e.target.value)}
           >
             {options?.map((option) => (
               <option key={option.value} value={option.value}>
@@ -149,19 +154,17 @@ const InlineEditCell: React.FC<InlineEditCellProps> = ({
             className={`${inputWidth[type]} px-2! py-1! text-xs!`}
           />
         )}
-        {type !== "select" && (
-          <ArtistButton
-            type="submit"
-            size="compact"
-            variant="transparent"
-            onlyIcon
-            startIcon={<FaCheck />}
-            isLoading={isSaving}
-            disabled={isSaving}
-          >
-            {t("save")}
-          </ArtistButton>
-        )}
+        <ArtistButton
+          type="submit"
+          size="compact"
+          variant="transparent"
+          onlyIcon
+          startIcon={<FaCheck />}
+          isLoading={isSaving}
+          disabled={isSaving}
+        >
+          {t("save")}
+        </ArtistButton>
         <ArtistButton
           type="button"
           size="compact"
@@ -173,17 +176,15 @@ const InlineEditCell: React.FC<InlineEditCellProps> = ({
         >
           {t("cancel")}
         </ArtistButton>
-        {hint && (
-          <>
-            <Tooltip hoverText={hint} underline={false} className="flex">
-              <FaInfoCircle aria-hidden />
-            </Tooltip>
-            <span id={`${id}-hint`} className="sr-only">
-              {hint}
-            </span>
-          </>
-        )}
       </div>
+      {hint && (
+        <small
+          id={`${id}-hint`}
+          className="max-w-xs whitespace-normal text-(--mi-secondary-text-color)"
+        >
+          {hint}
+        </small>
+      )}
       {error && (
         <small
           id={`${id}-error`}

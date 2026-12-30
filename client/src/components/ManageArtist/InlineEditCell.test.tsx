@@ -92,7 +92,7 @@ describe("InlineEditCell", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("too low");
   });
 
-  test("a select saves as soon as it changes", async () => {
+  test("a select only saves once confirmed", async () => {
     const onSave = vi.fn(() => Promise.resolve());
     render(
       <InlineEditCell
@@ -113,7 +113,24 @@ describe("InlineEditCell", () => {
       screen.getByRole("combobox", { name: "Visibility" }),
       "public"
     );
+    expect(onSave).not.toHaveBeenCalled();
 
+    await userEvent.click(screen.getByRole("button", { name: "save" }));
     expect(onSave).toHaveBeenCalledWith("public");
+  });
+
+  test("read-only shows the value without an edit button", () => {
+    render(
+      <InlineEditCell
+        label="Catalog number"
+        initialValue="CAT-1"
+        display="CAT-1"
+        onSave={vi.fn()}
+        readOnly
+      />
+    );
+
+    expect(screen.getByText("CAT-1")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

@@ -30,9 +30,7 @@ export const MerchCatalogNumberField: React.FC<{ item: Merch }> = ({
         label={t("catalogNumber")}
         initialValue={item.catalogNumber ?? ""}
         display={item.catalogNumber || "×"}
-        onSave={(value) =>
-          save({ catalogNumber: value.trim() || null } as Partial<Merch>)
-        }
+        onSave={(value) => save({ catalogNumber: value.trim() || null })}
       />
     </LabeledField>
   );
@@ -85,11 +83,7 @@ export const MerchStockField: React.FC<{ item: Merch }> = ({ item }) => {
             ? t("stockInvalid")
             : null;
         }}
-        onSave={(value) =>
-          save({
-            quantityRemaining: toQuantityOrNull(value),
-          } as Partial<Merch>)
-        }
+        onSave={(value) => save({ quantityRemaining: toQuantityOrNull(value) })}
       />
     </LabeledField>
   );

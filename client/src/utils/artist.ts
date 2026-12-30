@@ -111,6 +111,17 @@ export const isTrackGroupPublished = (trackGroup: {
   );
 };
 
+export const publicHintKey = (trackGroup: TrackGroup, isPublished: boolean) => {
+  if (!isPublished) {
+    return trackGroup.hasNotifiedFollowers
+      ? "visibilityPublicHintAlreadyNotified"
+      : "visibilityPublicHint";
+  }
+  return trackGroup.isPublic || trackGroup.hasNotifiedFollowers
+    ? "visibilityPublicHintPublished"
+    : "visibilityPublicHintPublishedNotYetNotified";
+};
+
 export const getArtistUrl = (artist: { urlSlug?: string; id?: number }) => {
   return `/${getArtistUrlReference(artist)}`;
 };
