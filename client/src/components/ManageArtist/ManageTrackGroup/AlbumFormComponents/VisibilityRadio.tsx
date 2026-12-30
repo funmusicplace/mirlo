@@ -5,7 +5,7 @@ import { useFormContext } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { isTrackGroupPublished } from "utils/artist";
 
-const publicHintKey = (trackGroup: TrackGroup, isPublished: boolean) => {
+export const publicHintKey = (trackGroup: TrackGroup, isPublished: boolean) => {
   if (!isPublished) {
     return trackGroup.hasNotifiedFollowers
       ? "visibilityPublicHintAlreadyNotified"

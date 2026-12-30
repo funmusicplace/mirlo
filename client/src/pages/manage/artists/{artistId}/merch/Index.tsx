@@ -1,13 +1,10 @@
 import { DndContext } from "@dnd-kit/core";
 import { SortableContext } from "@dnd-kit/sortable";
 import { useQuery } from "@tanstack/react-query";
-import { ArtistButtonLink } from "components/Artist/ArtistButtons";
 import LoadingBlocks from "components/Artist/LoadingBlocks";
 import SectionActionStrip from "components/common/SectionActionStrip";
 import { queryManagedArtist, queryManagedArtistMerch } from "queries";
 import React from "react";
-import { useTranslation } from "react-i18next";
-import { FaTags } from "react-icons/fa";
 import { useParams } from "react-router-dom";
 import api from "services/api";
 import useSortableReorder from "utils/useSortableReorder";
@@ -21,9 +18,6 @@ import SortableMerchItem from "components/ManageArtist/Merch/SortableMerchItem";
 
 const Index: React.FC<{}> = () => {
   const { artistId } = useParams();
-  const { t: tArtist } = useTranslation("translation", {
-    keyPrefix: "manageArtist",
-  });
 
   const { data: artist, isLoading: isLoadingArtist } = useQuery(
     queryManagedArtist(Number(artistId))
@@ -54,15 +48,6 @@ const Index: React.FC<{}> = () => {
   return (
     <ManageSectionWrapper>
       <SectionActionStrip>
-        <ArtistButtonLink
-          to={`/manage/artists/${artistId}/pricing`}
-          size="compact"
-          startIcon={<FaTags />}
-          variant="dashed"
-          collapsible
-        >
-          {tArtist("bulkPricing")}
-        </ArtistButtonLink>
         <NewMerchButton artist={artist} />
       </SectionActionStrip>
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>

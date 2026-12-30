@@ -1,287 +1,136 @@
-import { css } from "@emotion/css";
-import {
-  ArtistButton,
-  ArtistButtonLink,
-} from "components/Artist/ArtistButtons";
-import DropdownMenu from "components/common/DropdownMenu";
-import { DropdownMenuItemLink } from "components/common/DropdownMenuItem";
+import { ArtistButtonLink } from "components/Artist/ArtistButtons";
+import ImageWithPlaceholder from "components/common/ImageWithPlaceholder";
+import Tooltip from "components/common/Tooltip";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { FaChevronDown, FaChevronUp, FaEdit, FaEye } from "react-icons/fa";
+import { FaEdit, FaEye } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import { useAuthContext } from "state/AuthContext";
-import { getManageReleaseUrl, getReleaseUrl } from "utils/artist";
+import {
+  getManageReleaseUrl,
+  getReleaseUrl,
+  isTrackGroupPublished,
+} from "utils/artist";
 
-import { bp } from "../../constants";
+import LabeledField from "./LabeledField";
+import {
+  CatalogNumberField,
+  PriceField,
+  PublishedAtField,
+  ReleaseDateField,
+  VisibilityField,
+} from "./ReleaseInlineFields";
 
-const sharedTableGridRules = `
-  > *:nth-child(odd) {
-    background-color: var(--mi-button-tint-color);
-  }
-
-  > *:first-child {
-    padding-top: 0.5rem;
-    padding-bottom: 0.5rem;
-  }
-`;
-
-export const albumTableGrid = css`
-  @media (min-width: ${bp.medium}px) {
-    display: grid;
-    grid-template-columns:
-      minmax(8rem, 1fr) minmax(0, max-content) minmax(0, max-content)
-      minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
-      minmax(0, max-content) minmax(0, max-content) max-content;
-    ${sharedTableGridRules}
-  }
-`;
-
-export const albumTableGridWithArtist = css`
-  @media (min-width: ${bp.medium}px) {
-    display: grid;
-    grid-template-columns:
-      minmax(8rem, 1fr) minmax(0, max-content) minmax(0, max-content)
-      minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
-      minmax(0, max-content) minmax(0, max-content) minmax(0, max-content)
-      max-content;
-    ${sharedTableGridRules}
-  }
-`;
-
-export const albumRowSubgrid = css`
-  @media (min-width: ${bp.medium}px) {
-    display: grid;
-    grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.5rem;
-  }
-`;
-
-export const albumCellDivider = css`
-  @media (min-width: ${bp.medium}px) {
-    border-left: 1px solid var(--mi-tint-color);
-    padding-left: 0.75rem;
-  }
-`;
-
-const MetadataCell: React.FC<{
-  labelKey: string;
-  releaseId: number;
-  title?: string;
-  forceTruncate?: boolean;
-  children: React.ReactNode;
-}> = ({ labelKey, releaseId, title, forceTruncate, children }) => {
-  const { t } = useTranslation("translation", {
-    keyPrefix: "artistAlbumsTable",
-  });
-  const labelId = `${labelKey}-${releaseId}`;
-  return (
-    <>
-      <div id={labelId} className="md:hidden">
-        {t(labelKey)}
-      </div>
-      <div
-        className={`text-right md:text-center ${forceTruncate ? "truncate" : "md:truncate"} ${albumCellDivider}`}
-        aria-labelledby={labelId}
-        title={title}
-      >
-        {children}
-      </div>
-    </>
-  );
-};
-
-type ManageArtistAlbumRowProps = {
-  release: TrackGroup;
-  showArtist?: boolean;
-};
-
-const ManageArtistAlbumRow: React.FC<ManageArtistAlbumRowProps> = ({
-  release,
-  showArtist,
-}) => {
+const ReleaseFields: React.FC<{ release: TrackGroup }> = ({ release }) => {
   const { user } = useAuthContext();
   const { t } = useTranslation("translation", {
     keyPrefix: "artistAlbumsTable",
   });
-  const [isExpanded, setIsExpanded] = React.useState(false);
-
-  const isPublished =
-    !!release.publishedAt && new Date(release.publishedAt) < new Date();
-  const metadataId = `release-metadata-${release.id}`;
+  const receivesPayments =
+    release.paymentToUserId === user?.id || release.artist?.userId === user?.id;
 
   return (
-    <div
-      className={`flex flex-col gap-3 max-md:rounded-md max-md:bg-(--mi-button-tint-color) max-md:border max-md:border-(--mi-tint-x-color) max-md:p-3 ${albumRowSubgrid}`}
-    >
-      <div className="flex items-center gap-3 min-w-0">
-        {release.cover ? (
-          <img
-            src={release.cover.sizes?.[120] ?? release.cover.url?.[0]}
-            alt=""
-            className="h-10 w-10 flex-shrink-0 object-cover"
-          />
-        ) : (
-          <div
-            className="h-10 w-10 flex-shrink-0 border border-(--mi-tint-x-color)"
-            aria-hidden="true"
-          />
-        )}
-        <div className="min-w-0 flex-1">
-          <Link
-            to={getManageReleaseUrl(release.artist, release)}
-            className="block font-medium truncate text-(--mi-text-color)! no-underline! hover:underline!"
-            title={release.title || t("untitledRelease")}
-          >
-            {release.title || (
-              <span className="italic">{t("untitledRelease")}</span>
-            )}
-          </Link>
-          {showArtist && release.artist?.name && (
-            <div
-              className="text-xs truncate md:hidden text-(--mi-secondary-text-color)"
-              title={release.artist.name}
-            >
-              {release.artist.name}
-            </div>
-          )}
-        </div>
-        <div className="md:hidden flex items-center gap-1">
-          <DropdownMenu compact>
-            <ul>
-              <li>
-                <DropdownMenuItemLink
-                  to={getManageReleaseUrl(release.artist, release)}
-                  startIcon={<FaEdit />}
-                >
-                  {t("manageAlbum")}
-                </DropdownMenuItemLink>
-              </li>
-              {release.artist && isPublished && (
-                <li>
-                  <DropdownMenuItemLink
-                    to={getReleaseUrl(release.artist, release)}
-                    startIcon={<FaEye />}
-                  >
-                    {t("viewLive")}
-                  </DropdownMenuItemLink>
-                </li>
-              )}
-              {release.artist && !isPublished && (
-                <li>
-                  <DropdownMenuItemLink
-                    to={getReleaseUrl(release.artist, release)}
-                    startIcon={<FaEye />}
-                  >
-                    {t("preview")}
-                  </DropdownMenuItemLink>
-                </li>
-              )}
-            </ul>
-          </DropdownMenu>
-          <ArtistButton
-            type="button"
-            variant="transparent"
-            size="compact"
-            onlyIcon
-            startIcon={isExpanded ? <FaChevronUp /> : <FaChevronDown />}
-            aria-expanded={isExpanded}
-            aria-controls={metadataId}
-            aria-label={isExpanded ? t("collapseDetails") : t("expandDetails")}
-            onClick={() => setIsExpanded((v) => !v)}
-          />
-        </div>
-      </div>
-
-      {showArtist && (
-        <div
-          className={`hidden md:block text-center md:truncate ${albumCellDivider}`}
-          title={release.artist?.name}
-        >
-          <span className="sr-only">{t("artist")}: </span>
-          {release.artist?.name ?? "×"}
-        </div>
-      )}
-
-      <div
-        id={metadataId}
-        className={`grid grid-cols-2 gap-x-4 gap-y-2 md:contents ${
-          isExpanded ? "" : "max-md:hidden"
-        }`}
+    <div className="flex flex-wrap gap-x-6 gap-y-2">
+      <LabeledField label={t("publishedAt")}>
+        <PublishedAtField release={release} />
+      </LabeledField>
+      <LabeledField label={t("releaseDate")}>
+        <ReleaseDateField release={release} />
+      </LabeledField>
+      <LabeledField label={t("tracks")}>
+        <span className="px-1">{release.tracks.length}</span>
+      </LabeledField>
+      <LabeledField label={t("catalogNumber")}>
+        <CatalogNumberField release={release} />
+      </LabeledField>
+      <LabeledField label={t("price")}>
+        <PriceField release={release} />
+      </LabeledField>
+      <LabeledField label={t("visibility")}>
+        <VisibilityField release={release} />
+      </LabeledField>
+      <LabeledField
+        label={
+          <Tooltip hoverText={t("managingPaymentsTooltip")}>
+            {t("managingPayments")}
+          </Tooltip>
+        }
       >
-        <MetadataCell labelKey="publishedAt" releaseId={release.id}>
-          {release.publishedAt ? release.publishedAt.split("T")[0] : "×"}
-        </MetadataCell>
-        <MetadataCell labelKey="releaseDate" releaseId={release.id}>
-          {release.releaseDate ? release.releaseDate.split("T")[0] : "×"}
-        </MetadataCell>
-        <MetadataCell labelKey="tracks" releaseId={release.id}>
-          {release.tracks.length}
-        </MetadataCell>
-        <MetadataCell
-          labelKey="catalogNumber"
-          releaseId={release.id}
-          title={release.catalogNumber}
-          forceTruncate
-        >
-          {release.catalogNumber || "×"}
-        </MetadataCell>
-        <MetadataCell labelKey="price" releaseId={release.id}>
-          {release.minPrice ? release.minPrice / 100 : "×"}
-        </MetadataCell>
-        <MetadataCell labelKey="visibility" releaseId={release.id}>
-          {!isPublished
-            ? t("unpublished")
-            : release.isPublic
-              ? t("public")
-              : t("private")}
-        </MetadataCell>
-        <MetadataCell labelKey="managingPayments" releaseId={release.id}>
-          {release.paymentToUserId === user?.id ||
-          release.artist?.userId === user?.id
-            ? t("yes")
-            : t("no")}
-        </MetadataCell>
-      </div>
+        <span className="px-1">{receivesPayments ? t("yes") : t("no")}</span>
+      </LabeledField>
+    </div>
+  );
+};
 
-      <div
-        className={`max-md:hidden flex flex-wrap justify-end gap-2 ${albumCellDivider}`}
+const ReleaseActions: React.FC<{ release: TrackGroup }> = ({ release }) => {
+  const { t } = useTranslation("translation", {
+    keyPrefix: "artistAlbumsTable",
+  });
+  const isPublished = isTrackGroupPublished(release);
+
+  return (
+    <div className="flex shrink-0 gap-2 max-md:w-full max-md:justify-end">
+      <ArtistButtonLink
+        to={getManageReleaseUrl(release.artist, release)}
+        variant="transparent"
+        startIcon={<FaEdit />}
+        onlyIcon
       >
+        {t("manageAlbum")}
+      </ArtistButtonLink>
+      {release.artist && (
         <ArtistButtonLink
-          to={getManageReleaseUrl(release.artist, release)}
-          size="compact"
-          variant="transparent"
-          startIcon={<FaEdit />}
+          to={getReleaseUrl(release.artist, release)}
+          variant={isPublished ? "transparent" : "dashed"}
+          startIcon={<FaEye />}
           onlyIcon
         >
-          {t("manageAlbum")}
+          {isPublished ? t("viewLive") : t("preview")}
         </ArtistButtonLink>
-        {release.artist && isPublished && (
-          <ArtistButtonLink
-            to={getReleaseUrl(release.artist, release)}
-            size="compact"
-            variant="transparent"
-            startIcon={<FaEye />}
-            onlyIcon
-          >
-            {t("viewLive")}
-          </ArtistButtonLink>
-        )}
-        {release.artist && !isPublished && (
-          <ArtistButtonLink
-            to={getReleaseUrl(release.artist, release)}
-            size="compact"
-            variant="dashed"
-            startIcon={<FaEye />}
-            onlyIcon
-          >
-            {t("preview")}
-          </ArtistButtonLink>
-        )}
-      </div>
+      )}
     </div>
+  );
+};
+
+const ManageArtistAlbumRow: React.FC<{
+  release: TrackGroup;
+  showArtist?: boolean;
+}> = ({ release, showArtist }) => {
+  const { t } = useTranslation("translation", {
+    keyPrefix: "artistAlbumsTable",
+  });
+
+  return (
+    <li className="gap-4 max-md:flex-wrap">
+      <div className="flex min-w-0 flex-1 items-start gap-4">
+        <ImageWithPlaceholder
+          src={release.cover?.sizes?.[120] ?? release.cover?.url?.[0]}
+          alt=""
+          size={60}
+          className="w-[60px] shrink-0"
+          square
+        />
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <Link
+              to={getManageReleaseUrl(release.artist, release)}
+              className="font-medium break-words text-(--mi-text-color)! no-underline! hover:underline!"
+            >
+              {release.title || (
+                <span className="italic">{t("untitledRelease")}</span>
+              )}
+            </Link>
+            {showArtist && release.artist?.name && (
+              <span className="text-sm text-(--mi-secondary-text-color)">
+                {release.artist.name}
+              </span>
+            )}
+          </div>
+          <ReleaseFields release={release} />
+        </div>
+      </div>
+      <ReleaseActions release={release} />
+    </li>
   );
 };
 

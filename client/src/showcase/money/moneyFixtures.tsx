@@ -63,23 +63,6 @@ export const SHOWCASE_MERCH: Merch[] = [
   merch(4, "Harbour tote bag", "harbour-tote", "fees-merch-tote.svg", 1800),
 ];
 
-/**
- * The releases, with a 60px cover thumbnail: list rows size the image from
- * its intrinsic width, and the full covers are 1200px SVGs.
- */
-export const RELEASES_WITH_THUMBS: TrackGroup[] = Object.values(RELEASES).map(
-  (release) => {
-    const file = release.cover?.id ?? "";
-    return {
-      ...release,
-      cover: release.cover && {
-        ...release.cover,
-        sizes: { ...release.cover.sizes, 60: `/showcase/fees-thumb-${file}` },
-      },
-    };
-  }
-);
-
 /** The artist's approved label, who can be chosen to receive payments. */
 export const SHOWCASE_LABEL: ArtistLabel = {
   artistId: SHOWCASE_ARTIST.id,

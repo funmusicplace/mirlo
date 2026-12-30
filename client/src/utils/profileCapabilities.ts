@@ -1,5 +1,3 @@
-export const PRICING_CAPABILITIES: ProfileCapability[] = ["releases", "merch"];
-
 export const FUNDRAISER_CAPABILITIES: ProfileCapability[] = ["fundraisers"];
 
 export const SELLING_CAPABILITIES: ProfileCapability[] = [

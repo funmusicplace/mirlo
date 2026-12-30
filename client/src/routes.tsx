@@ -12,7 +12,6 @@ import {
 import { TAB_CAPABILITIES } from "utils/artistTabs";
 import {
   FUNDRAISER_CAPABILITIES,
-  PRICING_CAPABILITIES,
   SELLING_CAPABILITIES,
 } from "utils/profileCapabilities";
 
@@ -601,21 +600,6 @@ const routes: RouteObject[] = [
                         Component: withProfileCapability(
                           "manage",
                           TAB_CAPABILITIES.releases,
-                          Component
-                        ),
-                      };
-                    },
-                  },
-                  {
-                    path: "pricing",
-                    handle: { title: "managePricing" },
-                    async lazy() {
-                      const { default: Component } =
-                        await import("pages/manage/artists/{artistId}/pricing/Index");
-                      return {
-                        Component: withProfileCapability(
-                          "manage",
-                          PRICING_CAPABILITIES,
                           Component
                         ),
                       };

@@ -6,80 +6,17 @@ import SectionActionsMenu, {
   SectionActionButtons,
 } from "components/common/SectionActionsMenu";
 import SectionActionStrip from "components/common/SectionActionStrip";
-import Tooltip from "components/common/Tooltip";
-import ManageArtistAlbumRow, {
-  albumCellDivider,
-  albumRowSubgrid,
-  albumTableGrid,
-  albumTableGridWithArtist,
-} from "components/ManageArtist/ManageArtistAlbumRow";
+import ManageArtistAlbumRow from "components/ManageArtist/ManageArtistAlbumRow";
 import { ManageSectionWrapper } from "components/ManageArtist/ManageSectionWrapper";
+import DashedList from "components/ManageArtist/Merch/DashedList";
 import { useCreateNewAlbum } from "components/ManageArtist/NewAlbumButton";
 import SetEntireCataloguePrice from "components/ManageArtist/SetEntireCataloguePrice";
 import { queryArtist, queryManagedArtistTrackGroups } from "queries";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { FaPlus, FaTag, FaTags } from "react-icons/fa";
+import { FaPlus, FaTag } from "react-icons/fa";
 import { MdOutlineDownloadForOffline } from "react-icons/md";
 import { useParams } from "react-router-dom";
-
-const ManageArtistAlbumsTable: React.FC<{
-  releases: TrackGroup[];
-  showArtist?: boolean;
-}> = ({ releases, showArtist }) => {
-  const { t } = useTranslation("translation", {
-    keyPrefix: "artistAlbumsTable",
-  });
-
-  return (
-    <div
-      className={`flex flex-col gap-3 md:gap-0 text-xs md:divide-y-1 md:divide-(--mi-tint-color) md:border md:border-(--mi-tint-x-color) ${
-        showArtist ? albumTableGridWithArtist : albumTableGrid
-      }`}
-    >
-      <div className={`hidden md:block ${albumRowSubgrid}`}>
-        <div className="truncate">{t("title")}</div>
-        {showArtist && (
-          <div className={`text-center truncate ${albumCellDivider}`}>
-            {t("artist")}
-          </div>
-        )}
-        <div className={`text-center truncate ${albumCellDivider}`}>
-          {t("publishedAt")}
-        </div>
-        <div className={`text-center truncate ${albumCellDivider}`}>
-          {t("releaseDate")}
-        </div>
-        <div className={`text-center truncate ${albumCellDivider}`}>
-          {t("tracks")}
-        </div>
-        <div className={`text-center truncate ${albumCellDivider}`}>
-          {t("catalogNumber")}
-        </div>
-        <div className={`text-center truncate ${albumCellDivider}`}>
-          {t("price")}
-        </div>
-        <div className={`text-center truncate ${albumCellDivider}`}>
-          {t("visibility")}
-        </div>
-        <div className={`text-center truncate ${albumCellDivider}`}>
-          <Tooltip hoverText={t("managingPaymentsTooltip")}>
-            {t("managingPayments")}
-          </Tooltip>
-        </div>
-        <div aria-label="actions" className={albumCellDivider} />
-      </div>
-
-      {releases.map((release) => (
-        <ManageArtistAlbumRow
-          key={release.id}
-          release={release}
-          showArtist={showArtist}
-        />
-      ))}
-    </div>
-  );
-};
 
 const ReleasesSection: React.FC<{
   title: string;
@@ -102,7 +39,15 @@ const ReleasesSection: React.FC<{
         </p>
       )}
       {filter}
-      <ManageArtistAlbumsTable releases={releases} showArtist={showArtist} />
+      <DashedList>
+        {releases.map((release) => (
+          <ManageArtistAlbumRow
+            key={release.id}
+            release={release}
+            showArtist={showArtist}
+          />
+        ))}
+      </DashedList>
     </div>
   );
 };
@@ -177,12 +122,6 @@ const Index: React.FC<{}> = () => {
       label: t("setEntireCataloguePrice"),
       icon: <FaTag />,
       onClick: () => setIsCataloguePriceOpen(true),
-    },
-    {
-      key: "bulkPricing",
-      label: t("bulkPricing"),
-      icon: <FaTags />,
-      to: `/manage/artists/${artistId}/pricing`,
     },
     {
       key: "promoCodes",
