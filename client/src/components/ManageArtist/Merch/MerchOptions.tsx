@@ -189,8 +189,17 @@ const OptionType: React.FC<{
   );
 };
 
+export const MERCH_OPTIONS_ID = "merch-options";
+
 const MerchOptions: React.FC<{}> = () => {
   const { merchId: merchParamId } = useParams();
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+
+  React.useEffect(() => {
+    if (window.location.hash === `#${MERCH_OPTIONS_ID}`) {
+      headingRef.current?.scrollIntoView();
+    }
+  }, []);
   const { t } = useTranslation("translation", { keyPrefix: "manageMerch" });
   const [isEditing, setIsEditing] = React.useState(false);
   const snackbar = useSnackbar();
@@ -241,6 +250,8 @@ const MerchOptions: React.FC<{}> = () => {
   return (
     <>
       <h2
+        id={MERCH_OPTIONS_ID}
+        ref={headingRef}
         className={css`
           margin-top: 3rem;
         `}

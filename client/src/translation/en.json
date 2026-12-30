@@ -72,7 +72,6 @@
     "managePost": "Edit post",
     "manageMerch": "Manage merch",
     "manageMerchItem": "Edit merch",
-    "managePricing": "Pricing",
     "manageLinks": "Manage links",
     "adminDashboard": "Admin: dashboard",
     "adminTasks": "Admin: tasks",
@@ -289,8 +288,6 @@
     "untitled": "Untitled"
   },
   "artistAlbumsTable": {
-    "title": "Title",
-    "artist": "Artist",
     "publishedAt": "Published",
     "releaseDate": "Released",
     "tracks": "Tracks",
@@ -301,11 +298,8 @@
     "managingPayments": "Payments?",
     "preview": "Preview",
     "managingPaymentsTooltip": "Do you receive payments for this release?",
-    "collapseDetails": "Collapse details",
-    "expandDetails": "Expand details",
     "private": "Private",
     "public": "Public",
-    "unpublished": "Unpublished",
     "untitledRelease": "Untitled release",
     "visibility": "Visibility",
     "yes": "Yes",
@@ -1082,20 +1076,9 @@
     "unpublishedReleases": "Unpublished releases",
     "publishedReleases": "Published releases",
     "setEntireCataloguePrice": "Set entire catalogue price",
-    "bulkPricing": "Bulk pricing",
     "releaseOptions": "Release options",
     "headingWithCount": "{{ heading }} ({{ count }})",
-    "bulkPricingDescription": "Edit the minimum price for every release and merch item on this page. Press Save on each row to apply the change.",
-    "noReleasesYet": "You haven't released anything yet.",
-    "noMerchYet": "No merch items yet.",
     "untitled": "Untitled",
-    "priceSaved": "Price saved",
-    "priceSaveFailed": "Couldn't save price, try again",
-    "priceMustBeZeroOrMore": "Price must be zero or more",
-    "youReceivePayments": "You receive payments",
-    "namedReceivesPayments": "{{name}} receives payments",
-    "anotherAccountReceivesPayments": "Another account receives payments",
-    "includesDigitalDownload": "Includes digital download",
     "save": "Save",
     "setPriceTitle": "Set price for your catalogue",
     "cataloguePriceSaved": "Catalogue price saved!",
@@ -1331,7 +1314,11 @@
     "imageUploadFailed": "Couldn't upload the image",
     "imageReorderFailed": "Couldn't reorder the images",
     "imageDeleteFailed": "Couldn't delete the image",
-    "dragToReorderImage": "Drag to reorder image"
+    "dragToReorderImage": "Drag to reorder image",
+    "stock": "Stock",
+    "unlimitedStock": "Unlimited",
+    "stockInvalid": "Stock must be a whole number, zero or more",
+    "stockPerOption": "Per option"
   },
   "paymentSlider": {
     "howMuchGoesToMirlo": "How much goes to {{instanceName}}?",
@@ -3634,5 +3621,13 @@
     "sortMostRecent": "Most recent",
     "changeLook": "Change your colors and pictures",
     "dragTiles": "Drag the pictures to rearrange them."
+  },
+  "inlineEdit": {
+    "edit": "Edit {{field}}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "priceMustBeZeroOrMore": "Price must be zero or more",
+    "dateRequired": "Pick a date",
+    "scheduleHint": "Pick a future date to schedule publication, or clear it to cancel. To publish now, use Publish on the release page."
   }
 }

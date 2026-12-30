@@ -33,6 +33,28 @@ const MERCH_LIST: Merch[] = [
     ],
     order: 2,
   },
+  {
+    ...MERCH_EXAMPLE,
+    id: "8b0d5a6e-0000-4000-8000-000000000004",
+    title: "Tour Hoodie",
+    catalogNumber: "MIR-003-HD",
+    urlSlug: "tour-hoodie",
+    images: [],
+    order: 3,
+    optionTypes: [
+      {
+        id: "option-type-size",
+        optionName: "Size",
+        options: ["S", "M", "L"].map((name, i) => ({
+          id: `option-size-${name}`,
+          name,
+          sku: `MIR-003-HD-${name}`,
+          additionalPrice: 0,
+          quantityRemaining: [4, 0, 12][i],
+        })),
+      },
+    ],
+  },
 ];
 
 const merchHandlers = (merch: Merch[]) => [
@@ -78,6 +100,13 @@ export const Default: Story = {
     }
     // Only the unpublished item is flagged
     await expect(canvas.getAllByText("Not published yet")).toHaveLength(1);
+    // Stock kept per size links to the item's options instead of editing inline
+    await expect(
+      canvas.getByRole("link", { name: "Per option" })
+    ).toHaveAttribute(
+      "href",
+      `/manage/artists/${ARTIST_EXAMPLE.id}/merch/8b0d5a6e-0000-4000-8000-000000000004#merch-options`
+    );
   },
 };
 
