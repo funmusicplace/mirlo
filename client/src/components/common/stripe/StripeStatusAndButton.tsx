@@ -9,8 +9,12 @@ import api from "services/api";
 import { useAuthContext } from "state/AuthContext";
 
 import Button from "../Button";
+import PaymentAccountResetModal from "../PaymentAccountResetModal";
 
-import ResetStripeAccountModal from "./ResetStripeAccountModal";
+const hasStripeAccount = (
+  status: { stripeAccountId?: string } | undefined,
+  isGone: boolean
+) => !!status?.stripeAccountId || isGone;
 
 const StripeStatus = () => {
   const { user } = useAuthContext();
@@ -77,7 +81,9 @@ const StripeStatus = () => {
             </a>
           )}
         {userId && user?.email && (
-          <ResetStripeAccountModal
+          <PaymentAccountResetModal
+            processor="stripe"
+            hasAccount={hasStripeAccount(stripeAccountStatus, isStripeGone)}
             userId={userId}
             userEmail={user.email}
             onReset={handleReset}

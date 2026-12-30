@@ -24,7 +24,10 @@ import {
   listTerminalReaders,
 } from "../stripe/terminal";
 
+import { findAccountId, setPaymentAccount } from "./paymentAccount";
 import {
+  CheckoutPayments,
+  OnboardingArgs,
   PaymentProcessor,
   RecurringPayments,
   TerminalPayments,
@@ -38,6 +41,25 @@ import {
   TerminalReader,
 } from "./PaymentProcessor";
 
+const assertAccountReachable = async (accountId: string) => {
+  try {
+    await stripe.accounts.retrieve(accountId);
+  } catch (e) {
+    if (isMissingAccount(e)) {
+      throw new AppError({
+        httpCode: 403,
+        description:
+          "Unable to access Stripe account. The API key may not have permission to access this account or the account may have been deleted.",
+      });
+    }
+    throw new AppError({
+      httpCode: 500,
+      description:
+        "Failed to retrieve Stripe account information. Please try again later.",
+    });
+  }
+};
+
 const subscriptionNeedsCheckout = () =>
   new AppError({
     httpCode: 409,
@@ -47,53 +69,6 @@ const subscriptionNeedsCheckout = () =>
 
 export class StripePaymentProcessor implements PaymentProcessor {
   readonly name = PaymentProcessorName.STRIPE;
-
-  async createOnlinePayment({
-    amount,
-    currency,
-    accountId,
-    applicationFeeAmount,
-    metadata,
-  }: CreatePaymentArgs): Promise<{ id: string; clientSecret: string | null }> {
-    const paymentIntent = await createOnlinePaymentIntent({
-      amount,
-      currency,
-      stripeAccountId: accountId,
-      applicationFeeAmount,
-      metadata,
-    });
-    return { id: paymentIntent.id, clientSecret: paymentIntent.client_secret };
-  }
-
-  async getStatus({
-    id,
-    accountId,
-  }: {
-    id: string;
-    accountId: string;
-  }): Promise<PaymentStatusResult> {
-    return getIntentStatus({ id, stripeAccountId: accountId });
-  }
-
-  async cancel({
-    id,
-    accountId,
-    readerId,
-  }: {
-    id: string;
-    accountId: string;
-    readerId?: string;
-  }): Promise<{ id: string; status: string }> {
-    if (readerId) {
-      await cancelReaderActionForIntent({
-        readerId,
-        intentId: id,
-        stripeAccountId: accountId,
-      });
-    }
-    const intent = await cancelIntent({ id, stripeAccountId: accountId });
-    return { id: intent.id, status: intent.status };
-  }
 
   async refresh(): Promise<void> {
     await refreshStripeClient();
@@ -134,6 +109,87 @@ export class StripePaymentProcessor implements PaymentProcessor {
       return null;
     }
   }
+
+  async startOnboarding({ user, returnUrl, refreshUrl }: OnboardingArgs) {
+    let accountId = await findAccountId(user.id, PaymentProcessorName.STRIPE);
+    logger.info(
+      `Connecting ${user.id} to Stripe. Have existing account: ${!!accountId} ${accountId}`
+    );
+    if (!accountId) {
+      const account = await stripe.accounts.create({
+        type: "standard",
+        email: user.email,
+        business_profile: { name: user.name ?? "" },
+      });
+      await setPaymentAccount(user.id, PaymentProcessorName.STRIPE, account.id);
+      accountId = account.id;
+      logger.info(`Created new stripe account ${account.id}`);
+    }
+    await assertAccountReachable(accountId);
+    const accountLink = await stripe.accountLinks.create({
+      account: accountId,
+      refresh_url: refreshUrl,
+      return_url: returnUrl,
+      type: "account_onboarding", // FIXME: is it ever possible to pass "account_update" here?
+    });
+    logger.info(`Generated Stripe account link`);
+    return accountLink.url;
+  }
+
+  readonly checkout: CheckoutPayments = {
+    async createOnlinePayment({
+      amount,
+      currency,
+      accountId,
+      applicationFeeAmount,
+      metadata,
+    }: CreatePaymentArgs): Promise<{
+      id: string;
+      clientSecret: string | null;
+    }> {
+      const paymentIntent = await createOnlinePaymentIntent({
+        amount,
+        currency,
+        stripeAccountId: accountId,
+        applicationFeeAmount,
+        metadata,
+      });
+      return {
+        id: paymentIntent.id,
+        clientSecret: paymentIntent.client_secret,
+      };
+    },
+
+    async getStatus({
+      id,
+      accountId,
+    }: {
+      id: string;
+      accountId: string;
+    }): Promise<PaymentStatusResult> {
+      return getIntentStatus({ id, stripeAccountId: accountId });
+    },
+
+    async cancel({
+      id,
+      accountId,
+      readerId,
+    }: {
+      id: string;
+      accountId: string;
+      readerId?: string;
+    }): Promise<{ id: string; status: string }> {
+      if (readerId) {
+        await cancelReaderActionForIntent({
+          readerId,
+          intentId: id,
+          stripeAccountId: accountId,
+        });
+      }
+      const intent = await cancelIntent({ id, stripeAccountId: accountId });
+      return { id: intent.id, status: intent.status };
+    },
+  };
 
   readonly recurring: RecurringPayments = {
     async createOnlineSubscriptionSetup({

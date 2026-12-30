@@ -15,6 +15,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useQuery } from "@tanstack/react-query";
 import Button, { ButtonLink } from "components/common/Button";
+import PayPalStatus from "components/common/paypal/PayPalStatus";
 import StripeStatus from "components/common/stripe/StripeStatusAndButton";
 import { Toggle } from "components/common/Toggle";
 import WidthContainer from "components/common/WidthContainer";
@@ -478,6 +479,7 @@ const Index: React.FC = () => {
             </div>
           </div>
           <StripeStatus />
+          <PayPalStatus />
         </ProfileSection>
       </div>
     </WidthContainer>

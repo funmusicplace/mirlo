@@ -46,8 +46,11 @@ type Payees<User> = {
 export type PaymentPurpose =
   "oneOff" | "recurring" | "terminal" | "terminalRecurring";
 
-const capabilitiesFor: Record<PaymentPurpose, ("recurring" | "terminal")[]> = {
-  oneOff: [],
+const capabilitiesFor: Record<
+  PaymentPurpose,
+  ("checkout" | "recurring" | "terminal")[]
+> = {
+  oneOff: ["checkout"],
   recurring: ["recurring"],
   terminal: ["terminal"],
   terminalRecurring: ["terminal", "recurring"],

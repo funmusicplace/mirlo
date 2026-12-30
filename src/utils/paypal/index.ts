@@ -35,3 +35,10 @@ export const publicPayPalSettings = (
         sandbox: isPayPalSandbox(settings),
       }
     : null;
+
+export const canUsePayPal = (
+  settings: SettingsType,
+  user: { isAdmin?: boolean | null; featureFlags?: string[] | null }
+) =>
+  isPayPalEnabled(settings) &&
+  (!!user.isAdmin || !!user.featureFlags?.includes("paypal"));

@@ -6,7 +6,7 @@ import {
   userAuthenticatedWithScope,
 } from "../../../../auth/passport";
 import { AppError } from "../../../../utils/error";
-import { getPaymentProcessor } from "../../../../utils/payments/PaymentProcessor";
+import { getPaymentCapability } from "../../../../utils/payments/PaymentProcessor";
 
 const findManagedIntent = async (req: Request) => {
   const { id } = req.params;
@@ -22,8 +22,9 @@ const findManagedIntent = async (req: Request) => {
     });
   }
 
-  const { profileId, status, error } = await getPaymentProcessor(
-    PaymentProcessorName.STRIPE
+  const { profileId, status, error } = await getPaymentCapability(
+    PaymentProcessorName.STRIPE,
+    "checkout"
   ).getStatus({
     id,
     accountId: stripeAccountId,
@@ -131,8 +132,9 @@ export default function () {
         return res.status(200).json({ result: { id, status } });
       }
 
-      const result = await getPaymentProcessor(
-        PaymentProcessorName.STRIPE
+      const result = await getPaymentCapability(
+        PaymentProcessorName.STRIPE,
+        "checkout"
       ).cancel({
         id,
         accountId: stripeAccountId,

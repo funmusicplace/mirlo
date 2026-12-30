@@ -1,6 +1,7 @@
 import { css } from "@emotion/css";
 import { useQuery } from "@tanstack/react-query";
 import { ButtonLink } from "components/common/Button";
+import PayPalStatus from "components/common/paypal/PayPalStatus";
 import ProfileAvatar from "components/common/ProfileAvatar";
 import StripeStatus from "components/common/stripe/StripeStatusAndButton";
 import WidthContainer from "components/common/WidthContainer";
@@ -132,6 +133,7 @@ export const Index: React.FC = () => {
           >
             <h2>{t("managePayment")}</h2>
             <StripeStatus />
+            <PayPalStatus />
           </div>
         </WidthContainer>
       </div>

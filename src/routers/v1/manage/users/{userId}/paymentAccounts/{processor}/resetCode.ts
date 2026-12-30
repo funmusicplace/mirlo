@@ -3,19 +3,20 @@ import { randomInt } from "crypto";
 import prisma from "@mirlo/prisma";
 import { NextFunction, Request, Response } from "express";
 
-import { assertLoggedIn } from "../../../../../../../auth/getLoggedInUser";
 import { userAuthenticated } from "../../../../../../../auth/passport";
 import logger from "../../../../../../../logger";
 import { sendMailQueue } from "../../../../../../../queues/send-mail-queue";
 import { AppError, HttpCode } from "../../../../../../../utils/error";
 import {
+  assertOwnAccount,
+  knownProcessor,
+} from "../../../../../../../utils/payments/onboarding";
+import {
   paymentAccountResetCode,
   processorDisplayNames,
-  processorFromParam,
 } from "../../../../../../../utils/payments/paymentAccount";
 
 type Params = {
-  userId: string;
   processor: string;
 };
 
@@ -38,29 +39,13 @@ export default function () {
 
   async function POST(req: Request, res: Response, next: NextFunction) {
     const log = req.logger ?? logger;
-    const { userId, processor: processorParam } =
-      req.params as unknown as Params;
-    assertLoggedIn(req);
-    const loggedInUser = req.user;
-
+    const { processor: processorParam } = req.params as unknown as Params;
     try {
-      if (Number(userId) !== Number(loggedInUser.id)) {
-        throw new AppError({
-          httpCode: HttpCode.UNAUTHORIZED,
-          description: "Can only reset your own payment account",
-        });
-      }
-
-      const processor = processorFromParam(processorParam);
-      if (!processor) {
-        throw new AppError({
-          httpCode: HttpCode.NOT_FOUND,
-          description: "Unknown payment processor",
-        });
-      }
+      const loggedInUser = assertOwnAccount(req);
+      const processor = knownProcessor(processorParam);
 
       const user = await prisma.user.findUnique({
-        where: { id: Number(userId) },
+        where: { id: loggedInUser.id },
       });
       if (!user) {
         throw new AppError({

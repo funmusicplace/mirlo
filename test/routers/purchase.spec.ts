@@ -17,7 +17,7 @@ import {
 } from "../../src/routers/v1/purchase";
 import { AppError } from "../../src/utils/error";
 import { getClient } from "../../src/utils/getClient";
-import { getPaymentProcessor } from "../../src/utils/payments/PaymentProcessor";
+import { getPaymentCapability } from "../../src/utils/payments/PaymentProcessor";
 import { initiateFundraiserPledge } from "../../src/utils/payments/pledge";
 import {
   initiatePayment,
@@ -5456,8 +5456,9 @@ describe("purchase", () => {
           status: "canceled",
         } as unknown as Stripe.Response<Stripe.PaymentIntent>);
 
-      const result = await getPaymentProcessor(
-        PaymentProcessorName.STRIPE
+      const result = await getPaymentCapability(
+        PaymentProcessorName.STRIPE,
+        "checkout"
       ).cancel({
         id: "pi_cancel_me",
         accountId: "acct_test",
@@ -5479,8 +5480,9 @@ describe("purchase", () => {
           status: "canceled",
         } as unknown as Stripe.Response<Stripe.SetupIntent>);
 
-      const result = await getPaymentProcessor(
-        PaymentProcessorName.STRIPE
+      const result = await getPaymentCapability(
+        PaymentProcessorName.STRIPE,
+        "checkout"
       ).cancel({
         id: "seti_cancel_me",
         accountId: "acct_test",

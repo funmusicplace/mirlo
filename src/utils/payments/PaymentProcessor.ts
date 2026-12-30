@@ -65,6 +65,28 @@ export type UpdateSubscriptionTierArgs = {
 export interface PaymentProcessor {
   readonly name: PaymentProcessorName;
 
+  refresh(): Promise<void>;
+
+  isConfigured(settings: SettingsType): boolean;
+
+  listAccountStatuses(): AsyncIterable<PaymentAccountStatus>;
+
+  getAccountStatus(accountId: string): Promise<PaymentAccountStatus | null>;
+
+  getAccountCurrency(accountId: string): Promise<string | null>;
+
+  startOnboarding(args: OnboardingArgs): Promise<string>;
+
+  completeOnboarding?(userId: number): Promise<string | null>;
+
+  checkout?: CheckoutPayments;
+
+  recurring?: RecurringPayments;
+
+  terminal?: TerminalPayments;
+}
+
+export interface CheckoutPayments {
   createOnlinePayment(
     args: CreatePaymentArgs
   ): Promise<{ id: string; clientSecret: string | null }>;
@@ -79,20 +101,6 @@ export interface PaymentProcessor {
     accountId: string;
     readerId?: string;
   }): Promise<{ id: string; status: string }>;
-
-  refresh(): Promise<void>;
-
-  isConfigured(settings: SettingsType): boolean;
-
-  listAccountStatuses(): AsyncIterable<PaymentAccountStatus>;
-
-  getAccountStatus(accountId: string): Promise<PaymentAccountStatus | null>;
-
-  getAccountCurrency(accountId: string): Promise<string | null>;
-
-  recurring?: RecurringPayments;
-
-  terminal?: TerminalPayments;
 }
 
 export interface RecurringPayments {
@@ -146,6 +154,16 @@ export type TerminalReader = {
 export type PaymentAccountStatus = {
   accountId: string;
   canReceivePayments: boolean;
+  email?: string | null;
+  currency?: string | null;
+  scopes?: string[];
+  problems?: string[];
+};
+
+export type OnboardingArgs = {
+  user: { id: number; email: string; name: string | null };
+  returnUrl: string;
+  refreshUrl: string;
 };
 
 export type PaymentStatusResult = {
@@ -155,12 +173,13 @@ export type PaymentStatusResult = {
   error: string | null;
 };
 
+import { PayPalPaymentProcessor } from "./paypalProcessor";
 import { StripePaymentProcessor } from "./stripeProcessor";
 
 let processors: PaymentProcessor[] | undefined;
 
 export const getPaymentProcessors = (): PaymentProcessor[] =>
-  (processors ??= [new StripePaymentProcessor()]);
+  (processors ??= [new StripePaymentProcessor(), new PayPalPaymentProcessor()]);
 
 export const getPaymentProcessor = (
   name: PaymentProcessorName
@@ -175,7 +194,9 @@ export const getPaymentProcessor = (
   return processor;
 };
 
-export const getPaymentCapability = <K extends "recurring" | "terminal">(
+export const getPaymentCapability = <
+  K extends "checkout" | "recurring" | "terminal",
+>(
   name: PaymentProcessorName,
   capability: K
 ): NonNullable<PaymentProcessor[K]> => {

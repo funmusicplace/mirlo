@@ -3,19 +3,20 @@ import { User } from "@mirlo/prisma/client";
 import bcrypt from "bcryptjs";
 import { NextFunction, Request, Response } from "express";
 
-import { assertLoggedIn } from "../../../../../../../auth/getLoggedInUser";
 import { userAuthenticated } from "../../../../../../../auth/passport";
 import logger from "../../../../../../../logger";
 import { AppError, HttpCode } from "../../../../../../../utils/error";
 import {
+  assertOwnAccount,
+  knownProcessor,
+} from "../../../../../../../utils/payments/onboarding";
+import {
   findAccountId,
   paymentAccountResetCode,
-  processorFromParam,
   setPaymentAccount,
 } from "../../../../../../../utils/payments/paymentAccount";
 
 type Params = {
-  userId: string;
   processor: string;
 };
 
@@ -54,30 +55,14 @@ export default function () {
 
   async function POST(req: Request, res: Response, next: NextFunction) {
     const log = req.logger ?? logger;
-    const { userId, processor: processorParam } =
-      req.params as unknown as Params;
+    const { processor: processorParam } = req.params as unknown as Params;
     const { password, code } = req.body as {
       password?: string;
       code?: string;
     };
-    assertLoggedIn(req);
-    const loggedInUser = req.user;
-
     try {
-      if (Number(userId) !== Number(loggedInUser.id)) {
-        throw new AppError({
-          httpCode: HttpCode.UNAUTHORIZED,
-          description: "Can only reset your own payment account",
-        });
-      }
-
-      const processor = processorFromParam(processorParam);
-      if (!processor) {
-        throw new AppError({
-          httpCode: HttpCode.NOT_FOUND,
-          description: "Unknown payment processor",
-        });
-      }
+      const loggedInUser = assertOwnAccount(req);
+      const processor = knownProcessor(processorParam);
 
       if (!password || typeof password !== "string") {
         throw new AppError({
@@ -97,7 +82,7 @@ export default function () {
       }
 
       const user = await prisma.user.findUnique({
-        where: { id: Number(userId) },
+        where: { id: loggedInUser.id },
         omit: { password: false, userConfirmationCode: false },
       });
       if (!user) {

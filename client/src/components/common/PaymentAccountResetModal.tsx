@@ -1,29 +1,43 @@
-import { useQuery } from "@tanstack/react-query";
 import FormComponent from "components/common/FormComponent";
 import { InputEl } from "components/common/Input";
 import Modal from "components/common/Modal";
-import { queryUserStripeStatus } from "queries";
-import { MirloFetchError } from "queries/fetch/MirloFetchError";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import api from "services/api";
 import { useSnackbar } from "state/SnackbarContext";
 
-import Button from "../Button";
+import Button from "./Button";
 
-// User-facing recovery for the case where the Stripe account stored against
-// the user has been deleted/disconnected out-of-band. Without resetting the
-// stale id, every subsequent "Set up bank account" attempt bounces off Stripe
-// with an opaque error. See #2085.
+// Clears the payment account stored against the user: recovery when a Stripe
+// account was deleted/disconnected out-of-band (see #2085), and disconnecting
+// PayPal.
 //
 // Two-step 2FA flow per maintainer feedback on PR #2107:
 //   1. Send a 6-digit code to the user's email (POST /resetCode)
 //   2. User enters code + password to confirm (POST /reset)
-const ResetStripeAccountModal: React.FC<{
+const stripeLabels = {
+  button: "resetStripeAccount",
+  description: "resetStripeAccountDescription",
+  confirm: "resetStripeAccountConfirm",
+  done: "stripeAccountReset",
+};
+
+const paypalLabels = {
+  button: "disconnectPayPal",
+  description: "disconnectPayPalDescription",
+  confirm: "disconnectPayPalConfirm",
+  done: "paypalDisconnected",
+};
+
+const labels = { stripe: stripeLabels, paypal: paypalLabels };
+
+const PaymentAccountResetModal: React.FC<{
   userId: number;
   userEmail: string;
   onReset: () => void;
-}> = ({ userId, userEmail, onReset }) => {
+  processor: PaymentProcessor;
+  hasAccount: boolean;
+}> = ({ userId, userEmail, onReset, processor, hasAccount }) => {
   const { t } = useTranslation("translation", { keyPrefix: "manage" });
   const snackbar = useSnackbar();
   const [open, setOpen] = React.useState(false);
@@ -34,12 +48,7 @@ const ResetStripeAccountModal: React.FC<{
   const [codeSent, setCodeSent] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const { data: stripeAccountStatus, error: stripeError } = useQuery(
-    queryUserStripeStatus(userId)
-  );
-
-  const isStripeGone =
-    stripeError instanceof MirloFetchError && stripeError.status === 403;
+  const label = labels[processor];
 
   const close = React.useCallback(() => {
     setOpen(false);
@@ -54,7 +63,7 @@ const ResetStripeAccountModal: React.FC<{
     setIsSendingCode(true);
     try {
       await api.post(
-        `manage/users/${userId}/paymentAccounts/stripe/resetCode`,
+        `manage/users/${userId}/paymentAccounts/${processor}/resetCode`,
         {}
       );
       setCodeSent(true);
@@ -66,7 +75,7 @@ const ResetStripeAccountModal: React.FC<{
     } finally {
       setIsSendingCode(false);
     }
-  }, [userId, userEmail, snackbar, t]);
+  }, [userId, userEmail, processor, snackbar, t]);
 
   const handleSubmit = React.useCallback(
     async (e: React.FormEvent) => {
@@ -74,11 +83,14 @@ const ResetStripeAccountModal: React.FC<{
       setError(null);
       setIsSubmitting(true);
       try {
-        await api.post(`manage/users/${userId}/paymentAccounts/stripe/reset`, {
-          password,
-          code,
-        });
-        snackbar(t("stripeAccountReset"), { type: "success" });
+        await api.post(
+          `manage/users/${userId}/paymentAccounts/${processor}/reset`,
+          {
+            password,
+            code,
+          }
+        );
+        snackbar(t(label.done), { type: "success" });
         onReset();
         close();
       } catch {
@@ -87,10 +99,10 @@ const ResetStripeAccountModal: React.FC<{
         setIsSubmitting(false);
       }
     },
-    [userId, password, code, snackbar, t, onReset, close]
+    [userId, processor, label, password, code, snackbar, t, onReset, close]
   );
 
-  if (!stripeAccountStatus?.stripeAccountId && !isStripeGone) {
+  if (!hasAccount) {
     return null;
   }
 
@@ -103,15 +115,10 @@ const ResetStripeAccountModal: React.FC<{
         size="compact"
         onClick={() => setOpen(true)}
       >
-        {t("resetStripeAccount")}
+        {t(label.button)}
       </Button>
-      <Modal
-        size="small"
-        open={open}
-        onClose={close}
-        title={t("resetStripeAccount") ?? "Reset Stripe account"}
-      >
-        <p className="mb-4">{t("resetStripeAccountDescription")}</p>
+      <Modal size="small" open={open} onClose={close} title={t(label.button)}>
+        <p className="mb-4">{t(label.description)}</p>
         {!codeSent ? (
           <div className="flex flex-col gap-3">
             <p className="text-sm">
@@ -196,7 +203,7 @@ const ResetStripeAccountModal: React.FC<{
                 disabled={isSubmitting || !code || !password}
                 isLoading={isSubmitting}
               >
-                {t("resetStripeAccountConfirm")}
+                {t(label.confirm)}
               </Button>
             </div>
           </form>
@@ -206,4 +213,4 @@ const ResetStripeAccountModal: React.FC<{
   );
 };
 
-export default ResetStripeAccountModal;
+export default PaymentAccountResetModal;
