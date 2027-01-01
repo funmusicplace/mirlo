@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.9.0](https://github.com/funmusicplace/mirlo/compare/v1.8.0...v1.9.0) (2027-01-01)
+
+
+### Features
+
+* **admin:** add fundraisers list ([ed0e6e8](https://github.com/funmusicplace/mirlo/commit/ed0e6e806cc280b03acefc827d9ba3add575d958))
+* **admin:** clear a release's cached download zips ([0b2ebe3](https://github.com/funmusicplace/mirlo/commit/0b2ebe3b0a4d16b432a9cbfca1c81f6bb2cc0b31))
+* **admin:** search merch, labels and subscriptions ([34da7a5](https://github.com/funmusicplace/mirlo/commit/34da7a5090ba0edd543e37f2b5f0aeba8b4b2bbb)), closes [#2620](https://github.com/funmusicplace/mirlo/issues/2620)
+* **manage:** list releases like merch with inline edits ([a33bac8](https://github.com/funmusicplace/mirlo/commit/a33bac85f787708afcc48ab0516b5ab4a2aeb985))
+* **merch:** add suggested price to merch items ([0f59ffc](https://github.com/funmusicplace/mirlo/commit/0f59ffc36ebb763e7ef16f970633b86b8328fa0d))
+* **payments:** serve payee payment flags on profiles ([238a50f](https://github.com/funmusicplace/mirlo/commit/238a50f08b5d1ab0697fa39bd7bc8ab2fc115e10))
+* **posts:** embed merch in posts ([02ac9d8](https://github.com/funmusicplace/mirlo/commit/02ac9d86e4c0d02f8ce67d892b6c7187c7fa1f88))
+* **posts:** more ways to embed merch in posts ([#2570](https://github.com/funmusicplace/mirlo/issues/2570)) ([824fd67](https://github.com/funmusicplace/mirlo/commit/824fd67ed00dfd39a4d05ae512d6e5716046bc1a))
+* **releases:** create merch from the release page ([70e152c](https://github.com/funmusicplace/mirlo/commit/70e152c21333a052dfc80beff486ea7ded08ca44))
+* **releases:** section nav and existing-merch picker on release page ([11c2a69](https://github.com/funmusicplace/mirlo/commit/11c2a69e57a727f44d89706f91efc9519407a8ef))
+* **search:** add merch and fundraisers to header search ([#2606](https://github.com/funmusicplace/mirlo/issues/2606)) ([5c752b5](https://github.com/funmusicplace/mirlo/commit/5c752b5e87016099ae236cafe135727b9de4e5d6))
+* **search:** filter artists by subscriptions and fundraisers ([a9fc0c6](https://github.com/funmusicplace/mirlo/commit/a9fc0c68b08c0aab3821a3096d71162d8dd30c0d))
+* **search:** find merch and fundraisers in public search ([1d57374](https://github.com/funmusicplace/mirlo/commit/1d57374f9cd064f41cff9f46c95975897860c92a))
+* **subscriptions:** cap subscribers per tier and show sold out ([64aa2ba](https://github.com/funmusicplace/mirlo/commit/64aa2ba1995c6e9a9a757eeac27585f965425201))
+* **subscriptions:** include merch as a tier reward ([0685c46](https://github.com/funmusicplace/mirlo/commit/0685c466380c77d46cf6b3dd835f1fc35a20bbbe)), closes [#1702](https://github.com/funmusicplace/mirlo/issues/1702)
+* **subscriptions:** send tier merch on switches and imports ([#1702](https://github.com/funmusicplace/mirlo/issues/1702)) ([7859c4e](https://github.com/funmusicplace/mirlo/commit/7859c4e6b0d0419032edf7050301776b7b9a8ca5))
+* **subsonic:** leave pre-orders out and send largeImageUrl on albums ([c0a2356](https://github.com/funmusicplace/mirlo/commit/c0a2356976444837cb13e6ec5161757be0d9de1c))
+* **subsonic:** leave pre-orders out and send largeImageUrl on albums ([e67ed30](https://github.com/funmusicplace/mirlo/commit/e67ed304616621f8957cf1e0a8ca22cebabda598))
+
+
+### Bug Fixes
+
+* **admin:** apply list filters on the first click ([65ab354](https://github.com/funmusicplace/mirlo/commit/65ab3542aa5b078c2753a1dc8e7d5741badd1ce7))
+* **currency:** fall back to the instance default currency instead of usd ([1b5bcc8](https://github.com/funmusicplace/mirlo/commit/1b5bcc8a9a0d68a507d89b52b1b7617d0d792e17)), closes [#2641](https://github.com/funmusicplace/mirlo/issues/2641)
+* **currency:** use the instance default currency on artist and admin screens ([019e81c](https://github.com/funmusicplace/mirlo/commit/019e81c46d9b1be722e3f6730f86779ae6f62ff7)), closes [#2641](https://github.com/funmusicplace/mirlo/issues/2641)
+* **manage:** confirm inline selects and lock uneditable label releases ([c2aa7eb](https://github.com/funmusicplace/mirlo/commit/c2aa7ebc761d0e34b17a367e695832cf45355a72))
+* **payments:** 404 unknown users in Stripe status check ([242331e](https://github.com/funmusicplace/mirlo/commit/242331ed52e0539e900f2984b1cb9b1488e780a8))
+* **payments:** keep the old User Stripe columns for now ([a300958](https://github.com/funmusicplace/mirlo/commit/a3009583c98af26c0f4098960746d7a7cdc434c9))
+* **payments:** redirect old Stripe onboarding URLs to manage ([81f04cf](https://github.com/funmusicplace/mirlo/commit/81f04cf195ff766cc601a66e13230769166168df))
+* **payments:** sync payee flags, keep shared accounts, tidy routes ([2299832](https://github.com/funmusicplace/mirlo/commit/229983221f5be2de1ad1b05118a955be030bc712))
+* **stripe:** complete a purchase only for its checkout's intent ([0386130](https://github.com/funmusicplace/mirlo/commit/038613015c4616dcf922d78fe36c82dd66c3aea6))
+* **stripe:** ignore Connect events from the other key mode ([e31dee3](https://github.com/funmusicplace/mirlo/commit/e31dee3d1a79d2f1bcc0bc2ff75ef9c6f4cd4cbb))
+* **stripe:** only set up memberships and pledges on the payee's account ([6028385](https://github.com/funmusicplace/mirlo/commit/6028385bdce72f06f5b51538458a79dd1b79eedf))
+* **widget:** reshape merch widget ([ae7dc6e](https://github.com/funmusicplace/mirlo/commit/ae7dc6e6d7745c984f002cc1bd130435be91f4e4))
+
 ## [1.8.0](https://github.com/funmusicplace/mirlo/compare/v1.7.0...v1.8.0) (2026-12-21)
 
 
